@@ -1,0 +1,19 @@
+name: Verify StereoFine measurement baseline
+on:
+  push:
+    branches: ['codex/verify-far-point-baseline']
+    paths: ['.github/workflows/verify-far-point-baseline.yml']
+permissions:
+  contents: read
+jobs:
+  endpoints:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-lock.txt pytest==9.1.1
+      - name: Check confirmed and uncertain endpoint measurements
+        run: python -m pytest -v tests/test_far_point.py tests/test_near_point.py tests/test_manual_deviation.py experiments/tests/test_range_evidence.py
