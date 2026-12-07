@@ -94,6 +94,52 @@ def verify_aloe(left, right):
                 valid_fraction=round(float(valid.mean()), 4), measurements=observations)
 
 
+def supported_far_extension(baseline, wide, control):
+    """Report a far extension corroborated by the existing verifier."""
+    if not baseline.get("ready"):
+        return dict(accepted=False, reason="standard_search_unavailable")
+    baseline_far = baseline["far_confirmation"]
+    measured = baseline_far["maximum_supported_px"]
+    if (not baseline_far["confirmed"] or baseline_far["unsupported_extreme"]
+            or measured is None or measured < abs(baseline["min_disparity_px"]) + 2.0):
+        return dict(accepted=False, reason="no_verified_far_surface_outside_search")
+    if not wide.get("ready") or not control.get("ready"):
+        return dict(accepted=False, reason="extended_search_unavailable")
+    evidence = []
+    for result in (wide, control):
+        far = result["far_confirmation"]
+        supported = far["maximum_supported_px"]
+        if not far["confirmed"] or far["unsupported_extreme"] or supported is None:
+            return dict(accepted=False, reason="far_correspondences_unconfirmed")
+        edge = result["low_edge_permille"]
+        error = abs(edge + supported * 1000 / result["analysis_width"])
+        if error > 2.0:
+            return dict(accepted=False, reason="dense_far_end_disagrees_with_patch")
+        evidence.append(edge)
+    if abs(evidence[0] - evidence[1]) > 1.5:
+        return dict(accepted=False, reason="far_estimates_disagree_between_scales")
+    if any(edge >= baseline["low_edge_permille"] - 1.5 for edge in evidence):
+        return dict(accepted=False, reason="no_reproducible_range_extension")
+    if (not wide["near_confirmation"]["confirmed"] or wide["near_confirmation"]["unsupported_extreme"]
+            or abs(wide["high_edge_permille"] - baseline["high_edge_permille"]) > 1.5):
+        return dict(accepted=False, reason="near_range_is_unresolved")
+    return dict(accepted=True, far_permille=round(min(evidence), 3),
+                near_permille=round(baseline["high_edge_permille"], 3),
+                prior_reasons=baseline["uncertain_reasons"])
+
+
+def compare_searches(left, right, width, *, baseline=None):
+    if baseline is None:
+        baseline = analyze_horizontal_disparity(left, right, width)
+    extended = _analyze_horizontal_disparity(left, right, width, search_half_range_permille=160.0)
+    control_width = max(80, round(min(left.shape[1], right.shape[1], width) * 2 / 3))
+    control = _analyze_horizontal_disparity(left, right, control_width, search_half_range_permille=160.0)
+    return dict(
+        standard=summary(baseline), extended_search=summary(extended),
+        verified_extension=supported_far_extension(baseline, extended, control),
+    )
+
+
 def measure(scene, left_url, right_url, root):
     with ThreadPoolExecutor(max_workers=2) as pool:
         left_bytes, right_bytes = pool.map(download, (left_url, right_url))
@@ -112,9 +158,7 @@ def measure(scene, left_url, right_url, root):
 
         def observe(*args, **kwargs):
             result = analyze_horizontal_disparity(*args, **kwargs)
-            narrow = summary(result)
-            wide = summary(_analyze_horizontal_disparity(*args, **kwargs, search_half_range_permille=160.0))
-            captured.append({"standard": narrow, "extended_search": wide})
+            captured.append(compare_searches(*args, **kwargs, baseline=result))
             return result
 
         with patch.object(processing, "analyze_horizontal_disparity", observe):
@@ -142,11 +186,8 @@ def known_planes():
             left_start, right_start = max(disparity, 0), max(-disparity, 0)
             count = left.shape[1] - abs(disparity)
             right[start:stop, right_start:right_start + count] = left[start:stop, left_start:left_start + count]
-        standard = summary(_analyze_horizontal_disparity(left, right, 1000))
-        extended = summary(_analyze_horizontal_disparity(
-            left, right, 1000, search_half_range_permille=160.0
-        ))
-        row = dict(reference_endpoints_permille=[far, 32], standard=standard, extended_search=extended)
+        row = dict(reference_endpoints_permille=[far, 32], **compare_searches(left, right, 1000))
+        standard, extended = row["standard"], row["extended_search"]
         print("KNOWN " + json.dumps(row), flush=True)
         rows.append(row)
         np.testing.assert_allclose(extended["endpoints_permille"], [far, 32], atol=1.5)

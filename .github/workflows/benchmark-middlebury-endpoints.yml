@@ -23,3 +23,21 @@ jobs:
           path: middlebury-endpoints.json
           retention-days: 7
           if-no-files-found: warn
+  regression:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-22.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+      - run: python -m pip install -r requirements-lock.txt -r requirements-heif.txt
+      - run: python scripts/prepare_lcms.py
+      - name: Application regressions
+        run: python -m unittest discover -s tests -p 'test_*.py'
+      - name: Research and synthetic geometry regressions
+        run: python -m unittest discover -s experiments/tests -p 'test_*.py'
