@@ -11,6 +11,7 @@ from .config import (
 from .sidecar import SidecarDocument
 from .manual_geometry import GeometryAdjustment
 from .framing import framed_edges_permille
+from .disparity_review import classify_deviation
 
 
 @dataclass
@@ -132,6 +133,25 @@ class DisparityState:
     reference_width_px: int | None = None
     diagnostics: dict[str, Any] = field(default_factory=dict)
     endpoints: dict[str, Any] = field(default_factory=dict)
+    review_required: bool | None = None
+
+    @property
+    def needs_review(self) -> bool:
+        if not self.valid or self.stale:
+            return False
+        return self.uncertain if self.review_required is None else self.review_required
+
+    @property
+    def displayed_classification(self) -> tuple[str, str]:
+        if not self.valid or self.stale:
+            return "unavailable", "gray"
+        if self.review_required is None:
+            return self.status, self.traffic
+        if self.needs_review:
+            return "uncertain", "gray"
+        if self.total_permille is None:
+            return self.status, self.traffic
+        return classify_deviation(self.total_permille)
 
     def invalidate(self) -> None:
         self.stale = True
@@ -428,6 +448,8 @@ class PairState:
             "valid": bool(self.disparity.valid),
             "stale": bool(self.disparity.stale),
             "endpoints": dict(self.disparity.endpoints),
+            **({"review_required": self.disparity.review_required}
+               if self.disparity.review_required is not None else {}),
         }
 
         framing = asdict(self.framing)

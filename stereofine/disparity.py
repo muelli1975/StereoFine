@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 import numpy as np
 from PIL import Image
-from .config import DEVIATION_GREEN_MAX_PERMILLE, DEVIATION_ORANGE_MAX_PERMILLE
+from .disparity_review import classify_deviation
 
 from .alignment import _warp_pair_symmetric_simple
 from .geometry import center_crop_to_common_size, crop_pair_to_aspect_and_framing, crop_shifted_pair_to_overlap
@@ -87,12 +87,8 @@ def _largest_components_for_mask(mask: np.ndarray, values: np.ndarray, prefer_hi
 def _classify_range(result: dict) -> None:
     if result['uncertain_reasons']:
         result.update(status='uncertain', traffic='gray')
-    elif result['deviation_permille'] <= DEVIATION_GREEN_MAX_PERMILLE:
-        result.update(status='ok', traffic='green')
-    elif result['deviation_permille'] <= DEVIATION_ORANGE_MAX_PERMILLE:
-        result.update(status='warning', traffic='orange')
     else:
-        result.update(status='bad', traffic='red')
+        result['status'], result['traffic'] = classify_deviation(result['deviation_permille'])
 
 
 def analyze_horizontal_disparity(left_rgb, right_rgb, max_width=2000) -> dict:

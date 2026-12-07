@@ -1,0 +1,47 @@
+name: StereoFine 1.5 disparity review
+on:
+  push:
+    branches: ['codex/stereofine-1.5-review']
+    paths: ['stereofine/**', 'tests/test_disparity_review.py', 'experiments/check_disparity_review_15.py', '.github/workflows/test-disparity-review-15.yml']
+permissions:
+  contents: read
+jobs:
+  regressions:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-22.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+      - run: python -m pip install -r requirements-lock.txt -r requirements-heif.txt
+      - run: python scripts/prepare_lcms.py
+      - run: python -m unittest discover -s tests -p 'test_*.py'
+      - name: Native warning layout
+        if: runner.os != 'Linux'
+        run: python -m tests.gui_warning_xvfb
+      - name: Warning layout in German and English
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y xvfb xauth
+          PYTHONPATH=. xvfb-run -a -s '-screen 0 4096x2400x24' python tests/gui_warning_xvfb.py
+  calibration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: muelli1975/StereoFine
+          ref: ccb6cca883814c118c226dbe2d46f25d9edc8319
+          path: reference
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+      - run: python -m pip install -r requirements-lock.txt
+      - run: python -m experiments.check_disparity_review_15 reference/experiments/calibrate_uncertainty.py

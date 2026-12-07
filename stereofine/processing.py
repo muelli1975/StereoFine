@@ -9,6 +9,7 @@ from typing import Any, Callable, Iterable
 import numpy as np
 
 from .alignment import analyze_pair_features
+from .disparity_review import needs_disparity_review
 from .config import (
     ALIGNMENT_ANALYSIS_MAX_WIDTH,
     AUTO_NEAR_WINDOW_BACK_PERMILLE,
@@ -87,6 +88,7 @@ class ProcessedSource:
     def analysis_record(self) -> AnalysisRecord:
         d = self.state.disparity
         near_position, far_position = self.state.current_scene_positions_permille()
+        status, traffic = d.displayed_classification
         correction = self.state.alignment.correction or {}
         trapez = correction.get("trapez_apply") or {}
         vergence_applied = None
@@ -110,15 +112,15 @@ class ProcessedSource:
             near_permille=near_position,
             far_permille=far_position,
             total_permille=d.total_permille,
-            traffic=d.traffic,
+            traffic=traffic,
             favorite=bool(self.state.favorite),
-            status=d.status if d.valid else "unavailable",
+            status=status,
             notes="; ".join(self.messages + list(self.state.disparity.uncertain_reasons) + list(self.state.disparity.warning_reasons)),
             rotation_deg=correction.get("rotation_deg"),
             vergence_applied_px=vergence_applied,
             vergence_v_px=vergence_v,
             vergence_h_px=vergence_h,
-            uncertain=bool(d.uncertain) if d.valid else False,
+            uncertain=d.needs_review,
         )
 
 
@@ -261,6 +263,7 @@ def _store_disparity_result(
         stale=False,
         diagnostics=summary,
         endpoints=dict(result.get("endpoints") or {}),
+        review_required=needs_disparity_review(result) if valid else None,
     )
 
     if not update_framing:

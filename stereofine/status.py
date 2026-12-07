@@ -107,12 +107,8 @@ def build_status_sections(
 
     # The normal UI intentionally exposes no percentile thresholds, diagnostic
     # reasons or stale-cache internals. Those remain in the sidecar/report.
-    # Only a genuinely uncertain estimate gets one plain user-facing warning.
-    warning = (
-        tr.t("status_uncertain")
-        if state.disparity.valid and not state.disparity.stale and state.disparity.uncertain
-        else ""
-    )
+    warning = tr.t("status_uncertain") if state.disparity.needs_review else ""
+    _, traffic = state.disparity.displayed_classification
 
     sections = [
         StatusSection(tr.t("status_input"), (StatusRow("", input_text or "–"),)),
@@ -132,7 +128,7 @@ def build_status_sections(
             (
                 StatusRow(
                     tr.t("status_total_deviation"),
-                    f"{fmt(total, '‰')} · {_traffic_label(state.disparity.traffic, tr) if total is not None else '-'}",
+                    f"{fmt(total, '‰')} · {_traffic_label(traffic, tr) if total is not None else '-'}",
                     "deviation",
                 ),
                 StatusRow(tr.t("status_near"), endpoints['near']),

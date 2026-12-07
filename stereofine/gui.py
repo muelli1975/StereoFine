@@ -946,7 +946,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         disparity = self._status_state().disparity
         if not disparity.valid or disparity.stale:
             return TRAFFIC_GRAY
-        value = disparity.traffic
+        _, value = disparity.displayed_classification
         return {
             "green": TRAFFIC_GREEN,
             "orange": TRAFFIC_ORANGE,
