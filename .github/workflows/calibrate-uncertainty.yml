@@ -1,0 +1,22 @@
+name: StereoFine uncertainty calibration
+on:
+  push:
+    branches: ['codex/stereofine-warning-calibration']
+    paths: ['experiments/calibrate_uncertainty.py', '.github/workflows/calibrate-uncertainty.yml']
+permissions:
+  contents: read
+jobs:
+  calibrate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+      - run: python -m pip install -r requirements-lock.txt
+      - run: python -m experiments.calibrate_uncertainty
+      - name: Record comparison summary
+        run: |
+          echo '### StereoFine uncertainty calibration' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Reference geometry and verdicts are in the test log.' >> "$GITHUB_STEP_SUMMARY"
