@@ -14,7 +14,7 @@ from stereofine.disparity import analyze_horizontal_disparity
 WIDTH, HEIGHT = 1200, 504
 REGULAR_SPANS_PX = (29, 37, 39, 43, 47, 51, 62)
 CONDITIONS = ("clear", "blank_sky_with_landmarks", "low_contrast_far", "exposure_and_occlusion",
-              "small_near_surface", "textureless_far", "beyond_search_limit")
+              "small_near_surface", "small_far_extension", "textureless_far", "beyond_search_limit")
 
 
 def texture(rng, shape):
@@ -53,6 +53,15 @@ def synthesize(condition, index):
             left_start, right_start = max(disparity, 0), max(-disparity, 0)
             count = WIDTH - abs(disparity)
         right[start:stop, right_start:right_start + count] = left[start:stop, left_start:left_start + count]
+    if condition == "small_far_extension":
+        # A visible, independently textured patch is farther away than
+        # the surrounding background and occupies less than 1% of the frame.
+        far -= index + 1
+        x, y = 538, 63
+        patch = texture(rng, (48, 62))
+        left[y:y + 48, x:x + 62] = patch
+        target = x - far
+        right[y:y + 48, target:target + 62] = patch
     if condition == "exposure_and_occlusion":
         right[24:132, 160:306] = texture(rng, (108, 146))
         right = np.rint(right.astype(float) * 0.73 + 27).astype(np.uint8)
