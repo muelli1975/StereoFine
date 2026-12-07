@@ -1,0 +1,24 @@
+name: StereoFine dense Census SGBM experiment
+on:
+  push:
+    branches: ['codex/stereofine-census-experiment']
+    paths: ['experiments/compare_dense_census.py', '.github/workflows/compare-dense-census.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: muelli1975/Wigglinde
+          ref: dcf3c401e72f244b2cc4b92fa079f370165fe5d4
+          path: wigglinde-src
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+      - run: python -m pip install numpy==2.4.6 opencv-contrib-python==4.13.0.92 Pillow==12.2.0 imageio-ffmpeg==0.6.0
+      - run: PYTHONPATH="${PWD}/wigglinde-src/src" python -m experiments.compare_dense_census
