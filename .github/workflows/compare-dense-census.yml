@@ -20,5 +20,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12.10'
-      - run: python -m pip install numpy==2.4.6 opencv-contrib-python==4.13.0.92 Pillow==12.2.0 imageio-ffmpeg==0.6.0
+      - run: python -m pip install -r requirements-lock.txt imageio-ffmpeg==0.6.0
       - run: PYTHONPATH="${PWD}/wigglinde-src/src" python -m experiments.compare_dense_census
