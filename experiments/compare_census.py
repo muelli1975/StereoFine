@@ -108,6 +108,21 @@ class CensusVerifier:
         return candidate
 
 
+def ncc_with_same_texture_floor(left, right, x, y, baseline):
+    if baseline is not None:
+        return baseline
+    radius = 8
+    patch = left[y - radius:y + radius + 1, x - radius:x + radius + 1]
+    if not MIN_STD <= patch.std() < 6:
+        return None
+    # NCC is invariant to positive linear intensity rescaling. Float inputs
+    # avoid clipping, so this changes the production texture admission floor
+    # from 6 to 1.5 without editing its correlation and reciprocity checks.
+    amplified_left = (left.astype(np.float32) - 128) * (6 / MIN_STD)
+    amplified_right = (right.astype(np.float32) - 128) * (6 / MIN_STD)
+    return value(BASELINE(amplified_left, amplified_right, x, y))
+
+
 def value(result):
     return result["disparity_px"] if result is not None else None
 
@@ -118,7 +133,8 @@ def add_probe(rows, label, left, right, x, y, expected, tolerance=.6, matcher=No
     baseline = value(BASELINE(left, right, x, y))
     extra = value(matcher.verify(left, right, x, y))
     row = dict(condition=label, x=int(x), y=int(y), reference=expected, tolerance=tolerance,
-               ncc=baseline, census=extra, on_decline=baseline if baseline is not None else extra)
+               ncc=baseline, census=extra, on_decline=baseline if baseline is not None else extra,
+               ncc_same_texture_floor=ncc_with_same_texture_floor(left, right, x, y, baseline))
     rows.append(row)
 
 
@@ -203,7 +219,7 @@ def print_probes(rows):
         selected = [row for row in rows if row["condition"] == group]
         print("POINTS " + json.dumps(dict(
             group=group, n=len(selected), **{key: classify(selected, key)
-            for key in ("ncc", "census", "on_decline")},
+            for key in ("ncc", "census", "on_decline", "ncc_same_texture_floor")},
         )), flush=True)
     for row in rows:
         if row["ncc"] is None and row["census"] is not None:

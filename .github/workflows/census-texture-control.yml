@@ -1,0 +1,19 @@
+name: StereoFine Census texture-floor control
+on:
+  push:
+    branches: ['codex/stereofine-census-experiment']
+    paths: ['.github/workflows/census-texture-control.yml']
+permissions:
+  contents: read
+jobs:
+  control:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+      - run: python -m pip install -r requirements-lock.txt
+      - run: python -m experiments.compare_census synthetic
+      - run: python -m experiments.compare_census public

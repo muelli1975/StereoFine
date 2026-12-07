@@ -2,7 +2,7 @@ name: StereoFine Census measurement experiment
 on:
   push:
     branches: ['codex/stereofine-census-experiment']
-    paths: ['experiments/compare_census.py', '.github/workflows/compare-census.yml']
+    paths: ['.github/workflows/compare-census.yml']
 permissions:
   contents: read
 jobs:
