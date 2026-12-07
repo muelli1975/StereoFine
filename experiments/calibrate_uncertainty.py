@@ -48,6 +48,7 @@ def synthesize(condition, index):
             start, stop = start + 40, start + 89
             left_start, count = 167, 130
             right_start = left_start - disparity
+            left[start:stop, left_start:left_start + count] = texture(rng, (stop - start, count))
         else:
             left_start, right_start = max(disparity, 0), max(-disparity, 0)
             count = WIDTH - abs(disparity)
