@@ -1,0 +1,25 @@
+name: StereoFine 1.4 calibrated endpoint baseline
+on:
+  push:
+    branches: ['codex/verify-far-point-baseline']
+    paths: ['experiments/benchmark_middlebury_endpoints.py', '.github/workflows/benchmark-middlebury-endpoints.yml']
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-lock.txt
+      - run: python -m experiments.benchmark_middlebury_endpoints
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stereo-endpoint-baseline
+          path: middlebury-endpoints.json
+          retention-days: 7
+          if-no-files-found: warn
