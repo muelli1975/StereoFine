@@ -1,0 +1,37 @@
+name: StereoFine compared with Wigglinde 1.1 stereo models
+on:
+  push:
+    branches: ['codex/stereofine-census-experiment']
+    paths: ['experiments/compare_wigglinde_stereo.py', '.github/workflows/compare-wigglinde-stereo.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [las2, igev]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: muelli1975/Wigglinde
+          ref: dcf3c401e72f244b2cc4b92fa079f370165fe5d4
+          path: wigglinde-src
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+      - run: python -m pip install -r requirements-lock.txt onnxruntime==1.24.4 imageio-ffmpeg==0.6.0
+      - name: Fetch and verify the existing Wigglinde CPU models
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.1 --repo muelli1975/Wigglinde --pattern Wigglinde_1.1_Linux_x64.tar.gz
+          echo "954dc942ae99f95a830d5bef003876c2b63ac9a3e8630d730b3dc8579c4f1f1f  Wigglinde_1.1_Linux_x64.tar.gz" | sha256sum --check
+          mkdir published-wigglinde
+          tar -xzf Wigglinde_1.1_Linux_x64.tar.gz -C published-wigglinde --wildcards '*/models/*'
+      - name: Compare measurements with known pixel shifts and Middlebury Aloe
+        run: PYTHONPATH="${PWD}/wigglinde-src/src" python -m experiments.compare_wigglinde_stereo ${{ matrix.model }} published-wigglinde
