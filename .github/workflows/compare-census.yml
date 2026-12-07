@@ -1,0 +1,22 @@
+name: StereoFine Census measurement experiment
+on:
+  push:
+    branches: ['codex/stereofine-census-experiment']
+    paths: ['experiments/compare_census.py', '.github/workflows/compare-census.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [synthetic, public, pipeline]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+      - run: python -m pip install -r requirements-lock.txt
+      - run: python -m experiments.compare_census ${{ matrix.suite }}
