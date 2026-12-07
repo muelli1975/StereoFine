@@ -16,4 +16,17 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -r requirements-lock.txt pytest==9.1.1
       - name: Check confirmed and uncertain endpoint measurements
-        run: python -m pytest -v tests/test_far_point.py tests/test_near_point.py tests/test_manual_deviation.py experiments/tests/test_range_evidence.py
+        run: |
+          python - <<'PY'
+          import pytest
+          from stereofine import gui
+          from tests import test_foundation
+
+          # The installed GUI module imports a CTkSlider subclass. Use the actual
+          # dependency for module imports; these tests still create no Tk window.
+          test_foundation._import_gui_without_customtkinter_runtime = lambda: gui
+          raise SystemExit(pytest.main([
+              "-v", "tests/test_far_point.py", "tests/test_near_point.py",
+              "tests/test_manual_deviation.py", "experiments/tests/test_range_evidence.py",
+          ]))
+          PY
