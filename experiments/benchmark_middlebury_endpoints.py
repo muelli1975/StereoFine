@@ -137,9 +137,11 @@ def known_planes():
     left = np.repeat(source[:, :, None], 3, axis=2)
     rows = []
     for far in (-115, -40):
-        right = left.copy()
+        right = np.repeat(rng.integers(0, 256, source.shape, dtype=np.uint8)[..., None], 3, axis=2)
         for start, stop, disparity in ((0, 200, far), (200, 400, 0), (400, 600, 32)):
-            right[start:stop] = np.roll(left[start:stop], -disparity, axis=1)
+            left_start, right_start = max(disparity, 0), max(-disparity, 0)
+            count = left.shape[1] - abs(disparity)
+            right[start:stop, right_start:right_start + count] = left[start:stop, left_start:left_start + count]
         standard = summary(_analyze_horizontal_disparity(left, right, 1000))
         extended = summary(_analyze_horizontal_disparity(
             left, right, 1000, search_half_range_permille=160.0
