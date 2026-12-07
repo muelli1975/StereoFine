@@ -37,6 +37,7 @@ class ManualDeviationTests(unittest.TestCase):
         app = object.__new__(gui.StereoFineApp)
         app.current = types.SimpleNamespace(state=state)
         app.busy_state = 'idle'
+        app._preview_pil = None
         self.scheduled = []
         app._schedule_disparity_refresh = lambda: self.scheduled.append('measurement')
         app._schedule_state_save = lambda **kw: None

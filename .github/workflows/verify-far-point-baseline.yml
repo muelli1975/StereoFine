@@ -2,7 +2,7 @@ name: Verify StereoFine measurement baseline
 on:
   push:
     branches: ['codex/verify-far-point-baseline']
-    paths: ['.github/workflows/verify-far-point-baseline.yml']
+    paths: ['.github/workflows/verify-far-point-baseline.yml', 'tests/test_manual_deviation.py']
 permissions:
   contents: read
 jobs:
@@ -22,8 +22,6 @@ jobs:
           from stereofine import gui
           from tests import test_foundation
 
-          # The installed GUI module imports a CTkSlider subclass. Use the actual
-          # dependency for module imports; these tests still create no Tk window.
           test_foundation._import_gui_without_customtkinter_runtime = lambda: gui
           raise SystemExit(pytest.main([
               "-v", "tests/test_far_point.py", "tests/test_near_point.py",
