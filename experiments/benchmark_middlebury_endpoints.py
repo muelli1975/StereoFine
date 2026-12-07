@@ -1,8 +1,11 @@
-"""Measure StereoFine's published estimator on rectified Middlebury image pairs."""
+"""Check StereoFine's endpoints on public stereo photographs."""
 from __future__ import annotations
 
 import io
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from concurrent.futures import ThreadPoolExecutor
 from time import sleep
 from urllib.request import urlopen
@@ -13,8 +16,21 @@ from PIL import Image
 
 from stereofine.disparity import analyze_horizontal_disparity
 
-ROOT = "https://vision.middlebury.edu/stereo/data/scenes2014/datasets"
-SCENES = ("Adirondack", "Motorcycle", "Piano", "Pipes", "Playtable", "Recycle")
+from stereofine import processing
+from stereofine.processing import ProcessingOptions
+from stereofine.sources import source_from_pair
+
+RAW = "https://raw.githubusercontent.com"
+OPENCV = f"{RAW}/opencv/opencv/4.13.0/samples/data"
+HIGH_RES = f"{RAW}/gengshan-y/high-res-stereo/bd657d4e855c8dfa3ba1eeb7b894111b9ac14646/data-mbtest"
+FOUNDATION = f"{RAW}/NVlabs/FoundationStereo/6e8806816b533e4d13ddbb95ffa907b797060a62/assets"
+SCENES = (
+    ("Aloe", f"{OPENCV}/aloeL.jpg", f"{OPENCV}/aloeR.jpg"),
+    ("CrusadeP", f"{HIGH_RES}/CrusadeP/im0.png", f"{HIGH_RES}/CrusadeP/im1.png"),
+    ("DanceA", f"{HIGH_RES}/0593_8_0661_1/im0.png", f"{HIGH_RES}/0593_8_0661_1/im1.png"),
+    ("Foundation", f"{FOUNDATION}/left.png", f"{FOUNDATION}/right.png"),
+    ("DanceB", f"{HIGH_RES}/0600_4_0641_1/im0.png", f"{HIGH_RES}/0600_4_0641_1/im1.png"),
+)
 PERCENTILES = (0.1, 1, 50, 99, 99.9)
 
 
@@ -29,84 +45,90 @@ def download(url):
             sleep(2 ** attempt)
 
 
-def read_pfm(data):
-    with io.BytesIO(data) as stream:
-        assert stream.readline().strip() == b"Pf"
-        width, height = map(int, stream.readline().split())
-        scale = float(stream.readline())
-        values = np.frombuffer(stream.read(), dtype="<f4" if scale < 0 else ">f4")
-        return values.reshape(height, width)[::-1] * abs(scale)
+def summary(result):
+    row = dict(status=result["status"], reasons=result.get("uncertain_reasons", []))
+    if result["ready"]:
+        low, high = (result[k] for k in ("low_edge_permille", "high_edge_permille"))
+        far = result["far_confirmation"]
+        row.update(endpoints_permille=[round(low, 3), round(high, 3)],
+                   span_permille=round(result["deviation_permille"], 3),
+                   width=result["analysis_width"],
+                   far_verified_points=len(far["verified_points"]),
+                   far_supported_points=far["supported_points"],
+                   recovery=result.get("range_recovery", {}).get("reason"))
+    return row
 
 
-def load_scene(scene):
-    base = f"{ROOT}/{scene}-perfect"
-    image_names = ("im0.png", "im1.png", "disp0.pfm")
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        left_bytes, right_bytes, disparity_bytes = pool.map(
-            download, (f"{base}/{name}" for name in image_names)
-        )
-    with Image.open(io.BytesIO(left_bytes)) as image:
-        left = np.asarray(image.convert("RGB"))
-    with Image.open(io.BytesIO(right_bytes)) as image:
-        right = np.asarray(image.convert("RGB"))
-    disparity = read_pfm(disparity_bytes)
+def verify_aloe(left, right):
+    with Image.open(io.BytesIO(download(f"{OPENCV}/aloeGT.png"))) as image:
+        disparity = np.asarray(image.convert("L"), dtype=np.float32)
     assert disparity.shape == left.shape[:2] == right.shape[:2]
-    return left, right, disparity
-
-
-def measure(scene):
-    left, right, disparity = load_scene(scene)
-    height, width = disparity.shape
-    # Change only stereo convergence, preserving the original pixels and
-    # geometry. The maps use disparity x_left - x_right.
-    offset = int(round(np.median(disparity[np.isfinite(disparity)])))
-    left_start, right_start = max(offset, 0), max(-offset, 0)
-    overlap = width - abs(offset)
-    left = left[:, left_start:left_start + overlap]
-    right = right[:, right_start:right_start + overlap]
-    disparity = disparity[:, left_start:left_start + overlap] - offset
-    right_x = np.arange(overlap)[None, :] - disparity
-    plausible = np.isfinite(disparity) & (right_x >= 0) & (right_x < overlap)
-    reference = np.percentile(disparity[plausible] * (1000.0 / overlap), PERCENTILES)
-    measurements = []
+    # The full-size Middlebury 2006 images encode disparity in whole pixels.
+    # A zero in this reference is an unknown value.
+    assert disparity.shape[0] == 1110
+    offset = int(round(np.median(disparity[disparity > 0])))
+    overlap = left.shape[1] - offset
+    left = left[:, offset:]
+    right = right[:, :overlap]
+    disparity = disparity[:, offset:]
+    right_x = np.arange(overlap)[None, :] - (disparity - offset)
+    valid = (disparity > 0) & (right_x >= 0) & (right_x < overlap)
+    reference = np.percentile((disparity[valid] - offset) * (1000.0 / overlap), PERCENTILES)
+    observations = []
     for width in (1500, 1000):
-        result = analyze_horizontal_disparity(left, right, width)
-        row = dict(width=width, status=result["status"],
-                   reasons=result.get("uncertain_reasons", []))
-        if result["ready"]:
-            low, high = (result[k] for k in ("low_edge_permille", "high_edge_permille"))
-            row.update(
-                endpoints_permille=[round(low, 3), round(high, 3)],
-                span_permille=round(result["deviation_permille"], 3),
-                errors_versus_q01_q99=[round(low - reference[1], 3),
-                                      round(high - reference[-2], 3)],
-                far_supported_maximum_px=result["far_confirmation"]["maximum_supported_px"],
-                recovery=result.get("range_recovery", {}).get("reason"),
-            )
-        measurements.append(row)
-    return dict(scene=scene, overlap_width=overlap, height=height, shift_px=offset,
-                reference_valid_fraction=round(float(plausible.mean()), 4),
-                reference_quantiles=dict(zip(map(str, PERCENTILES), reference.round(3).tolist())),
-                measurements=measurements)
+        row = summary(analyze_horizontal_disparity(left, right, width))
+        if "endpoints_permille" in row:
+            low, high = row["endpoints_permille"]
+            row["errors_versus_q01_q99"] = [round(low - reference[1], 3),
+                                           round(high - reference[-2], 3)]
+        observations.append(row)
+    return dict(reference_quantiles=dict(zip(map(str, PERCENTILES), reference.round(3).tolist())),
+                valid_fraction=round(float(valid.mean()), 4), measurements=observations)
+
+
+def measure(scene, left_url, right_url, root):
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        left_bytes, right_bytes = pool.map(download, (left_url, right_url))
+    images = []
+    for side, data in (("L", left_bytes), ("R", right_bytes)):
+        path = root / f"{scene}_{side}.png"
+        with Image.open(io.BytesIO(data)) as decoded:
+            image = decoded.convert("RGB")
+            image.save(path)
+            images.append(np.asarray(image))
+    assert images[0].shape == images[1].shape
+    source = source_from_pair(root / f"{scene}_L.png", root / f"{scene}_R.png", root)
+    observations = {}
+    for detector in ("AKAZE", "SIFT"):
+        captured = []
+
+        def observe(*args, **kwargs):
+            result = analyze_horizontal_disparity(*args, **kwargs)
+            captured.append(summary(result))
+            return result
+
+        with patch.object(processing, "analyze_horizontal_disparity", observe):
+            processed = processing.process_source(source, ProcessingOptions(
+                analysis_method=detector, save_sidecar=False, force_alignment=True, force_disparity=True
+            ))
+        assert captured and not processed.disparity_from_cache
+        observations[detector] = captured[-1]
+    row = dict(scene=scene, dimensions=list(images[0].shape[:2][::-1]), production=observations)
+    if scene == "Aloe":
+        row["calibrated"] = verify_aloe(*images)
+    return row
 
 
 def main():
     cv2.setNumThreads(2)
     rows = []
-    failures = []
-    for scene in SCENES:
-        try:
-            row = measure(scene)
-        except OSError as exc:
-            failures.append(scene)
-            print(f"DATA_ERROR {scene}: {exc}", flush=True)
-            continue
-        rows.append(row)
-        print("MEASUREMENT " + json.dumps(row), flush=True)
+    with TemporaryDirectory() as work:
+        for scene, left, right in SCENES:
+            row = measure(scene, left, right, Path(work))
+            rows.append(row)
+            print("MEASUREMENT " + json.dumps(row), flush=True)
     with open("middlebury-endpoints.json", "w", encoding="utf-8") as file:
-        json.dump({"cases": rows, "unavailable": failures}, file, indent=2)
-    if failures:
-        raise SystemExit(f"Unavailable fixtures: {', '.join(failures)}")
+        json.dump({"cases": rows}, file, indent=2)
 
 
 if __name__ == "__main__":
