@@ -14,7 +14,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from stereofine.disparity import analyze_horizontal_disparity
+from stereofine.disparity import _analyze_horizontal_disparity, analyze_horizontal_disparity
 
 from stereofine import processing
 from stereofine.processing import ProcessingOptions
@@ -55,6 +55,8 @@ def summary(result):
                    width=result["analysis_width"],
                    far_verified_points=len(far["verified_points"]),
                    far_supported_points=far["supported_points"],
+                   far_supported_maximum_px=far["maximum_supported_px"],
+                   valid_percent=round(result["valid_percent"], 3),
                    recovery=result.get("range_recovery", {}).get("reason"))
     return row
 
@@ -76,12 +78,18 @@ def verify_aloe(left, right):
     reference = np.percentile((disparity[valid] - offset) * (1000.0 / overlap), PERCENTILES)
     observations = []
     for width in (1500, 1000):
-        row = summary(analyze_horizontal_disparity(left, right, width))
-        if "endpoints_permille" in row:
-            low, high = row["endpoints_permille"]
-            row["errors_versus_q01_q99"] = [round(low - reference[1], 3),
-                                           round(high - reference[-2], 3)]
-        observations.append(row)
+        variants = dict(
+            standard=summary(analyze_horizontal_disparity(left, right, width)),
+            extended_search=summary(_analyze_horizontal_disparity(
+                left, right, width, search_half_range_permille=160.0
+            )),
+        )
+        for row in variants.values():
+            if "endpoints_permille" in row:
+                low, high = row["endpoints_permille"]
+                row["errors_versus_q01_q99"] = [round(low - reference[1], 3),
+                                               round(high - reference[-2], 3)]
+        observations.append(variants)
     return dict(reference_quantiles=dict(zip(map(str, PERCENTILES), reference.round(3).tolist())),
                 valid_fraction=round(float(valid.mean()), 4), measurements=observations)
 
@@ -104,7 +112,9 @@ def measure(scene, left_url, right_url, root):
 
         def observe(*args, **kwargs):
             result = analyze_horizontal_disparity(*args, **kwargs)
-            captured.append(summary(result))
+            narrow = summary(result)
+            wide = summary(_analyze_horizontal_disparity(*args, **kwargs, search_half_range_permille=160.0))
+            captured.append({"standard": narrow, "extended_search": wide})
             return result
 
         with patch.object(processing, "analyze_horizontal_disparity", observe):
@@ -119,8 +129,33 @@ def measure(scene, left_url, right_url, root):
     return row
 
 
+def known_planes():
+    # Three matching textured planes with independently known disparities.
+    rng = np.random.default_rng(20261207)
+    source = rng.integers(0, 256, (600, 1000), dtype=np.uint8)
+    source = cv2.GaussianBlur(source, (3, 3), 0)
+    left = np.repeat(source[:, :, None], 3, axis=2)
+    rows = []
+    for far in (-115, -40):
+        right = left.copy()
+        for start, stop, disparity in ((0, 200, far), (200, 400, 0), (400, 600, 32)):
+            right[start:stop] = np.roll(left[start:stop], -disparity, axis=1)
+        standard = summary(_analyze_horizontal_disparity(left, right, 1000))
+        extended = summary(_analyze_horizontal_disparity(
+            left, right, 1000, search_half_range_permille=160.0
+        ))
+        row = dict(reference_endpoints_permille=[far, 32], standard=standard, extended_search=extended)
+        print("KNOWN " + json.dumps(row), flush=True)
+        rows.append(row)
+        np.testing.assert_allclose(extended["endpoints_permille"], [far, 32], atol=1.5)
+        if far == -40:
+            np.testing.assert_allclose(standard["endpoints_permille"], [far, 32], atol=1.5)
+    return rows
+
+
 def main():
     cv2.setNumThreads(2)
+    planes = known_planes()
     rows = []
     with TemporaryDirectory() as work:
         for scene, left, right in SCENES:
@@ -128,7 +163,7 @@ def main():
             rows.append(row)
             print("MEASUREMENT " + json.dumps(row), flush=True)
     with open("middlebury-endpoints.json", "w", encoding="utf-8") as file:
-        json.dump({"cases": rows}, file, indent=2)
+        json.dump({"cases": rows, "known_planes": planes}, file, indent=2)
 
 
 if __name__ == "__main__":

@@ -204,6 +204,8 @@ def _analyze_horizontal_disparity(
     left_rgb: np.ndarray,
     right_rgb: np.ndarray,
     max_width: int = 2000,
+    *,
+    search_half_range_permille: float = 80.0,
 ) -> dict:
     """Dense/semi-dense horizontal disparity probe for corrected stereo pairs.
 
@@ -244,8 +246,8 @@ def _analyze_horizontal_disparity(
     # bands are expected with SGBM and are shown as diagnostics; the near/far
     # decision no longer uses the most extreme tiny clusters, so the range itself
     # should not create false red Deviation values.
-    search_half_range_permille = 80.0
-    max_disp = int(max(32, min(192, round(w * (search_half_range_permille / 1000.0)))))
+    limit = 192 if search_half_range_permille <= 80.0 else 320
+    max_disp = int(max(32, min(limit, round(w * (search_half_range_permille / 1000.0)))))
     min_disp = -max_disp
     num_disp = int(math.ceil((2 * max_disp + 1) / 16.0) * 16)
     if num_disp < 16:
