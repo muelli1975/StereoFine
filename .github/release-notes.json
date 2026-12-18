@@ -2,25 +2,22 @@
   "repository": "muelli1975/StereoFine",
   "releases": [
     {
-      "id": 418311002,
-      "tag": "v1.1-rc3",
-      "draft": true,
-      "body": "# StereoFine 1.1 — Release candidate 3\n\nHistorical test build of the revised automatic stereo alignment and depth-measurement pipeline.\n\n- Improve automatic alignment and correction of residual vertical errors.\n- Improve near/far-point detection and handling of small foreground areas.\n\nFor normal use, choose the [stable StereoFine 1.1 release](https://github.com/muelli1975/StereoFine/releases/tag/v1.1).\n\nKeep test builds separate from a stable installation. Archives include their source snapshot under `Source/`.\n\nSee the [validation report](https://github.com/muelli1975/StereoFine/blob/development/1.1/docs/VALIDATION_1.1_RC1.md) for technical test details.\n",
-      "expected_body_sha256": "610a5b318ef3fad4a0ec2b0db5b9023439fe4c838263813245cfc56f2c30876c"
+      "tag": "v1.2",
+      "id": 435146194,
+      "expected_body_sha256": "a6bd7f616ede08d2f85bc4474755569846a7d2ee125fdac3655853483c462a4d",
+      "body": "# StereoFine 1.2\n\n- **Check image detail at native size.** Hold **Z** to inspect the corrected pair at 100%, pan both views together and release the key to return to the fitted preview.\n- **Save lossless SBS images.** Export corrected pairs as TIFF with 8 or 16 bits per channel. Choose SBS filename suffixes for other stereo applications and decide separately whether to save an anaglyph.\n- **More consistent framing and colour.** New alignments calculate the stereo-window reserve from the final crop. The preview and export use the same cropped area for colour matching. TIFF retains the working colour profile.\n- **More reliable batch processing and saving.** The status display follows the image being processed. Output-name collisions are checked, and a failed analysis or settings write preserves existing adjustments. Saving an alignment keeps the current view and zoom.\n"
     },
     {
-      "id": 418304182,
-      "tag": "v1.1-rc2",
-      "draft": true,
-      "body": "# StereoFine 1.1 — Release candidate 2\n\nHistorical test build of the revised automatic stereo alignment and depth-measurement pipeline.\n\n- Improve automatic alignment and correction of residual vertical errors.\n- Improve near/far-point detection and handling of small foreground areas.\n\nFor normal use, choose the [stable StereoFine 1.1 release](https://github.com/muelli1975/StereoFine/releases/tag/v1.1).\n\nKeep test builds separate from a stable installation. Archives include their source snapshot under `Source/`.\n\nSee the [validation report](https://github.com/muelli1975/StereoFine/blob/development/1.1/docs/VALIDATION_1.1_RC1.md) for technical test details.\n",
-      "expected_body_sha256": "7da9894e494a67c662bbfb652f2780de7b2db156fdaa7b8cd06547b7273b5765"
+      "tag": "v1.3",
+      "id": 437692632,
+      "expected_body_sha256": "4d0250c2878c494b2ac9e13eacd80f47c2dbb1225b017c47129bd57a971c4dc3",
+      "body": "# StereoFine 1.3\n\n- **Zoom and inspect.** Zoom with Ctrl and the mouse wheel, pan with the middle button, and double-click to fit the image. Optional near and far markers identify measured points and flag uncertain locations. A two-point tool measures disparity in anaglyph view.\n- **Preview and save colour looks.** Choose from 50 built-in LUTs or import Cube and HaldCLUT files. Adjust strength for both eyes together, preview a look by hovering and toggle it with **C**. A stereo pair remembers its saved look.\n- **Apply settings across a folder.** Copy the aspect ratio and colour look independently, or save a shared orientation for rotation, mirroring and eye order. Existing per-image orientation takes precedence.\n- **Browse favourites.** Filter the preview to marked images independently of the batch export filter. Restoring defaults keeps the selected output destination and dialog locations.\n\nLUT sources and terms are listed in `assets/luts/CREDITS.md` and `THIRD_PARTY_NOTICES.md`.\n"
     },
     {
-      "id": 418297157,
-      "tag": "v1.1-rc1",
-      "draft": true,
-      "body": "# StereoFine 1.1 — Release candidate 1\n\nHistorical test build of the revised automatic stereo alignment and depth-measurement pipeline.\n\n- Improve automatic alignment and correction of residual vertical errors.\n- Improve near/far-point detection and handling of small foreground areas.\n\nFor normal use, choose the [stable StereoFine 1.1 release](https://github.com/muelli1975/StereoFine/releases/tag/v1.1).\n\nKeep test builds separate from a stable installation. Archives include their source snapshot under `Source/`.\n\nSee the [validation report](https://github.com/muelli1975/StereoFine/blob/development/1.1/docs/VALIDATION_1.1_RC1.md) for technical test details.\n",
-      "expected_body_sha256": "87c72d4bb84cc7d886a58b85f9139e17f9dd57ee652cbf65f7f007e96afa4b7e"
+      "tag": "v1.4",
+      "id": 439596926,
+      "expected_body_sha256": "38938b394c1b898781b310bf0a037e6ba35a69837370ba4b721e5593f77f8ba4",
+      "body": "# StereoFine 1.4\n\n- **Adjust exposure and perspective.** Set exposure for both eyes together, for one stereo pair or a whole folder. Press **H** to straighten the horizon or correct converging verticals in the stereo preview. The original files are preserved.\n- **Browse and process folders faster.** Adjacent images are prepared while you inspect the current pair. Batch processing can analyse several pairs in parallel and rescans the folder at the start of each run, including after a cancellation.\n- **Inspect stereo depth more reliably.** Near and far markers appear only at positions verified in both views. The measurement cross remains readable at the preview edges when zoomed.\n- **Switch views and looks.** Switch directly between cross-view and the last anaglyph view. Keyboard controls let you browse LUTs and adjust their strength.\n- Messages and input dialogs match the dark interface, including window title bars on Windows 11 and macOS.\n"
     }
   ]
 }
