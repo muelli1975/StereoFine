@@ -1,0 +1,23 @@
+{
+  "repository": "muelli1975/StereoFine",
+  "tag": "v1.4",
+  "branch": "main",
+  "previous_tag": "c37407b879e7980688cca0c1385e5013780d82a9",
+  "release_id": 439596926,
+  "assets": {
+    "SHA256SUMS.txt": "sha256:82c12f69db807e5628b017dbdd5b6985e720d04023afa919a38c52ad840206b9",
+    "StereoFine_1.4_Linux_x64.tar.gz": "sha256:d82747c9ca881fea4e502a2e5047ef463e16ae6d0dfc5823bbf1fa73e82bcc1d",
+    "StereoFine_1.4_macOS_AppleSilicon.zip": "sha256:99ef8f6818d2cf0146541450fb8a1d72c2ea05888d60c8def9e7ad067043e9a6",
+    "StereoFine_1.4_macOS_Intel.zip": "sha256:a242ee232e978d8ae8081cd0f41293fb831d8862ac3d2e7b883789cdcd47f15a",
+    "StereoFine_1.4_Windows_x64.zip": "sha256:4b51dee03365e1460389dd8b5007cd4b4cfe713212a6bb534c6dc04297778cd4"
+  },
+  "replace": [
+    "SHA256SUMS.txt",
+    "StereoFine_1.4_Linux_x64.tar.gz",
+    "StereoFine_1.4_macOS_AppleSilicon.zip",
+    "StereoFine_1.4_macOS_Intel.zip",
+    "StereoFine_1.4_Windows_x64.zip"
+  ],
+  "checksums": "SHA256SUMS.txt",
+  "release_note": "Application messages, confirmations and input dialogs use the dark interface in both languages."
+}
