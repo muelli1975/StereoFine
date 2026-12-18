@@ -1,18 +1,7 @@
 # StereoFine 1.4
 
-- **Faster browsing.** StereoFine prepares the previous and next previews in the background for quicker browsing in either direction.
-- **Faster batch processing.** StereoFine can analyse several stereo pairs in parallel. In a Linux benchmark with fresh analysis and JPEG export, median batch time fell from 19.9 to 15.1 seconds (24% less time), with identical measurements and JPEGs.
-- **Exposure correction.** Adjust both eyes together from −2 to +2 EV. Apply the adjustment to one stereo pair or to a whole folder. The source files are preserved.
-- **Horizon and vertical perspective.** Press **H** to straighten the horizon or correct converging verticals in the stereo preview. The on-screen hint shows how to apply with **Enter** or discard with **Esc** or **H**. Applying the correction realigns the pair and retains the inspection zoom. Outside H mode, **Ctrl+R** removes a saved correction and realigns the pair.
-- **Preview and LUT controls.** Switch directly between cross-view and the last anaglyph view, and browse LUTs or adjust their strength from the keyboard.
-- **Measurement cross.** Scale ticks and labels now clip correctly at the preview edge, including in a zoomed view.
-
-## Maintenance update
-
-- **Near and far markers.** StereoFine shows a marker only when it can verify the position in both views. When the measured endpoint is refined, the marker follows the verified position.
-- **Batch folders.** StereoFine rescans the selected folder when a batch starts, including after a cancellation.
-- **L/R batch folders.** A tooltip explains how to select the common parent folder for separate `L` and `R` subfolders.
-
-### Title bar maintenance update
-
-- Use a fixed dark title bar on Windows 11 and the native Dark Aqua appearance on macOS.
+- **Adjust exposure and perspective.** Set exposure for both eyes together, for one stereo pair or a whole folder. Press **H** to straighten the horizon or correct converging verticals in the stereo preview. The original files are preserved.
+- **Browse and process folders faster.** Adjacent images are prepared while you inspect the current pair. Batch processing can analyse several pairs in parallel and rescans the folder at the start of each run, including after a cancellation.
+- **Inspect stereo depth more reliably.** Near and far markers appear only at positions verified in both views. The measurement cross remains readable at the preview edges when zoomed.
+- **Switch views and looks.** Switch directly between cross-view and the last anaglyph view. Keyboard controls let you browse LUTs and adjust their strength.
+- Messages and input dialogs match the dark interface, including window title bars on Windows 11 and macOS.
