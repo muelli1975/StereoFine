@@ -1,6 +1,6 @@
 # StereoFine 1.4
 
-[Downloads und SHA-256](https://github.com/muelli1975/StereoFine/releases/tag/v1.4) · [English](README.md) · [Änderungen](RELEASE_NOTES_1.4.md)
+[Downloads und SHA-256](https://github.com/muelli1975/StereoFine/releases/tag/v1.4) · [English](README.md) · [Änderungen](docs/releases/1.4.md)
 
 **Version 1.4.** Horizont und stürzende Linien mit `H` korrigieren. StereoFine behält den Ansichtszoom nach der Neujustage bei, bereitet benachbarte Vorschauen im Hintergrund vor und kann im Stapel mehrere Paare parallel analysieren. Die Belichtung lässt sich von −2 bis +2 EV einstellen.
 

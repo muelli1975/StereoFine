@@ -27,10 +27,10 @@ def main():
     if view.returncode==0:
         assert json.loads(view.stdout)['isDraft'], 'A published 1.2 release already exists; do not overwrite it.'
         gh('release','edit','v1.2','--repo',repository,'--target',commit,
-           '--title','StereoFine 1.2','--notes-file','RELEASE_NOTES_1.2.md')
+           '--title','StereoFine 1.2','--notes-file','docs/releases/1.2.md')
     else:
         gh('release','create','v1.2','--repo',repository,'--draft','--target',commit,
-           '--title','StereoFine 1.2','--notes-file','RELEASE_NOTES_1.2.md')
+           '--title','StereoFine 1.2','--notes-file','docs/releases/1.2.md')
     gh('release','upload','v1.2','--repo',repository,'--clobber',
        *[str(folder/name) for name in sorted(names)])
     actual=json.loads(gh('release','view','v1.2','--repo',repository,'--json','assets').stdout)

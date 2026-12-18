@@ -71,9 +71,9 @@ def verify_archive(path: Path, platform: str, expected: dict[str, bytes]) -> dic
         if '/tools/' in name and name.endswith('/Image/ExifTool.pm'):
             body = read()
             exif_version = b"$VERSION = '13.59'" in body or b'$VERSION = "13.59"' in body
-        if name == 'StereoFine/RELEASE_NOTES_1.4.md':
+        if name == 'StereoFine/docs/releases/1.4.md':
             # Windows checkout text uses CRLF; canonical Source stays byte-exact.
-            notes = read().replace(b'\r\n', b'\n') == expected['RELEASE_NOTES_1.4.md'].replace(b'\r\n', b'\n')
+            notes = read().replace(b'\r\n', b'\n') == expected['docs/releases/1.4.md'].replace(b'\r\n', b'\n')
 
     if path.name.endswith('.tar.gz'):
         with tarfile.open(path, 'r|gz') as archive:
