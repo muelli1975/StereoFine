@@ -226,7 +226,7 @@ noch keine implementierte Formatänderung:
   Ein neuer Transformationsvertrag benötigt eine passende Formatversion und
   eine Aktualisierung der betroffenen Berechnungsversionen.
 - Den angewendeten Modelltyp und alle zur Wiedergabe benötigten Transformationen
-  beider Augen speichern. Bei projektiver Rektifizierung gehören die tatsächlich
+  beider Halbbilder speichern. Bei projektiver Rektifizierung gehören die tatsächlich
   angewendeten Matrizen, ihre Koordinatenbasis, Bildabmessungen, Normalisierung
   und die Reihenfolge relativ zu Orientierung, Restkorrektur und Beschnitt dazu.
   Eine Fundamentalmatrix oder der Name des Matchers allein reproduziert den

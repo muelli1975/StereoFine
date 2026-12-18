@@ -35,10 +35,10 @@ from stereofine.sources import load_source, source_from_pair
 from stereofine.state import reproducible_alignment_correction
 
 PROTOCOL = dict(version='applied-quadratic-score-1',
-    change='quadratic complete-chain score evaluates the existing symmetric destination field at both eyes',
+    change='quadratic complete-chain score evaluates the existing symmetric destination field at both views',
     unchanged='coefficient fitting, model terms, clipping, matching, inliers, model-selection and refinement guards',
     controls='frozen source controls confirmed at native resolution in native-subpixel-pilot-1',
-    independence='blocked variant excludes reserved 128px blocks and 16px margins in both eyes',
+    independence='blocked variant excludes reserved 128px blocks and 16px margins in both views',
     admission='same two-stage/pooled regional controls plus actual full-data RC3 veto',
     full_candidate='diagnostic only; training not spatially withheld from source controls')
 

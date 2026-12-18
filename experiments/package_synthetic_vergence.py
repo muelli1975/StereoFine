@@ -93,7 +93,7 @@ def main():
                 table.append('| '+' | '.join([*values[:4], number(values[5], de), number(values[6], de)])+' |')
     count = sum('Vergence' in r['model'] for r in rows)
     common_text = (
-        '\nInputs: seven lossless grayscale Full-SBS PNGs; 6000 x 2000 pixels, 3000 x 2000 per eye. '
+        '\nInputs: seven lossless grayscale Full-SBS PNGs; 6000 x 2000 pixels, 3000 x 2000 per view. '
         'Baseline: 65 mm. Horizontal field of view: 60 degrees. Eight finite textured surfaces '
         'at different depths, including tilted panels and a floor, with depth-buffer occlusion. '
         'No lens distortion, photometric noise or moving subjects. All angles are physical camera rotations. '

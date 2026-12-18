@@ -32,7 +32,7 @@ oder als Verbesserung gezählt.
 - Klassische SIFT-Korrespondenzen, keine neuronalen Modelle oder GPU.
 - Analyse mit maximal 3000 Pixeln Breite. Vor jeder Anpassung werden feste
   128-Pixel-Blöcke ausgewählt: `(bx*73856093 + by*19349663) % 5 == 0`.
-- Trainingsmatches müssen in **beiden** Augen außerhalb dieser Blöcke und
+- Trainingsmatches müssen in **beiden** Halbbildern außerhalb dieser Blöcke und
   ihres 16-Pixel-Abstands liegen. Auch sämtliche Nachverfeinerungen des
   bisherigen Verfahrens erhalten ausschließlich diese Trainingsarrays.
 - Die bisherige Geometrie wird neu angepasst: affine Justage, vorhandene
@@ -45,7 +45,7 @@ oder als Verbesserung gezählt.
 - `findFundamentalMat(USAC_MAGSAC)`: 1 Analysepixel, Konfidenz 0,999,
   höchstens 10000 Iterationen. Danach `stereoRectifyUncalibrated` mit zwei
   Homographien. Keine Annahme identischer Kameraintrinsik, keine geschätzte
-  Objektivkalibrierung und keine einzelne Homographie zur Überlagerung der Augen.
+  Objektivkalibrierung und keine einzelne Homographie zur Überlagerung der Halbbilder.
 - Ein gemeinsamer isotroper Nachmaßstab normalisiert das geometrische Mittel
   der lokalen Flächenmaßstäbe in beiden Bildmitten auf 1. Dadurch kann eine
   bloße gemeinsame Verkleinerung keinen scheinbaren Präzisionsgewinn erzeugen.

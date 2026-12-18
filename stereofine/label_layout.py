@@ -1,4 +1,4 @@
-"""Keep measurement labels within each eye and separate them where possible."""
+"""Keep measurement labels within each view and separate them where possible."""
 
 
 def place_labels(items, bounds):

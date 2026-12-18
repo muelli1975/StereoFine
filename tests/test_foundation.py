@@ -921,7 +921,7 @@ class PreviewResponsivenessTests(unittest.TestCase):
 
         # Vertical masks replace lateral masks exactly like v41.  For a top mask
         # the extreme top corners are black while the opposite lower corners stay
-        # untouched; the two eye masks are mirror images.
+        # untouched; the two view masks are mirror images.
         state.floating_window.top_permille = 20
         state.floating_window.left_permille = 0
         pair = render_preview_from_base(base, state, apply_color=False, apply_floating_window=True)

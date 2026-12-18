@@ -61,7 +61,7 @@ keine iterative Suche nach immer komplexeren Modellen. Mindest-NCC ist 0,90,
 Trainingsresiduen höchstens 3 Analysepixel, mindestens 120 Trainingspunkte und
 48 ausgedünnte Prüfpunkte, Trainingsunterstützung in mindestens fünf Regionen.
 Ganze 32-Pixel-Blöcke bleiben vom Fit ausgeschlossen. Die symmetrische
-Feldanpassung berücksichtigt beide Augenpositionen und die inverse Rasterabbildung.
+Feldanpassung berücksichtigt die Positionen in beiden Halbbildern und die inverse Rasterabbildung.
 Die globalen/regionalen Schutzprüfungen bleiben erforderlich. Zusätzlich dürfen
 genügend belegte äußere 20%-Ecken nicht über ihre bisherigen Fehler plus 0,1
 Analysepixel bzw. die Qualitätsgrenzen Mittel 0,5/P90 1,5 hinaus schlechter werden.

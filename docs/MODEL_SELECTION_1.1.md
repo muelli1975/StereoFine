@@ -45,7 +45,7 @@ nicht untereinander verglichen.
   Gründen und Holdout-Kennzahlen.
 - Kein neuer Warp, keine freie Homographie, keine zusätzliche horizontale
   Optimierung und keine Änderung der Bedienung. Die gewählten vorhandenen
-  Korrekturen werden weiterhin mit einem Resampling pro Auge angewendet.
+  Korrekturen werden weiterhin mit einem Resampling pro Halbbild angewendet.
 - sf-align-3 invalidiert alte Geometrie sowie abhängige Disparitäts-/Farb-Caches.
   Beim Browsen werden obsolete automatische Verschiebungen entfernt; explizite
   manuelle Werte und Favoriten bleiben erhalten.

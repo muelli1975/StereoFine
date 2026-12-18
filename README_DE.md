@@ -82,9 +82,9 @@ Offiziell unterstützt werden:
 - getrennte Links/Rechts-Paare als `*_l` / `*_r`
 - getrennte Paare in den Unterordnern `l` und `r`
 
-JPS/PNS verwenden die vorhandenen JPEG-/PNG-Ladewege. Gepackte Bilder über **Full-SBS/MPO** öffnen und die Augenzuordnung prüfen; nötigenfalls **L/R tauschen** verwenden. Die Dateiendung wählt weder automatisch ein Layout noch die Augenreihenfolge. Andere Packungen wie Over/Under werden dadurch nicht zusätzlich unterstützt.
+JPS/PNS verwenden die vorhandenen JPEG-/PNG-Ladewege. Gepackte Bilder über **Full-SBS/MPO** öffnen und die Zuordnung der Halbbilder prüfen; nötigenfalls **L/R tauschen** verwenden. Die Dateiendung wählt weder automatisch ein Layout noch die Reihenfolge der Halbbilder. Andere Packungen wie Over/Under werden dadurch nicht zusätzlich unterstützt.
 
-Gekennzeichnetes Stereo-HEIF über **Full-SBS/MPO** öffnen; die Stereo-Gruppe im Container bestimmt die Augen. Bei unmarkierten Dateien wird ausschließlich das Hauptbild verwendet: über diesen Eingang als Full-SBS oder als einzelnes Auge eines getrennten Links/Rechts-Paars. HDR, mehrdeutige Stereo-Gruppen, unterschiedliche HEIF-Augengrößen und nicht unterstützte SDR-Farbbeschreibungen werden abgewiesen. HEIF mit ICC-Profil wird nach sRGB konvertiert; sRGB beziehungsweise nicht näher bezeichnetes SDR wird ohne Zusatzkonverter angenommen. Die neuen HEIF-/WebP-/BMP-Ladewege verwenden 8-Bit-RGB und verwerfen Alpha wie der bisherige PNG-Ladeweg; animiertes WebP wird abgewiesen. RAW vorher in JPEG, PNG oder TIFF konvertieren.
+Gekennzeichnetes Stereo-HEIF über **Full-SBS/MPO** öffnen; die Stereo-Gruppe im Container legt fest, welches Halbbild links und welches rechts ist. Bei unmarkierten Dateien wird ausschließlich das Hauptbild verwendet: über diesen Eingang als Full-SBS oder als einzelnes Halbbild eines getrennten Links/Rechts-Paars. HDR, mehrdeutige Stereo-Gruppen, unterschiedlich große HEIF-Halbbilder und nicht unterstützte SDR-Farbbeschreibungen werden abgewiesen. HEIF mit ICC-Profil wird nach sRGB konvertiert; sRGB beziehungsweise nicht näher bezeichnetes SDR wird ohne Zusatzkonverter angenommen. Die neuen HEIF-/WebP-/BMP-Ladewege verwenden 8-Bit-RGB und verwerfen Alpha wie der bisherige PNG-Ladeweg; animiertes WebP wird abgewiesen. RAW vorher in JPEG, PNG oder TIFF konvertieren.
 
 16-Bit-PNG und 16-Bit-TIFF werden nicht bereits beim Laden auf 8 Bit reduziert. Für Feature-/Disparitätsanalyse und Vorschau erzeugt StereoFine getrennte 8-Bit-Proxys. Die fertigen JPEG-Ausgaben sind bewusst 8 Bit.
 
@@ -108,7 +108,7 @@ Neue automatische Justagen beziehen den Rückversatz von 3 ‰ auf die endgülti
 
 Nach der automatischen Scheinfensterrahmung wird der endgültige gewählte Bildausschnitt gemessen. Die angezeigte Deviation und Unsicherheit beziehen sich auf diesen Ausschnitt. Ältere gespeicherte Messungen vor der Rahmung werden nachgeholt; gespeicherte Rahmung und Feinjustagen bleiben erhalten. Manuelle Justageschritte behalten die gemessene Gesamtdeviation bei und verschieben deren Endpunkte; Seitenformat, Ausschnitt-Zoom und Ausschnittverschiebung lösen eine neue Messung aus.
 
-Die Breitenbegrenzungen gelten pro Auge. Zusätzliche Punktprüfungen vergleichen lokale Helligkeitsmuster von 17×17 Pixeln im Analysebild; die Nahpunkt-Nachprüfung und die bedingte Bestätigung beider Tiefenenden verwenden 41×41 Pixel in Originalauflösung. Das sind Messumgebungen, keine unabhängig verformten Bildkacheln oder Ausgabeausschnitte. Die [Erklärung der Messfenster](docs/MEASUREMENT_WINDOWS_1.1.md) erklärt diese Prüfungen und grenzt den Forschungsversuch mit größeren Messfenstern ab.
+Die Breitenbegrenzungen gelten pro Halbbild. Zusätzliche Punktprüfungen vergleichen lokale Helligkeitsmuster von 17×17 Pixeln im Analysebild; die Nahpunkt-Nachprüfung und die bedingte Bestätigung beider Tiefenenden verwenden 41×41 Pixel in Originalauflösung. Das sind Messumgebungen, keine unabhängig verformten Bildkacheln oder Ausgabeausschnitte. Die [Erklärung der Messfenster](docs/MEASUREMENT_WINDOWS_1.1.md) erklärt diese Prüfungen und grenzt den Forschungsversuch mit größeren Messfenstern ab.
 
 Die Ampel ist eine praktische Orientierung:
 
@@ -133,7 +133,7 @@ Die Werte für links, rechts, oben und unten werden bildbezogen in der `.sfin`-D
 
 ## Symmetrische Farbangleichung
 
-Neue Installationen starten mit dem Seitenverhältnis Original und eingeschalteter symmetrischer Farbangleichung. Gespeicherte Benutzereinstellungen und Bildjustagen behalten ihre gewählten Werte. Die Farbangleichung kann jederzeit ausgeschaltet werden. Sie passt nicht ein Auge an das andere an, sondern führt beide Halbbilder über robuste Perzentilkurven auf einen gemeinsamen Zielzustand. Sie liegt vollständig außerhalb der Geometrie- und Deviation-Analyse.
+Neue Installationen starten mit dem Seitenverhältnis Original und eingeschalteter symmetrischer Farbangleichung. Gespeicherte Benutzereinstellungen und Bildjustagen behalten ihre gewählten Werte. Die Farbangleichung kann jederzeit ausgeschaltet werden. Sie führt beide Halbbilder über robuste Perzentilkurven auf einen gemeinsamen Zielzustand. Sie liegt vollständig außerhalb der Geometrie- und Deviation-Analyse.
 
 Bereits farblich gut übereinstimmende Paare sollen dadurch praktisch unverändert bleiben. Die Funktion kann jederzeit ein- oder ausgeschaltet werden.
 

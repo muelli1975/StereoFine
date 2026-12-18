@@ -146,7 +146,7 @@ def build_aligned_preview_base(left, right, *, original_aspect, max_width, max_h
 
 
 def _master_crop_preview(base, state, bounds):
-    """Sample both eyes from one shared master crop, without proxy rounding."""
+    """Sample both views from one shared master crop, without proxy rounding."""
     import cv2
     h, w = base.master_shape
     dx, dy = clamp_offset_for_size(w, h, state.effective_offset_x_px, state.effective_offset_y_px)
@@ -203,7 +203,7 @@ def render_preview_from_base(
 
     # Keep the last prepared curves during crop/offset edits. Their final-crop
     # validity still remains false, so the native renderer/export refits them.
-    # Never carry per-eye curves across an eye swap or changed registration.
+    # Never carry per-view curves across a swap of the left and right views or changed registration.
     if apply_color and state.color.enabled and not base.color_applied:
         transfer: SymmetricColorTransfer | None = None
         from .render import _stable_digest

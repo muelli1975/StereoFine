@@ -68,7 +68,7 @@ def list_stereo_single_files(folder: Path) -> list[Path]:
 
 
 def validate_unique_image_stems(paths: list[Path]) -> None:
-    """Reject ambiguous names before selecting an eye or writing a sidecar."""
+    """Reject ambiguous names before selecting a view or writing a sidecar."""
     by_stem: dict[str, Path] = {}
     for path in paths:
         previous = by_stem.get(path.stem.casefold())

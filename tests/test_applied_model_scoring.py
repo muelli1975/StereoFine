@@ -28,7 +28,7 @@ class AppliedModelScoringTests(unittest.TestCase):
         expected=4.-40.*((self.left[:,0]+self.right[:,0])/2.-399.5)/800.
         actual=applied_candidate_residuals(c,self.left,self.right,self.shape)
         np.testing.assert_allclose(actual,expected,atol=1e-12)
-        # A nonzero 80px scene disparity exposes the old single-eye shortcut.
+        # A nonzero 80px scene disparity exposes the old single-view shortcut.
         left_only=4.-40.*(self.left[:,0]-399.5)/800.
         np.testing.assert_allclose(left_only-actual,2.)
         np.testing.assert_array_equal(self.right[:,0]-self.left[:,0],np.full(4,80.))

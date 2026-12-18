@@ -384,7 +384,7 @@ class PairState:
                 self.disparity.status = "ok"
 
     def invalidate_for_input_transform(self, *, keep_manual: bool = False) -> None:
-        """Invalidate calculated geometry after orientation/mirror/eye changes."""
+        """Invalidate calculated geometry after orientation/mirror/view changes."""
         method = self.alignment.method
         self.alignment = AlignmentState(method=method)
         self.disparity = DisparityState(stale=True, status="stale")

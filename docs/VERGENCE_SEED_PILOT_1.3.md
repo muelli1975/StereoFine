@@ -29,7 +29,7 @@ usable alternative there. Photometric similarity and a bounded hypothesis
 alone are therefore insufficient admission criteria.
 
 The screened variant reserves 128-pixel blocks before candidate fitting,
-with a 16-pixel training margin in both eyes. It compares the trial with
+with a 16-pixel training margin in both views. It compares the trial with
 the complete production fit using photometrically checked matches in
 reserved blocks. The trial must recover at least 25% additional seed
 support (at least 30 points) and remove at most 5% of the original seed.
@@ -81,7 +81,7 @@ python experiments/compare_vergence_corpus.py PRIVATE_UPLOADS --output build/pri
 ```
 
 The corpus runner accepts the original ZIPs or loose image files. It matches
-images to the 29-pair reference by SHA-256, reports missing eyes/pairs and
+images to the 29-pair reference by SHA-256, reports missing views/pairs and
 preserves the historical IXUS orientation. Use `--inventory-only` for a
 checksum-only check. Two disjoint sets of reserved blocks serve selection and
 confirmation. Native-confirmed LK controls in the second set are measured on

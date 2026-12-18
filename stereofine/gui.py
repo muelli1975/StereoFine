@@ -1913,7 +1913,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         size += base.left.nbytes + base.right.nbytes
         size += sum(eye.nbytes for pair in views[2].values() for eye in pair)
         if size <= DECODED_CACHE_LIMIT:
-            # Keep the small fitted eyes and the reduced base. The native
+            # Keep the small fitted views and the reduced base. The native
             # master and detail texture can be prepared after the return.
             self._previous_views = (*views[:5], None, base, None)
 

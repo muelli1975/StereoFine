@@ -60,7 +60,7 @@ budget addresses that specific search failure without changing match gates.
 The final tests cover 18 two-endpoint configurations with exactly known
 displacements: ordinary texture, constant sky, a small near object, exposure
 differences, occlusion, four additional random seeds, both disparity signs and
-swapped eyes. The known span is 50 permille; endpoint errors must be within
+swapped views. The known span is 50 permille; endpoint errors must be within
 1 permille and span errors within 1.5 permille. A separate single-plane check
 must remain within 0.5 permille of zero span. Constant and repeated-pattern
 images must not return a confirmed span. All these checks pass.

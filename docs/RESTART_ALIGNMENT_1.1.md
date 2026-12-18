@@ -15,7 +15,7 @@ The explicit single-image Start action (including Space) requests
 
 - clears only manual X/Y nudges in its local state;
 - recomputes geometry and the near-point measurement;
-- retains crop zoom, pan, output aspect, eye orientation/order, favorite,
+- retains crop zoom, pan, output aspect, view orientation/order, favorite,
   floating-window masks and the color-enabled choice;
 - applies the established 3-per-mille automatic near framing when a measurement
   is available, with the existing uncertainty handling;

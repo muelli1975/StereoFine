@@ -354,7 +354,7 @@ def _analyze_horizontal_disparity(
     # slightly more extreme cross-check; 0/100 remains diagnostic only.
     low_edge = low_1
     from .near_point import confirm_near_edge
-    # Horizontal reflection changes d to -d without exchanging eyes. Reuse
+    # Horizontal reflection changes d to -d without exchanging views. Reuse
     # the independent patch verifier to audit the opposite end of the range.
     # This is a certainty check only: never substitute a narrower range merely
     # because the actual farthest surface cannot be measured.

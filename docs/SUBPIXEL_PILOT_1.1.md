@@ -51,7 +51,7 @@ Modell die unveränderten Qualitätsprüfungen besteht.
 ## Unabhängige Prüfung
 
 Gleiche reservierte 128-Pixel-Blöcke und 16-Pixel-Trainingsabstände wie im
-[Rektifizierungspiloten](RECTIFICATION_PILOT_1.1.md). Beide Augen eines
+[Rektifizierungspiloten](RECTIFICATION_PILOT_1.1.md). Beide Halbbilder eines
 Trainingsmatches bleiben außerhalb dieser Blöcke. Kontrollpunkte werden vor
 dem Fit unabhängig vom SIFT-Detektor mit LK/NCC bestimmt; ihr linker Punkt
 liegt in einem reservierten Block. Alle geometrischen Anpassungen sehen nur

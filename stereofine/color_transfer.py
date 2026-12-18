@@ -134,7 +134,7 @@ def fit_symmetric_color_transfer(
 ) -> SymmetricColorTransfer:
     """Fit a conservative symmetric per-channel percentile curve.
 
-    Neither eye is the reference. Each channel of both images is mapped towards
+    Neither view is the reference. Each channel of both images is mapped towards
     the midpoint of the two robust percentile curves. Endpoints 0 and 1 are fixed,
     so the mapping does not create an artificial black/white clipping boundary.
     """

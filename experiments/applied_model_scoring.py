@@ -1,7 +1,7 @@
 """Compare the historical quadratic score with the actually applied geometry.
 
 Research only. Model degrees, coefficients, displacement caps and admission
-thresholds are unchanged. Both eyes and the renderer's inverse-map convention
+thresholds are unchanged. Both views and the renderer's inverse-map convention
 must be represented when predicting the vertical residual of a candidate.
 """
 from __future__ import annotations
