@@ -1,13 +1,12 @@
 """Content-sized input guide with intact groups and a small-screen fallback."""
 from __future__ import annotations
 
-from pathlib import Path
 import re
 import tkinter as tk
 
 import customtkinter as ctk
+from .app_window import AppWindow
 
-from .resources import asset_path
 from .controls_help import HELP_TEXT_DE, HELP_TEXT_EN
 from .hover_menu import ModalScrollableFrame, work_area
 from .theme import (
@@ -43,23 +42,13 @@ def column_groups(groups, columns):
     return result
 
 
-class ControlsGuide(ctk.CTkToplevel):
+class ControlsGuide(AppWindow):
     # The shared titlebar handler can apply the dark frame without CTk's delayed
     # withdraw/deiconify cycle. Keep CTk's per-monitor scaling for the contents.
-    _deactivate_windows_window_header_manipulation = True
-
-    def iconbitmap(self, bitmap=None, default=None):
-        # CTk 5.2 queues its packaged icon even after a custom icon was set.
-        if bitmap and Path(bitmap).name == 'CustomTkinter_icon_Windows.ico':
-            return
-        return super().iconbitmap(bitmap, default)
-
     def __init__(self, app):
         super().__init__(app)
         self.withdraw()
         self.attributes('-alpha', 0)
-        if self.tk.call('tk', 'windowingsystem') == 'win32':
-            self.iconbitmap(str(asset_path('stereofine.ico')))
         self.app = app
         self.title(app._t('help_title'))
         self.configure(fg_color=APP_BG)

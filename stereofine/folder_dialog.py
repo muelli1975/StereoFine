@@ -4,6 +4,7 @@ from pathlib import Path
 from stereofine import app_dialogs as messagebox
 
 import customtkinter as ctk
+from .app_window import AppWindow
 
 from .config import APP_NAME
 from .folder_settings import FolderChoices, FolderProgress, apply_folder_preferences
@@ -14,7 +15,7 @@ from .theme import APP_BG, SECONDARY_BG, BORDER, HOVER_BG, TEXT_PRIMARY, TEXT_SE
 from .hover_menu import work_area
 
 
-class FolderSettingsDialog(ctk.CTkToplevel):
+class FolderSettingsDialog(AppWindow):
     def __init__(self, app, sources):
         super().__init__(app)
         self.withdraw()
@@ -92,7 +93,10 @@ class FolderSettingsDialog(ctk.CTkToplevel):
         tk.Toplevel.geometry(self, f'{round(width*scale)}x{round(height*scale)}'
             f'{round(max(l+8,min(r-width*scale-8,px))):+d}{round(max(t+8,min(b-height*scale-8,py))):+d}')
         if app.state() != 'withdrawn':
-            self.deiconify(); self.grab_set(); self.focus_set()
+            self.deiconify()
+            self.finish_opening()
+            self.grab_set()
+            self.focus_set()
 
     def _changed(self):
         self.apply_button.configure(state='normal' if any(v.get() for v in self.selection.values()) else 'disabled')

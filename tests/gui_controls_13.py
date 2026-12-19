@@ -731,12 +731,16 @@ def main():
             other = source_from_pair(folder/'second_l.png',folder/'second_r.png',folder)
             assert app._flush_state_save()
             inactive_look = replace(app._current_look_option(), enabled=False)
+            app.deiconify()
+            app.update_idletasks()
             with patch.object(app, '_current_look_option', return_value=inactive_look):
                 app.show_folder_settings()
             dialog = app._folder_dialog
+            check_opening(dialog, gui.asset_path("stereofine.ico"))
             look_label = dialog.checkboxes[1].master.grid_slaves(row=3, column=1)[0]
             assert look_label.cget('text') == app._t('folder_off')
             dialog.cancel()
+            app.withdraw()
             app._set_exposure(.4)
             app.show_folder_settings()
             dialog = app._folder_dialog
