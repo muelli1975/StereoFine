@@ -5,6 +5,7 @@ import sys
 import tkinter as tk
 
 import customtkinter as ctk
+from .app_window import AppWindow
 
 from .theme import SECONDARY_BG, HOVER_BG, BORDER, TEXT_PRIMARY, GOLD_LIGHT
 
@@ -58,7 +59,7 @@ class HoverOptionMenu(ctk.CTkOptionMenu):
             return
         if self.before_open is not None and self.before_open() is False:
             return
-        window = ctk.CTkToplevel(self.winfo_toplevel())
+        window = AppWindow(self.winfo_toplevel())
         window.withdraw(); window.overrideredirect(True)
         window.configure(fg_color=BORDER)
         self.popup = window
@@ -109,6 +110,7 @@ class HoverOptionMenu(ctk.CTkOptionMenu):
             window.focus_set()
             window.update_idletasks()
             self._reveal_active()
+            window.finish_opening()
         self._activate(self._active_index, preview=False)
 
     def _activate(self, index, *, preview=True):

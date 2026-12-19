@@ -2,14 +2,14 @@
   "repository": "muelli1975/StereoFine",
   "tag": "v1.4",
   "branch": "main",
-  "previous_tag": "ec1d2cfe20e311cbd6f0e47fb5c3d16ee72ebed4",
+  "previous_tag": "ce47392d318fdb82f6bf42202c8c1d1c7c7347eb",
   "release_id": 439596926,
   "assets": {
-    "SHA256SUMS.txt": "sha256:79713110db7eb22dc6a49e89281beb3047ab3fb6f8ca0beabdd8ae2d0abe5f19",
-    "StereoFine_1.4_Linux_x64.tar.gz": "sha256:6258cc8cfc7d921bab091a8b4cb01a2b06afa095f880e92a309c41e09037ff34",
-    "StereoFine_1.4_macOS_AppleSilicon.zip": "sha256:eaa1753dade19f97f9ae06ab6aa4bd364ef339e8b3bd3c85a3b0fe9309d16344",
-    "StereoFine_1.4_macOS_Intel.zip": "sha256:a6deecbf0f3895786dd5df99a0b10ac3cf870b044f56a3640d43f11f9b3fafe6",
-    "StereoFine_1.4_Windows_x64.zip": "sha256:f5b9e14bea352c073d7d566c4ea2836204f934eb34d7a6cc50a75f642a484771"
+    "SHA256SUMS.txt": "sha256:d7236816e1f7bdd60de648b5914b651df605af53d6da07001b5b22c4865c4e72",
+    "StereoFine_1.4_Linux_x64.tar.gz": "sha256:5904a4e9f42e849ce6305b577aca30d9b31177b33f00b744b1988d789b76b051",
+    "StereoFine_1.4_macOS_AppleSilicon.zip": "sha256:0aac04d4443618144cecfb7f48b3421acc5e4fc8da482b2d87c7ac623b997f7f",
+    "StereoFine_1.4_macOS_Intel.zip": "sha256:13e31c0bd7000a7d8139d01b5033557779d6ea692337711c36595d02ebce5b7f",
+    "StereoFine_1.4_Windows_x64.zip": "sha256:3c2e00fbe02fa79c0e7148548a4a7a5b812b3be6c2262c157da259126b6d6a88"
   },
   "replace": [
     "SHA256SUMS.txt",
