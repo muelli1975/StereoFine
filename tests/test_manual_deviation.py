@@ -153,6 +153,16 @@ class ManualDeviationTests(unittest.TestCase):
             self.assertEqual(migrated.state.disparity.reference_width_px, before.reference_width_px)
             self.assertEqual(migrated.state.current_scene_positions_permille(),
                              session.state.current_scene_positions_permille())
+            from stereofine.gui import StereoFineApp
+            from stereofine.worker import CancellationToken
+            with patch('stereofine.render.render_final_pair',
+                       side_effect=AssertionError('Browsing rendered the legacy crop twice')):
+                deferred = browse_source(source, defer_reference_width=True)
+            self.assertIsNone(deferred.state.disparity.reference_width_px)
+            StereoFineApp._prepare_session_preview(deferred, (320, 240), CancellationToken())
+            self.assertEqual(deferred.state.disparity.reference_width_px, before.reference_width_px)
+            self.assertEqual(deferred.state.current_scene_positions_permille(),
+                             migrated.state.current_scene_positions_permille())
             save_browsed_state(migrated)
             with patch('stereofine.processing.analyze_horizontal_disparity',
                        side_effect=AssertionError('Manual nudge started a new measurement')):

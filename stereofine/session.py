@@ -122,8 +122,20 @@ def preload_browsable_source(source, *, max_bytes=DECODED_CACHE_LIMIT):
     return None
 
 
+def recover_preview_reference_width(state, base):
+    """Recover a missing width from the measured offsets and the prepared master geometry."""
+    disparity = state.disparity
+    if (disparity.reference_width_px is None and disparity.valid and not disparity.stale
+            and disparity.basis.get("rendered_pair")):
+        from .endpoints import crop_geometry
+        offsets = disparity.basis['offset_x_px'], disparity.basis['offset_y_px']
+        _, _, (x0, _, x1, _) = crop_geometry(state, base.master_shape, base.original_aspect,
+                                             offsets=offsets)
+        disparity.reference_width_px = x1 - x0
+
+
 def browse_source(source: StereoSource, defaults: ProcessingDefaults = ProcessingDefaults(),
-                  *, decoded=None, require_decoded=False) -> BrowsedSource | None:
+                  *, decoded=None, require_decoded=False, defer_reference_width=False) -> BrowsedSource | None:
     """Load a source transactionally and restore sidecar state without analysis.
 
     This is the lightweight path used while browsing. A valid schema-3 sidecar
@@ -166,7 +178,7 @@ def browse_source(source: StereoSource, defaults: ProcessingDefaults = Processin
             # those calculations as if they belonged to the corrected input.
             state.alignment.correction = None
             state.framing.clear_auto_near(status="stale")
-        if (state.disparity.valid and not state.disparity.stale
+        if (not defer_reference_width and state.disparity.valid and not state.disparity.stale
                 and state.disparity.basis.get("rendered_pair")
                 and state.disparity.reference_width_px is None):
             # Older sidecars omit the measured crop width. Recover geometry

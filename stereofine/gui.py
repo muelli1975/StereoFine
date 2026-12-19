@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import math
 import queue
+from collections import OrderedDict
 from concurrent.futures import Future, ThreadPoolExecutor, wait
 from copy import deepcopy
 from dataclasses import asdict, dataclass, replace
@@ -66,6 +67,7 @@ from .session import (
     BrowsedSource,
     browse_file_signature,
     browse_source,
+    recover_preview_reference_width,
     preload_browsable_source,
     is_saved_favorite,
     save_browsed_state,
@@ -279,8 +281,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         self._init_look_controls()
         self._prefetch_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix='StereoFine-preload')
         self._prefetched = []
-        self._previous_decoded = None
-        self._previous_views = None
+        self._browse_history = OrderedDict()
         self._browse_step = 1
         self._init_view_controls()
 
@@ -1748,7 +1749,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         if self.current is not None and not self._flush_state_save(explicit=True):
             return
         self._drop_prefetch()
-        self._previous_decoded = self._previous_views = None
+        self._browse_history.clear()
         self._browse_step = 1
         self.sources = list(sources)
         self.source_index = target_index
@@ -1809,7 +1810,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             if index is None:
                 continue
             source = self.sources[index]
-            if source.kind == 'heif' or (self._previous_decoded and source == self._previous_decoded[0]):
+            if source.kind == 'heif' or source in self._browse_history:
                 continue
             defaults = self._browse_defaults(source, inherit_look=True)
             targets.append((source, defaults, bounds, mode))
@@ -1855,7 +1856,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         if decoded is None:
             return None, None, None, 0
         token.raise_if_cancelled()
-        session = browse_source(source, defaults, decoded=decoded)
+        session = browse_source(source, defaults, decoded=decoded, defer_reference_width=True)
         signature = input_signature, look_signature(session.state.look)
         loaded = session.loaded_pair
         decoded = loaded, session.source_stamp
@@ -1900,29 +1901,31 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         old = self.current
         if old is None or old.source == source or old.source not in self.sources:
             return
-        self._previous_decoded = self._previous_views = None
         loaded = old.loaded_pair
         size = loaded.left.nbytes + loaded.right.nbytes
         if size > DECODED_CACHE_LIMIT:
             return
-        self._previous_decoded = old.source, (loaded, old.source_stamp)
-        if not self._has_fitted_native_view():
-            return
-        views = self._native_views
-        base = views[6]
-        size += base.left.nbytes + base.right.nbytes
-        size += sum(eye.nbytes for pair in views[2].values() for eye in pair)
-        if size <= DECODED_CACHE_LIMIT:
-            # Keep the small fitted views and the reduced base. The native
-            # master and detail texture can be prepared after the return.
-            self._previous_views = (*views[:5], None, base, None)
+        fitted = None
+        if self._has_fitted_native_view():
+            views = self._native_views
+            base = views[6]
+            fit_bytes = base.left.nbytes + base.right.nbytes
+            fit_bytes += sum(view.nbytes for pair in views[2].values() for view in pair)
+            if size + fit_bytes <= DECODED_CACHE_LIMIT:
+                fitted = (*views[:5], None, base, None)
+                size += fit_bytes
+        self._browse_history.pop(old.source, None)
+        self._browse_history[old.source] = (size, (loaded, old.source_stamp), fitted)
+        retained = sum(entry[0] for entry in self._browse_history.values())
+        while retained > DECODED_CACHE_LIMIT:
+            _, evicted = self._browse_history.popitem(last=False)
+            retained -= evicted[0]
 
-    def _previous_browse_preview(self, source, defaults, bounds, decoded):
-        views = self._previous_views
+    def _previous_browse_preview(self, source, defaults, bounds, decoded, views):
         if views is None or views[4] != bounds:
             return None
         try:
-            session = browse_source(source, defaults, decoded=decoded, require_decoded=True)
+            session = browse_source(source, defaults, decoded=decoded, require_decoded=True, defer_reference_width=True)
         except (OSError, ValueError):
             return None
         if session is None:
@@ -1934,6 +1937,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         fitted_color = views[3]
         if color.valid and (color.basis != fitted_color.basis or color.parameters != fitted_color.parameters):
             return None
+        recover_preview_reference_width(session.state, views[6])
         return PreparedSessionPreview(session, (key, None, None, fitted_color, (key[0], *views[1:])))
 
     def _browse_defaults(self, source, *, inherit_look):
@@ -1953,6 +1957,14 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
     ) -> None:
         if not (0 <= index < len(self.sources)):
             return
+        if self.current is not None and self._measurement_job_id is not None:
+            self.measurement_worker.cancel(self._measurement_job_id)
+            self._poll_disparity_refresh()
+            if not self._flush_state_save(explicit=True):
+                if rollback_context is not None:
+                    self._load_rollback_context = rollback_context
+                    self._restore_load_rollback()
+                return
         self._take_geometry_draft()
         self._cancel_look_hover(refresh=False)
         self._folder_feedback = ''
@@ -1976,7 +1988,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         bounds = self._preview_bounds()
         mode = self._effective_preview_mode()
 
-        cached = self._previous_decoded
+        cached = self._browse_history.pop(source, None)
         key = source, defaults, bounds, mode
         prefetch = next((item for item in self._prefetched
                          if (item.source, item.defaults, item.bounds, item.mode) == key), None)
@@ -1985,8 +1997,8 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         else:
             self._prefetched.remove(prefetch)
 
-        decoded = cached[1] if cached and cached[0] == source else None
-        prepared = self._previous_browse_preview(source, defaults, bounds, decoded) if decoded is not None else None
+        decoded = cached[1] if cached else None
+        prepared = self._previous_browse_preview(source, defaults, bounds, decoded, cached[2]) if cached else None
         if prepared is None and prefetch is not None and prefetch.future.done():
             prefetched_decoded, prepared = self._prefetch_result(prefetch)
             decoded = prefetched_decoded or decoded
@@ -2013,7 +2025,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
                     return prepared
                 loaded = prefetched_decoded or loaded
             token.raise_if_cancelled()
-            session = browse_source(source, defaults, decoded=loaded)
+            session = browse_source(source, defaults, decoded=loaded, defer_reference_width=True)
             return self._prepare_session_preview(session, bounds, token, mode)
 
         self._start_worker("load", self._t("loading"), job)
@@ -2024,6 +2036,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         native = prepare_native_preview(session.loaded_pair, deepcopy(session.state),
                                         native_key(session), bounds, token, mode)
         base = native[4][6]
+        recover_preview_reference_width(session.state, base)
         h, w = base.master_shape
         dx, dy = clamp_offset_for_size(w, h, session.state.effective_offset_x_px,
                                       session.state.effective_offset_y_px)
@@ -2410,10 +2423,17 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         self._measurement_basis = None
 
     def _schedule_disparity_refresh(self) -> None:
+        from .processing import current_disparity_basis, disparity_basis_matches
+        state = self.current.state if self.current is not None else None
+        eligible = state is not None and self.busy_state == "idle" and state.alignment.valid
+        pending = self._measurement_after_id is not None or self._measurement_job_id is not None
+        if (eligible and pending and self.current is self._measurement_session
+                and disparity_basis_matches(current_disparity_basis(state), self._measurement_basis)):
+            return
         self._cancel_disparity_refresh()
-        if (self.current is not None and self.busy_state == "idle"
-                and self.current.state.alignment.valid
-                and (self.current.state.disparity.stale or self._needs_endpoint_refresh())):
+        if eligible and (state.disparity.stale or self._needs_endpoint_refresh()):
+            self._measurement_session = self.current
+            self._measurement_basis = current_disparity_basis(state)
             self._measurement_after_id = self.after(450, self._run_disparity_refresh)
         self._render_status()
 
@@ -2424,13 +2444,18 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             self._render_status()
             return
         state = self.current.state
-        if not state.alignment.valid or not (state.disparity.stale or self._needs_endpoint_refresh()):
+        if not state.alignment.valid or not (state.disparity.stale or state.disparity.valid):
             self._render_status()
             return
         if self._measurement_running_id and self.measurement_worker.is_running(self._measurement_running_id):
             self._measurement_after_id = self.after(100, self._run_disparity_refresh)
             return
         snapshot = deepcopy(state)
+        # Locate missing markers in the original measured crop, even after a manual nudge.
+        if snapshot.disparity.valid and not snapshot.disparity.stale:
+            basis = snapshot.disparity.basis
+            snapshot.manual.delta_x_px = basis["offset_x_px"] - snapshot.auto_offset_x_px
+            snapshot.manual.delta_y_px = basis["offset_y_px"]
         loaded = self.current.loaded_pair
         self._measurement_session = self.current
         self._measurement_basis = current_disparity_basis(snapshot)
@@ -2450,15 +2475,20 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
                         or not disparity_basis_matches(current_disparity_basis(self.current.state), self._measurement_basis)):
                     continue
                 if message.kind == WorkerMessageKind.RESULT:
-                    self.current.state.disparity = message.payload
+                    disparity = self.current.state.disparity
+                    if disparity.stale or not disparity.valid:
+                        self.current.state.disparity = message.payload
+                        self._schedule_state_save(create_if_missing=False)
+                    elif message.payload.valid and message.payload.endpoints:
+                        disparity.endpoints = message.payload.endpoints
+                        self._schedule_state_save(create_if_missing=False)
                     self._measurement_job_id = None
-                    self._schedule_state_save(create_if_missing=False)
                     self._render_status()
                     if getattr(self, '_preview_pil', None) is not None:
                         self._update_preview_display()
                 elif message.kind in {WorkerMessageKind.ERROR, WorkerMessageKind.CANCELLED}:
                     self._measurement_job_id = None
-                    if message.kind == WorkerMessageKind.ERROR:
+                    if message.kind == WorkerMessageKind.ERROR and self.current.state.disparity.stale:
                         self.current.state.disparity.valid = False
                         self.current.state.disparity.status = "error"
                     self._render_status()
@@ -2819,7 +2849,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         )
 
         self._drop_prefetch()
-        self._previous_decoded = self._previous_views = None
+        self._browse_history.clear()
         if sources != self.sources:
             self.sources = sources
             self.source_index = next((i for i, source in enumerate(sources) if source == self.current.source), None)

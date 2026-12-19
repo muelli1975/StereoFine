@@ -1,0 +1,45 @@
+name: StereoFine 1.5 Windows test
+on:
+  push:
+    branches: ['codex/stereofine-1.5-review']
+    paths: ['stereofine/**', 'tests/**', 'StereoFine.spec', 'build_windows.ps1', '.github/workflows/test-windows-15.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portable:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+      - name: Restore verified ExifTool package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/restore_exiftool.py
+      - name: Prepare colour management for regression tests
+        run: python scripts/prepare_lcms.py
+      - name: Build tested portable application
+        shell: pwsh
+        run: .\build_windows.ps1
+      - name: Check packaged application from the extracted download
+        shell: pwsh
+        run: |
+          python scripts/prepare_heif_fixtures.py build/heif-fixtures
+          if ($LASTEXITCODE -ne 0) { throw 'Fixture preparation failed' }
+          Expand-Archive release/StereoFine_1.5-test_Windows_x64.zip build/extracted
+          $exe = Resolve-Path build/extracted/StereoFine/StereoFine.exe
+          $process = Start-Process $exe -ArgumentList '--check-inputs build/windows-check.json build/heif-fixtures' -PassThru -Wait
+          if ($process.ExitCode -ne 0 -or !(Get-Content build/windows-check.json -Raw | ConvertFrom-Json).ok) {
+            throw 'Extracted StereoFine failed its input checks'
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StereoFine-1.5-Windows-Test
+          path: |
+            release/StereoFine_1.5-test_Windows_x64.zip
+            release/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14

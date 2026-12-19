@@ -1,4 +1,4 @@
-# PyInstaller onedir specification for StereoFine 1.4.
+# PyInstaller onedir specification for StereoFine 1.5.
 # Build from a clean Windows x64 Python 3.12.10 environment.
 
 from pathlib import Path

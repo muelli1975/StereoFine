@@ -49,9 +49,11 @@ def locate_endpoints(analysis_shape, near_confirmation, far_confirmation, low_ed
     return dict(version=ENDPOINT_MARKER_VERSION, coordinate_system='normalized_final_crop', markers=markers)
 
 
-def crop_geometry(state, aligned_shape, input_aspect):
+def crop_geometry(state, aligned_shape, input_aspect, *, offsets=None):
     h, w = aligned_shape[:2]
-    dx, dy = clamp_offset_for_size(w, h, state.effective_offset_x_px, state.effective_offset_y_px)
+    if offsets is None:
+        offsets = state.effective_offset_x_px, state.effective_offset_y_px
+    dx, dy = clamp_offset_for_size(w, h, *offsets)
     zoom = CROP_ZOOM_LEVELS[max(0, min(len(CROP_ZOOM_LEVELS)-1, int(state.framing.crop_zoom_index)))]
     box = framing_crop_box(w-abs(dx), h-abs(dy), state.framing.aspect, zoom,
                           state.framing.pan_x_permille, state.framing.pan_y_permille, input_aspect)
