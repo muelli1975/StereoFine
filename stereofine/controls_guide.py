@@ -1,11 +1,13 @@
 """Content-sized input guide with intact groups and a small-screen fallback."""
 from __future__ import annotations
 
+from pathlib import Path
 import re
 import tkinter as tk
 
 import customtkinter as ctk
 
+from .resources import asset_path
 from .controls_help import HELP_TEXT_DE, HELP_TEXT_EN
 from .hover_menu import ModalScrollableFrame, work_area
 from .theme import (
@@ -42,9 +44,22 @@ def column_groups(groups, columns):
 
 
 class ControlsGuide(ctk.CTkToplevel):
+    # The shared titlebar handler can apply the dark frame without CTk's delayed
+    # withdraw/deiconify cycle. Keep CTk's per-monitor scaling for the contents.
+    _deactivate_windows_window_header_manipulation = True
+
+    def iconbitmap(self, bitmap=None, default=None):
+        # CTk 5.2 queues its packaged icon even after a custom icon was set.
+        if bitmap and Path(bitmap).name == 'CustomTkinter_icon_Windows.ico':
+            return
+        return super().iconbitmap(bitmap, default)
+
     def __init__(self, app):
         super().__init__(app)
         self.withdraw()
+        self.attributes('-alpha', 0)
+        if self.tk.call('tk', 'windowingsystem') == 'win32':
+            self.iconbitmap(str(asset_path('stereofine.ico')))
         self.app = app
         self.title(app._t('help_title'))
         self.configure(fg_color=APP_BG)
@@ -55,7 +70,6 @@ class ControlsGuide(ctk.CTkToplevel):
         self.groups = help_groups(app.settings.language)
         self.panels, self.actions, self._layout_key = [], [], None
         self._resize_job = None
-        self._reveal_job = None
         outer = ctk.CTkFrame(self, fg_color=PANEL_BG, corner_radius=8)
         outer.pack(fill='both', expand=True, padx=18, pady=18)
         ctk.CTkLabel(outer, text=app._t('help_heading'), text_color=GOLD_LIGHT,
@@ -84,31 +98,20 @@ class ControlsGuide(ctk.CTkToplevel):
         tk.Toplevel.geometry(self, f'{width}x{height}{x:+d}{y:+d}')
         self.minsize(min(520, self._reverse_window_scaling(width)),
                      min(360, self._reverse_window_scaling(height)))
-        content_frame = self.content._parent_frame
-        padding = 2 * sum(self.winfo_pixels(frame.pack_info()['padx'])
-                          for frame in (outer, content_frame))
-        scrollbar_width = scrollbar.winfo_reqwidth() if scrollbar.winfo_manager() else 0
-        self._initial_canvas_width = width - padding - scrollbar_width
-        self.update_idletasks()
-        self.bind('<Configure>', self._resized, add='+')
         if app.state() != 'withdrawn':
-            # Tk sizes the columns of the embedded frame only after mapping.
-            self.attributes('-alpha', 0)
-            self.content.bind('<Configure>', self._reveal_when_ready, add='+')
-            self._reveal_job = self.after(200, self._reveal)
+            # Let Tk lay out the native frame and canvas before the first
+            # opaque paint. No timer should alter the opening geometry later.
             self.deiconify()
-
-    def _reveal_when_ready(self, event):
-        if self._reveal_job is not None and event.width == self._initial_canvas_width:
-            self.after_cancel(self._reveal_job)
-            self._reveal_job = self.after_idle(self._reveal)
-
-    def _reveal(self):
-        self._reveal_job = None
-        restore_dark_titlebar(self)
-        self.attributes('-alpha', 1)
-        self.lift()
-        self.focus_set()
+            self.update_idletasks()
+            self._arrange(self.winfo_width())
+            self._update_scrollbar()
+            self.update_idletasks()
+            restore_dark_titlebar(self)
+            self._window_size = self.winfo_width(), self.winfo_height()
+            self.attributes('-alpha', 1)
+            self.lift()
+            self.focus_set()
+        self.bind('<Configure>', self._resized, add='+')
 
     def _arrange(self, width, *, force=False):
         logical = width/self.scale
@@ -182,6 +185,4 @@ class ControlsGuide(ctk.CTkToplevel):
     def destroy(self):
         if getattr(self, '_resize_job', None) is not None:
             self.after_cancel(self._resize_job)
-        if getattr(self, '_reveal_job', None) is not None:
-            self.after_cancel(self._reveal_job)
         super().destroy()

@@ -319,7 +319,14 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         self.minsize(1100, 700)
         self.configure(fg_color=APP_BG)
         try:
-            self.iconbitmap(str(asset_path("stereofine.ico")))
+            icon = asset_path("stereofine.ico")
+            if self.tk.call("tk", "windowingsystem") == "win32":
+                self.iconbitmap(default=str(icon))
+                self.iconbitmap(str(icon))
+            elif self.tk.call("tk", "windowingsystem") == "x11":
+                with Image.open(icon) as source:
+                    self._program_icon = ImageTk.PhotoImage(source, master=self)
+                self.iconphoto(True, self._program_icon)
         except Exception:
             pass
 
