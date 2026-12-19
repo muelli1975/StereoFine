@@ -126,6 +126,16 @@ class LensRefinementTests(unittest.TestCase):
         right[points[:, 1] > 400, 1] += 18
         self.assertTrue(self.run_refinement(points, right)["alignment_needs_review"])
 
+    def test_local_vertical_error_still_matters_on_a_large_proxy(self):
+        from stereofine.lens_refinement import _alignment_needs_review
+        x, y = np.meshgrid(np.arange(32, 3000, 64), np.arange(32, 2000, 64))
+        left = np.column_stack([x.ravel(), y.ravel()]).astype(float)
+        right = left.copy()
+        lower_corners = (left[:, 1] > 1350) & (np.abs(left[:, 0] - 1500) > 550)
+        right[lower_corners, 1] += 5
+        self.assertTrue(_alignment_needs_review(
+            self.baseline()["correction"], left, right, (2000, 3000), 1., np.ones(len(left))))
+
     def test_isolated_feature_errors_do_not_flag_a_good_alignment(self):
         points, _ = self.points()
         right = points + [-20, 0]

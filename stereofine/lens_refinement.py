@@ -169,9 +169,9 @@ def _alignment_needs_review(correction, left, right, shape, scale, scores) -> bo
     zones = _grid_zone_indices(midpoints[first], shape)
     residual = np.abs(corrected_point_residuals(
         correction, left[selected], right[selected], shape, scale))
-    # Gross errors only: at least three analysis pixels, scaled for larger
-    # proxies. A few mismatches or a single repeated pattern cannot trigger it.
-    limit = max(3.0, .002 * shape[1])
+    # Residuals are already in analysis pixels, like the three-pixel RANSAC
+    # tolerance. A larger analysis proxy should retain its extra precision.
+    limit = 3.0
     bad_regions = 0
     for zone in range(9):
         local = residual[zones == zone]
