@@ -64,3 +64,21 @@ class DisparityReviewTests(unittest.TestCase):
                     self.assertEqual(shown, record.uncertain)
                     report = write_analysis_report(Path(work) / "report.txt", [record], language="de")
                     self.assertEqual("bitte mit M prüfen" in report.read_text(encoding="utf-8-sig"), shown)
+
+    def test_alignment_warning_survives_reload_independently_of_deviation(self):
+        state = PairState()
+        state.alignment.valid = state.alignment.needs_review = True
+        _store_disparity_result(state, measurement(28), basis={}, base_width_px=1000,
+                                update_framing=False)
+        reopened = PairState.from_sidecar(state.to_sidecar(source={}))
+        source = SimpleNamespace(display_name="pair.jpg")
+        record = ProcessedSource(source, None, reopened, None, False, False).analysis_record
+        self.assertTrue(record.alignment_needs_review)
+        self.assertFalse(record.uncertain)
+        self.assertEqual(record.traffic, "green")
+        with tempfile.TemporaryDirectory() as work:
+            for language, warning in (("de", "Höhenversatz"), ("en", "Vertical mismatch")):
+                sections = build_status_sections(reopened, input_text="pair.jpg", language=language)
+                self.assertIn(warning, sections[1].rows[0].value)
+                report = write_analysis_report(Path(work) / "report.txt", [record], language=language)
+                self.assertIn(warning, report.read_text(encoding="utf-8-sig"))

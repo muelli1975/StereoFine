@@ -33,6 +33,8 @@ def _fmt(value: float | int | None, suffix: str = "", decimals: int = 2) -> str:
 
 
 def _analysis_status(state: PairState, tr: Translator) -> str:
+    if state.alignment.valid and state.alignment.needs_review:
+        return tr.t("status_alignment_review")
     if state.alignment.valid and state.disparity.valid and not state.disparity.stale:
         return state.alignment.method or tr.t("status_ready")
     if state.alignment.valid:

@@ -82,3 +82,4 @@ class AnalysisRecord:
     vergence_v_px: float | None = None
     vergence_h_px: float | None = None
     uncertain: bool = False
+    alignment_needs_review: bool = False

@@ -46,9 +46,12 @@ def _report_note(record: AnalysisRecord, tr: Translator) -> str:
     if record.status in {"error", "Fehler"}:
         detail = tr.message((record.notes or "").replace("\t", " ").replace("\n", " ")).strip()
         return f"{tr.t('error')}: {detail}" if detail else tr.t("error")
+    warnings = []
+    if record.alignment_needs_review:
+        warnings.append(tr.t("status_alignment_review"))
     if record.uncertain:
-        return tr.t("status_uncertain")
-    return ""
+        warnings.append(tr.t("status_uncertain"))
+    return " · ".join(warnings)
 
 
 def _aligned_table(headers: list[str], rows: list[list[str]]) -> list[str]:

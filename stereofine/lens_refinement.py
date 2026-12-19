@@ -10,7 +10,7 @@ from copy import deepcopy
 import numpy as np
 
 from .alignment import (
-    _assess_spatial_holdout, _grid_zone_counts, _pipeline_design_quality,
+    _assess_spatial_holdout, _grid_zone_counts, _grid_zone_indices, _pipeline_design_quality,
     _transform_points_by_center_params, _weighted_lstsq, _zone_capped_weights,
     apply_pipeline_trapez_projective_to_points,
 )
@@ -30,12 +30,9 @@ def cubic_design(points: np.ndarray, shape: tuple[int, int]) -> np.ndarray:
 
 
 def _candidate(baseline: dict, left: np.ndarray, right: np.ndarray,
-               left_gray: np.ndarray, right_gray: np.ndarray,
-               scale: float) -> tuple[dict, dict]:
+               shape: tuple[int, int], scale: float, scores: np.ndarray) -> tuple[dict, dict]:
     correction = baseline["correction"]
-    shape = left_gray.shape
     audit = {"accepted": False, "reason": "insufficient_support"}
-    scores = patch_correlations(left_gray, right_gray, left, right)
     residual = corrected_point_residuals(correction, left, right, shape, scale)
     blocks = np.floor(left / 32).astype(np.int64)
     holdout = (blocks[:, 0] * 73856093 + blocks[:, 1] * 19349663) % 5 == 0
@@ -157,13 +154,42 @@ def _candidate(baseline: dict, left: np.ndarray, right: np.ndarray,
     return result, audit
 
 
+def _alignment_needs_review(correction, left, right, shape, scale, scores) -> bool:
+    """Look for widespread vertical disagreement outside the fit's inlier mask."""
+    # Use one well-correlated observation per image block. Multiple SIFT
+    # orientations and highly textured patches must not dominate a region.
+    indices = np.flatnonzero(scores >= .90)
+    if not len(indices):
+        return False
+    indices = indices[np.argsort(-scores[indices], kind="stable")]
+    midpoints = (left[indices] + right[indices]) / 2
+    blocks = np.floor(midpoints / 32).astype(np.int64)
+    _, first = np.unique(blocks, axis=0, return_index=True)
+    selected = indices[first]
+    zones = _grid_zone_indices(midpoints[first], shape)
+    residual = np.abs(corrected_point_residuals(
+        correction, left[selected], right[selected], shape, scale))
+    # Gross errors only: at least three analysis pixels, scaled for larger
+    # proxies. A few mismatches or a single repeated pattern cannot trigger it.
+    limit = max(3.0, .002 * shape[1])
+    bad_regions = 0
+    for zone in range(9):
+        local = residual[zones == zone]
+        if len(local) >= 8 and np.median(local) > limit:
+            bad_regions += 1
+    return bad_regions >= 2
+
+
 def refine_residual_field(baseline: dict, left_points: np.ndarray, right_points: np.ndarray,
                           left_gray: np.ndarray, right_gray: np.ndarray,
                           analysis_scale: float) -> dict:
     """Keep the prior result unless independently checked improvement is useful."""
+    scores = patch_correlations(left_gray, right_gray, left_points, right_points)
     try:
-        result, audit = _candidate(baseline, left_points, right_points, left_gray, right_gray, analysis_scale)
+        result, audit = _candidate(baseline, left_points, right_points, left_gray.shape, analysis_scale, scores)
     except np.linalg.LinAlgError:
         result, audit = baseline, {"accepted": False, "reason": "numerical_fit_failed"}
+    result["alignment_needs_review"] = _alignment_needs_review(
+        result["correction"], left_points, right_points, left_gray.shape, analysis_scale, scores)
     result["correction"]["lens_refinement_validation"] = audit
     return result

@@ -121,6 +121,7 @@ class ProcessedSource:
             vergence_v_px=vergence_v,
             vergence_h_px=vergence_h,
             uncertain=d.needs_review,
+            alignment_needs_review=self.state.alignment.needs_review,
         )
 
 
@@ -222,6 +223,7 @@ def _store_alignment_result(state: PairState, result: dict[str, Any], basis: dic
         vertical_error_p90_px=float(result["residual_vertical_p90"]) if result.get("residual_vertical_p90") is not None else None,
         vertical_error_p95_px=float(result["residual_vertical_p95"]) if result.get("residual_vertical_p95") is not None else None,
         vertical_error_max_px=float(result["residual_vertical_max"]) if result.get("residual_vertical_max") is not None else None,
+        needs_review=bool(result.get("alignment_needs_review")),
         correction=result.get("correction"),
         basis=dict(basis),
         valid=True,

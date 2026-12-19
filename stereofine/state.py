@@ -38,6 +38,7 @@ class AlignmentState:
     correction: dict[str, Any] | None = None
     basis: dict[str, Any] = field(default_factory=dict)
     valid: bool = False
+    needs_review: bool = False
 
 
 @dataclass
@@ -431,6 +432,7 @@ class PairState:
             "correction": reproducible_alignment_correction(self.alignment.correction),
             "basis": dict(self.alignment.basis),
             "valid": bool(self.alignment.valid),
+            "needs_review": self.alignment.needs_review,
         }
         disparity = {
             "low_edge_permille": self.disparity.low_edge_permille,

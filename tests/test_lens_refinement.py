@@ -120,5 +120,18 @@ class LensRefinementTests(unittest.TestCase):
         self.assertAlmostEqual(float(field[60, 100]), 16 * ((100-59.5)/120)**2 * ((60-39.5)/80), places=6)
 
 
+    def test_widespread_error_survives_inlier_filter_and_is_reported(self):
+        points, _ = self.points()
+        right = points + [-20, 0]
+        right[points[:, 1] > 400, 1] += 18
+        self.assertTrue(self.run_refinement(points, right)["alignment_needs_review"])
+
+    def test_isolated_feature_errors_do_not_flag_a_good_alignment(self):
+        points, _ = self.points()
+        right = points + [-20, 0]
+        right[::15, 1] += 20
+        self.assertFalse(self.run_refinement(points, right)["alignment_needs_review"])
+
+
 if __name__ == "__main__":
     unittest.main()
