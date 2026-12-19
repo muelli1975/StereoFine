@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   checked-platforms:
-    if: github.ref != 'refs/heads/main' || github.event.head_commit.message == 'Refresh StereoFine 1.4' || github.event.head_commit.message == 'Refresh StereoFine 1.4 application dialogs'
+    if: github.ref != 'refs/heads/main' || github.event.head_commit.message == 'Refresh StereoFine 1.4' || contains(fromJSON('["Refresh StereoFine 1.4 application dialogs","Refresh StereoFine 1.4 release packages"]'), github.event.head_commit.message)
     uses: ./.github/workflows/validate-development.yml
     with:
       candidate: true
@@ -76,7 +76,7 @@ jobs:
 
   publish-dialog-update:
     needs: checksums
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Refresh StereoFine 1.4 application dialogs'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(fromJSON('["Refresh StereoFine 1.4 application dialogs","Refresh StereoFine 1.4 release packages"]'), github.event.head_commit.message)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
