@@ -1532,12 +1532,41 @@ def analyze_pair_features(
     parallel_detection: bool = False,
     geometry=None,
 ) -> dict:
-    """Select a stereo-safe correction using shared spatial holdout evidence.
+    """Compare filters on independent points; retry a warned fit once at 1,500 px."""
+    from .filter_validation import improves_alignment, validation_points
 
-    Feature matching is exhaustive. Fits score vertical residuals without
-    optimizing away scene depth. A single independently checked recovery pass
-    may regain true matches rejected by the initial affine-plane filter.
-    """
+    evidence = None
+
+    def probe():
+        nonlocal evidence
+        if evidence is None:
+            evidence = validation_points(left, right, geometry)
+        return evidence
+
+    def analyze(width, compare_filters):
+        return _analyze_at_width(left, right, method, width, parallel_detection,
+                                 geometry, compare_filters, probe)
+
+    result = analyze(max_width, True)
+    audit = result["correction"]["filter_selection"]
+    actual_width = min(max_width, left.shape[1], right.shape[1])
+    audit.update(width=actual_width, retry="not_needed")
+    if result["alignment_needs_review"] and actual_width > 1500:
+        # The reserve uses the plane filter at the tested smaller scale.
+        try:
+            reserve = analyze(1500, False)
+        except (RuntimeError, np.linalg.LinAlgError):
+            audit["retry"] = "fit_unavailable"
+        else:
+            if improves_alignment(result, reserve, probe):
+                reserve["correction"]["filter_selection"].update(width=1500, retry="selected")
+                return reserve
+            audit["retry"] = "not_confirmed"
+    return result
+
+
+def _analyze_at_width(left, right, method, max_width, parallel_detection,
+                      geometry, compare_filters, probe):
     try:
         import cv2
     except Exception as exc:
@@ -1603,22 +1632,41 @@ def analyze_pair_features(
 
     left_points = pts_left.reshape(-1, 2).astype(np.float64)
     right_points = pts_right.reshape(-1, 2).astype(np.float64)
-    initial = _fit_vertical_ransac_filter(.5 * (left_points + right_points), right_points, left_points,
-                                        left_gray.shape, threshold_analysis_px=3.0)
-    inlier_mask = np.asarray(initial.get("mask", []), dtype=bool)
-    baseline = _analyze_matched_points(left_points, right_points, left_gray.shape, analysis_scale,
-                                       method_upper, inlier_mask=inlier_mask)
-    fitted_at = time.perf_counter()
-    from .alignment_refinement import refine_alignment
-    result = refine_alignment(baseline, left_points, right_points, inlier_mask,
-                              left_gray, right_gray, analysis_scale, method_upper)
-    from .lens_refinement import refine_residual_field
-    result = refine_residual_field(result, left_points, right_points,
-                                   left_gray, right_gray, analysis_scale)
+    anchors = (left_points + right_points) / 2
+
+    def fit(mask):
+        from .alignment_refinement import refine_alignment
+        from .lens_refinement import refine_residual_field
+
+        baseline = _analyze_matched_points(left_points, right_points, left_gray.shape, analysis_scale,
+                                           method_upper, inlier_mask=mask)
+        initial_fit_time = time.perf_counter()
+        refined = refine_alignment(baseline, left_points, right_points, mask,
+                                   left_gray, right_gray, analysis_scale, method_upper)
+        return (refine_residual_field(refined, left_points, right_points, left_gray, right_gray,
+                                      analysis_scale), initial_fit_time)
+
+    planar = _fit_vertical_ransac_filter(anchors, right_points, left_points, left_gray.shape)
+    result, fitted_at = fit(planar["mask"])
+    refined_at = time.perf_counter()
+    selected = "plane"
+    if compare_filters:
+        from .filter_validation import improves_alignment
+
+        curved = _fit_vertical_ransac_filter(anchors, right_points, left_points, left_gray.shape,
+                                             interaction=True)
+        if curved["ready"] and not np.array_equal(curved["mask"], planar["mask"]):
+            try:
+                candidate, _ = fit(curved["mask"])
+            except (RuntimeError, np.linalg.LinAlgError):
+                candidate = None
+            if candidate is not None and improves_alignment(result, candidate, probe):
+                result, selected = candidate, "bilinear"
+    result["correction"]["filter_selection"] = {"filter": selected}
     result["correction"]["timings_seconds"] = {
         "resize": resized_at - started, "detection": detected_at - resized_at,
         "matching": matched_at - detected_at, "initial_fit": fitted_at - matched_at,
-        "refinement": time.perf_counter() - fitted_at,
+        "refinement": refined_at - fitted_at, "filter_comparison": time.perf_counter() - refined_at,
     }
     return result
 
@@ -2161,12 +2209,13 @@ def _fit_vertical_ransac_filter(
     image_shape: tuple[int, int],
     threshold_analysis_px: float = 3.0,
     max_iters: int = 3000,
+    *, interaction: bool = False,
 ) -> dict:
     """RANSAC candidate that scores only vertical residuals.
 
     It fits dy = right_y - left_y as a low-order plane over the image:
-    dy ~= c + ax + by. Horizontal disparity is deliberately ignored during
-    inlier scoring because it is scene depth, not vertical stereo error.
+    dy ~= c + ax + by, optionally with an x*y interaction. Inlier scoring
+    ignores horizontal disparity to preserve scene depth.
     """
     pts = np.asarray(anchor_points, dtype=np.float64).reshape(-1, 2)
     rp = np.asarray(right_points, dtype=np.float64).reshape(-1, 2)
@@ -2186,6 +2235,8 @@ def _fit_vertical_ransac_filter(
     x_norm = (pts[:, 0] - cx) / max(1.0, float(w))
     y_norm = (pts[:, 1] - cy) / max(1.0, float(h))
     X = np.column_stack([np.ones(n, dtype=np.float64), x_norm, y_norm])
+    if interaction:
+        X = np.column_stack((X, x_norm * y_norm))
     dy = rp[:, 1] - lp[:, 1]
 
     rng = np.random.default_rng(1337)
@@ -2194,7 +2245,7 @@ def _fit_vertical_ransac_filter(
     indices = np.arange(n)
     iterations = int(min(max_iters, max(300, n * 3)))
     for _ in range(iterations):
-        sample = rng.choice(indices, size=3, replace=False)
+        sample = rng.choice(indices, size=X.shape[1], replace=False)
         try:
             beta = np.linalg.solve(X[sample], dy[sample])
         except np.linalg.LinAlgError:
@@ -2227,9 +2278,8 @@ def _fit_vertical_ransac_filter(
         "mask": mask.astype(bool),
         "residual_y_analysis_px": residual.astype(np.float64),
         "coefficients": [
-            {"term": "constant", "coefficient_analysis_px": float(beta[0])},
-            {"term": "x_norm", "coefficient_analysis_px": float(beta[1])},
-            {"term": "y_norm", "coefficient_analysis_px": float(beta[2])},
+            {"term": term, "coefficient_analysis_px": float(value)}
+            for term, value in zip(("constant", "x_norm", "y_norm", "xy_norm"), beta)
         ],
         "threshold_analysis_px": float(threshold_analysis_px),
         "note": "Diagnostic y-only RANSAC candidate: scores vertical residuals only and ignores horizontal disparity.",

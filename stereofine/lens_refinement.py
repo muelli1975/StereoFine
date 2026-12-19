@@ -154,13 +154,13 @@ def _candidate(baseline: dict, left: np.ndarray, right: np.ndarray,
     return result, audit
 
 
-def _alignment_needs_review(correction, left, right, shape, scale, scores) -> bool:
+def _review_zones(correction, left, right, shape, scale, scores) -> list[int]:
     """Look for widespread vertical disagreement outside the fit's inlier mask."""
     # Use one well-correlated observation per image block. Multiple SIFT
     # orientations and highly textured patches must not dominate a region.
     indices = np.flatnonzero(scores >= .90)
     if not len(indices):
-        return False
+        return []
     indices = indices[np.argsort(-scores[indices], kind="stable")]
     midpoints = (left[indices] + right[indices]) / 2
     blocks = np.floor(midpoints / 32).astype(np.int64)
@@ -172,12 +172,12 @@ def _alignment_needs_review(correction, left, right, shape, scale, scores) -> bo
     # Residuals are already in analysis pixels, like the three-pixel RANSAC
     # tolerance. A larger analysis proxy should retain its extra precision.
     limit = 3.0
-    bad_regions = 0
+    bad_regions = []
     for zone in range(9):
         local = residual[zones == zone]
         if len(local) >= 8 and np.median(local) > limit:
-            bad_regions += 1
-    return bad_regions >= 2
+            bad_regions.append(zone)
+    return bad_regions
 
 
 def refine_residual_field(baseline: dict, left_points: np.ndarray, right_points: np.ndarray,
@@ -189,7 +189,8 @@ def refine_residual_field(baseline: dict, left_points: np.ndarray, right_points:
         result, audit = _candidate(baseline, left_points, right_points, left_gray.shape, analysis_scale, scores)
     except np.linalg.LinAlgError:
         result, audit = baseline, {"accepted": False, "reason": "numerical_fit_failed"}
-    result["alignment_needs_review"] = _alignment_needs_review(
+    result["review_zones"] = _review_zones(
         result["correction"], left_points, right_points, left_gray.shape, analysis_scale, scores)
+    result["alignment_needs_review"] = len(result["review_zones"]) >= 2
     result["correction"]["lens_refinement_validation"] = audit
     return result
