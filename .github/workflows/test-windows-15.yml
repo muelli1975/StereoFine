@@ -24,6 +24,10 @@ jobs:
       - name: Build tested portable application
         shell: pwsh
         run: .\build_windows.ps1
+      - name: Check icons and stable initial geometry in the native Windows guide
+        shell: pwsh
+        run: |
+          & .\.venv-build\Scripts\python.exe -c "from tests.gui_controls_13 import check_opening; from stereofine.gui import StereoFineApp; from stereofine.resources import asset_path; app=StereoFineApp(); app.update(); app.show_shortcuts_help(); check_opening(app._shortcut_help_window, asset_path('stereofine.ico')); app.destroy()"
       - name: Check packaged application from the extracted download
         shell: pwsh
         run: |
