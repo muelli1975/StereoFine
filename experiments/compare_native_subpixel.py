@@ -35,7 +35,7 @@ from experiments.native_subpixel import map_pixel_centers, refine_native_corresp
 PROTOCOL = dict(version='native-subpixel-pilot-1', measurement=NATIVE_MEASUREMENT_PROTOCOL,
     geometry='unchanged RC3 model/refinement/cubic guards; original inlier masks retained',
     controls='source LK/NCC detector at 1500px, locally confirmed at native resolution before any fit',
-    split='original reserved 128 analysis-pixel blocks with 16px margins in both eyes, hash modulo10 0/5',
+    split='original reserved 128 analysis-pixel blocks with 16px margins in both views, hash modulo10 0/5',
     reference='saved full-data RC3 correction must reproduce before candidate testing',
     full_candidate='all data, diagnostic only; controls are not spatially withheld from this fit',
     blocked_candidate='spatially independent training and frozen two-stage controls',

@@ -49,7 +49,7 @@ class LensRefinementTests(unittest.TestCase):
         self.assertTrue(result["correction"]["lens_refinement_validation"]["accepted"])
         blocks = np.floor(left / 32).astype(np.int64)
         holdout = (blocks[:, 0] * 73856093 + blocks[:, 1] * 19349663) % 5 == 0
-        # The initial design's x column encodes the original average eye x.
+        # The initial design's x column encodes the original average view x.
         # Check exact training row count; per-x overlap across rows is normal.
         expected = (~holdout) & (np.abs(right[:, 1] - left[:, 1]) <= 3)
         self.assertEqual(len(matrices[0]), int(expected.sum()))

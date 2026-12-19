@@ -64,7 +64,7 @@ def corrected_point_residuals(correction: dict, left: np.ndarray, right: np.ndar
 
     ly, ry = l[:, 1].copy(), r[:, 1].copy()
     # The raster uses an inverse map evaluated at destination coordinates.
-    # Solve its small vertical displacement at both eye positions, rather
+    # Solve its small vertical displacement at both view positions, rather
     # than approximating a symmetric field at the left position alone.
     for _ in range(4):
         ly = l[:, 1] + .5 * field(l, ly)

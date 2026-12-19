@@ -1,6 +1,6 @@
 # StereoFine 1.4
 
-[Downloads and SHA-256](https://github.com/muelli1975/StereoFine/releases/tag/v1.4) · [Deutsch](README_DE.md) · [Changes](RELEASE_NOTES_1.4.md)
+[Downloads and SHA-256](https://github.com/muelli1975/StereoFine/releases/tag/v1.4) · [Deutsch](README_DE.md) · [Changes](docs/releases/1.4.md)
 
 **Version 1.4.** Straighten the horizon and correct vertical perspective with `H`. StereoFine retains inspection zoom after realignment, prepares neighbouring previews in the background and can analyse several pairs at once in a batch. Exposure is adjustable from −2 to +2 EV.
 
@@ -80,9 +80,9 @@ Officially supported:
 - separate Left/Right pairs using `*_l` / `*_r`
 - separate pairs in `l` and `r` subfolders
 
-JPS/PNS use the existing JPEG/PNG readers. Open packed images through **Full-SBS/MPO** and verify the eye assignment; use **Swap L/R** when required. The extension does not automatically choose a layout or eye order. Other arrangements such as Over/Under are not added by this extension.
+JPS/PNS use the existing JPEG/PNG readers. Open packed images through **Full-SBS/MPO** and verify the view assignment; use **Swap L/R** when required. The extension does not automatically choose a layout or view order. Other arrangements such as Over/Under are not added by this extension.
 
-Open tagged stereo HEIF through **Full-SBS/MPO**; the container’s stereo group determines the eyes. Untagged files use only the primary image, interpreted as Full-SBS through that entry point, or as one eye in a separate Left/Right pair. HDR, ambiguous stereo groups, unequal HEIF eye sizes and unsupported SDR colour descriptions are rejected. HEIF with an ICC profile is converted to sRGB; sRGB/unspecified SDR is accepted without an additional converter. The new HEIF/WebP/BMP paths use 8-bit RGB and discard alpha like the existing PNG path; animated WebP is rejected. Convert RAW to JPEG, PNG or TIFF first.
+Open tagged stereo HEIF through **Full-SBS/MPO**; the container’s stereo group identifies the left and right views. Untagged files use only the primary image, interpreted as Full-SBS through that entry point, or as one view in a separate Left/Right pair. HDR, ambiguous stereo groups, unequal HEIF view sizes and unsupported SDR colour descriptions are rejected. HEIF with an ICC profile is converted to sRGB; sRGB/unspecified SDR is accepted without an additional converter. The new HEIF/WebP/BMP paths use 8-bit RGB and discard alpha like the existing PNG path; animated WebP is rejected. Convert RAW to JPEG, PNG or TIFF first.
 
 16-bit PNG and 16-bit TIFF are not reduced to 8 bit immediately when loaded. StereoFine creates separate 8-bit proxies for feature/disparity analysis and preview. Final JPEG output is deliberately 8 bit.
 
@@ -106,7 +106,7 @@ New automatic analyses apply the 3‰ stereo-window back reserve to the final ha
 
 Automatic stereo-window framing is followed by a measurement of the finished selected crop. The displayed deviation and confidence refer to that crop. Earlier saved pre-framing measurements are refreshed without changing saved framing or fine adjustments. Manual alignment nudges retain the measured span and translate its endpoints; aspect, crop zoom and crop movement trigger a new measurement.
 
-The width limits apply per eye. Additional point checks compare local 17x17 brightness windows in the analysis image; native near-point recovery and conditional two-ended confirmation use 41x41 windows at original spatial resolution. These are measurement neighbourhoods, not independently warped image tiles or export crops. The [measurement-window guide](docs/MEASUREMENT_WINDOWS_1.1.md) explains these checks and separates them from the larger-window research pilot.
+The width limits apply per view. Additional point checks compare local 17x17 brightness windows in the analysis image; native near-point recovery and conditional two-ended confirmation use 41x41 windows at original spatial resolution. These are measurement neighbourhoods, not independently warped image tiles or export crops. The [measurement-window guide](docs/MEASUREMENT_WINDOWS_1.1.md) explains these checks and separates them from the larger-window research pilot.
 
 The traffic light is practical guidance:
 
@@ -131,7 +131,7 @@ Left, right, top and bottom values are stored per image in the `.sfin` sidecar.
 
 ## Symmetric color matching
 
-New installations start with the Original aspect ratio and symmetric color matching enabled. Saved preferences and per-image adjustments retain their chosen values. Color matching can be switched off at any time. It does not force one eye to match the other. Instead, robust percentile curves move both half-images toward a shared target state. It remains completely outside geometry and deviation analysis.
+New installations start with the Original aspect ratio and symmetric color matching enabled. Saved preferences and per-image adjustments retain their chosen values. Color matching can be switched off at any time. It does not force one view to match the other. Instead, robust percentile curves move both half-images toward a shared target state. It remains completely outside geometry and deviation analysis.
 
 Pairs that already match well should remain practically unchanged. The function can be enabled or disabled at any time.
 
@@ -248,15 +248,15 @@ Where possible, StereoFine copies metadata using the bundled ExifTool. Preview, 
 
 ## Exposure and LUT looks
 
-**Exposure** adjusts both eyes of the current pair by −2 to +2 EV. Hold **Shift** while scrolling over the slider to adjust exposure or LUT strength. Hold **C** and use **Left/Right** to cycle through LUTs or **Up/Down** to adjust LUT strength in five-percentage-point steps.
+**Exposure** adjusts both views of the current pair by −2 to +2 EV. Hold **Shift** while scrolling over the slider to adjust exposure or LUT strength. Hold **C** and use **Left/Right** to cycle through LUTs or **Up/Down** to adjust LUT strength in five-percentage-point steps.
 
-Below symmetric colour matching, **Apply LUT** enables the selected look. Strength ranges from 0 to 100%. **Import (.cube, .png)** loads a custom 3D Cube file or square 8/16-bit HaldCLUT PNG. The per-image `.sfin` stores selection, strength and the custom file path; custom LUT files must remain available at that path. Both eyes receive the same look, before floating-window masks and anaglyph conversion.
+Below symmetric colour matching, **Apply LUT** enables the selected look. Strength ranges from 0 to 100%. **Import (.cube, .png)** loads a custom 3D Cube file or square 8/16-bit HaldCLUT PNG. The per-image `.sfin` stores selection, strength and the custom file path; custom LUT files must remain available at that path. Both views receive the same look, before floating-window masks and anaglyph conversion.
 
 Hover over a look to preview it, click to apply it, or press Esc to keep the previous selection. Use Cross-view to judge colours. Enable the corresponding checkbox to use the LUT or the custom SBS suffix.
 
 **Apply to folder…** lists the input folder and the number of recognised stereo images. Select any combination of aspect ratio, LUT including strength, symmetric colour matching and exposure. StereoFine writes those choices to the image settings files. The dialog shows progress, and cancelling keeps completed updates. Individual image settings take precedence over program defaults. Missing settings follow the current defaults.
 
-Under **Alignment**, **Save as folder orientation** stores the current image's rotation, mirroring and eye order as the folder default in `_stereofine/orientation.json`. An image with its own orientation keeps it.
+Under **Alignment**, **Save as folder orientation** stores the current image's rotation, mirroring and view order as the folder default in `_stereofine/orientation.json`. An image with its own orientation keeps it.
 
 Without a saved folder default, browsing to an image without its own orientation uses the orientation of the last displayed image in the same folder. Batch processing uses the current image's orientation as that fallback.
 

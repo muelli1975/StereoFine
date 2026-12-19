@@ -28,11 +28,11 @@ near-point cases retain uncertainty for insufficient evidence.
 | JPEG/JPS, PNG/PNS, TIFF, MPO | Existing paths retained, including native 16-bit PNG/PNS/TIFF |
 | Static WebP/BMP | Pillow decoding, EXIF transpose once, ICC to sRGB, 8-bit RGB |
 | SDR HEIC/HEIF | Separate local reader, libheif orientation, ICC to sRGB, 8-bit RGB |
-| Tagged stereo/Spatial HEIF | Select the applicable `ster` group and preserve its eye/entity order |
-| Untagged HEIF | Use only the primary image; explicit Full-SBS entry or a separate L/R eye |
+| Tagged stereo/Spatial HEIF | Select the applicable `ster` group and preserve its view/entity order |
+| Untagged HEIF | Use only the primary image; explicit Full-SBS entry or a separate L/R view |
 
 New extensions participate in both file dialogs, folder discovery, duplicate-name
-protection, sessions and export. Layout/eye guessing, Over/Under reconstruction,
+protection, sessions and export. Layout/view guessing, Over/Under reconstruction,
 RAW development, HDR/gainmap tone mapping and new export containers are outside
 this change. Alpha is discarded, preserving stored RGB as in the existing PNG
 path; no matte is invented. Animated WebP is rejected.
@@ -44,8 +44,8 @@ TransCora, StereoFine does **not** ship FFmpeg: SDR without an ICC profile must
 be sRGB/unspecified primaries and transfer as supported by that reader. Other
 NCLX colour conversions are rejected with a request for an sRGB TIFF/PNG export.
 This is a deliberate supported subset, not universal HEIF support. Multiple
-applicable groups, broken stereo references, non-square pixels, unequal eye
-dimensions and PQ/HLG are rejected. Depth images and gainmaps are not stereo eyes.
+applicable groups, broken stereo references, non-square pixels, unequal view
+dimensions and PQ/HLG are rejected. Depth images and gainmaps are not stereo views.
 
 ICC conversion uses Pillow/LittleCMS, the same established mechanism used in
 TransCora. BMP V4/V5 colour metadata is checked separately because Pillow 12.2.0 does not expose it. Embedded V5 ICC profiles are passed to LittleCMS; linked profiles and calibrated endpoints are rejected instead of being ignored. Offsets follow the [Microsoft BITMAPV5HEADER definition](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/ns-wingdi-bitmapv5header). Pixel decoding remains Pillow’s job.
@@ -58,31 +58,31 @@ Existing JPEG/PNG/TIFF/MPO import and metadata behavior is unchanged.
 
 Schema 3 accepts the additional `heif` source kind and optional `entity` field
 in each file stamp. HEIF entity IDs are distinct from MPO frame indices. File
-path, size, mtime, decoded dimensions and the selected eye IDs must all match.
+path, size, mtime, decoded dimensions and the selected view IDs must all match.
 Missing `entity` means `None` for existing sources, so their caches and user
 edits remain compatible. Existing input pixels have not changed, so the shared
 input version remains `sf-input-2`; alignment/disparity remain at 5/3. Saving
-and reopening preserves explicit eye swap, manual shifts and favorite state.
+and reopening preserves the chosen left/right order, manual shifts and favorite state.
 
 ## Validation and packaging
 
 Local validation passed 178 application tests and 42 research tests.
 Twelve added regressions cover real WebP/BMP pixels, all WebP EXIF orientations,
 ICC/alpha, animation/corrupt profile rejection, collisions, group ambiguity,
-HDR/pixel-aspect/size guards, real tagged eyes, native `.sfin` render identity,
+HDR/pixel-aspect/size guards, real tagged views, native `.sfin` render identity,
 entity mismatch, untagged HEIF packed/separate inputs, BMP V5 profile handling and codec isolation. The previous test that deliberately
 rejected every HEIC was replaced by rejection of a damaged HEIC.
 
 The frozen reader was built locally from pinned dependencies. Actual public
 Spatial Photo and camera-orientation files also load through the production
-reader: 2560×2560 per eye with entity IDs 26/52, and 3024×4032 portrait pixels,
+reader: 2560×2560 per view with entity IDs 26/52, and 3024×4032 portrait pixels,
 respectively. Their original files remain outside the repository. A fresh check of all eight previously unconfirmed method/image cases and S110 bild090/SIFT reproduced the pre-format near-point confirmation objects and uncertainty reasons exactly (five recovered, three still uncertain, one confirmed control). These are
 decoder/identity checks, not stereo accuracy ground truth.
 
 The development workflow runs source regressions on Windows/Linux/macOS and
 builds four separate development artifacts (Windows, Linux, macOS ARM/Intel).
 It downloads all four public fixtures with pinned SHA-256 checks and tests each actual frozen application and reader via `--check-inputs`, including
-tagged eye order, real session/render replay, WebP/BMP pixel identity and metadata
+tagged view order, real session/render replay, WebP/BMP pixel identity and metadata
 export, Spatial Photo entities/dimensions and native portrait orientation. The DE/EN GUI smoke also opens HEIF/WebP/BMP through the actual asynchronous load worker and preview. The main binary excludes pillow-heif; the helper carries its replaceable
 native libraries, sources and notices. The workflow has only `contents: read`
 and no release/tag publication step. Builds identify as `1.1-dev`, with commit

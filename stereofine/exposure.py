@@ -1,4 +1,4 @@
-"""Apply the same exposure correction to both eyes before the creative look."""
+"""Apply the same exposure correction to both views before the creative look."""
 from __future__ import annotations
 
 from functools import lru_cache

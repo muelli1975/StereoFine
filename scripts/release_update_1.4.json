@@ -4,7 +4,7 @@
   "branch": "main",
   "previous_tag": "2a4cbc62da05706f17a4e23a050ca72760617f84",
   "release_id": 439596926,
-  "notes_file": "RELEASE_NOTES_1.4.md",
+  "notes_file": "docs/releases/1.4.md",
   "assets": {
     "SHA256SUMS.txt": "sha256:8f1cad09661c0eed98829b755319d0914d3db6b6e82f3c8220b7b246be9207a0",
     "StereoFine_1.4_Linux_x64.tar.gz": "sha256:f36f749db371fc7567a5669a6a27e6c55d6c42b7316360f68b41438a697059fe",

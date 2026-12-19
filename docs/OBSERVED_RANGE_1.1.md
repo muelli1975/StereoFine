@@ -73,7 +73,7 @@ results now have known absolute accuracy. In particular, the remaining
 uncertain cases are not silently assigned a more favorable range.
 
 Synthetic regressions cover known displacements, sky, a small surface,
-exposure, occlusion, swapped eyes, repeated patterns and constant images. The
+exposure, occlusion, swapped views, repeated patterns and constant images. The
 application integration additionally tests an injected false dense far tail
 against real synthetic pixels, inconsistent control measurements, preservation
 of an existing farther supported surface, and old-sidecar recomputation with

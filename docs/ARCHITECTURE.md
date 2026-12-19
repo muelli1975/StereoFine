@@ -6,7 +6,7 @@ StereoFine 1.0 deliberately separates the GUI from the reusable stereo-processin
 
 ```text
 Input discovery/load
-→ input orientation / eye order
+→ input orientation / view order
 → feature analysis (AKAZE or SIFT, max. 3000 px)
 → conservative alignment model selection
 → one composed geometric resampling per half-image

@@ -1,4 +1,4 @@
-"""Research: fit the existing quadratic to both applied eye positions.
+"""Research: fit the existing quadratic to both applied view positions.
 
 Uses the same two relinearizations already used by the cubic refinement. No
 new field terms, horizontal target, displacement allowance or admission rule.

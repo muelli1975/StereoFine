@@ -1,4 +1,4 @@
-"""Real codecs, tagged eye selection and source/session identity for 1.1 imports."""
+"""Real codecs, tagged view selection and source/session identity for 1.1 imports."""
 from __future__ import annotations
 
 import importlib.util

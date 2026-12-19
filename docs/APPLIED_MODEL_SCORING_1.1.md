@@ -10,13 +10,13 @@ The subsequent [native near recovery review](NATIVE_NEAR_RECOVERY_1.1.md) addres
 Quadratic complete-chain scoring now predicts the same symmetric destination
 field that the renderer applies. The former score evaluated a clipped field at
 the left source coordinates and subtracted it from the vertical difference.
-Actual output applies half of the field to each eye, at that eye's destination
+Actual output applies half of the field to each view, at that view's destination
 coordinates. These operations differ with nonzero horizontal scene disparity
 and with a vertically varying field.
 
 The corrected score reuses `corrected_point_residuals`, already used by the
 photometric recovery and cubic refinement checks. It retains the fitted
-normalization, actual per-eye clipping and the existing four inverse fixed-point
+normalization, actual per-view clipping and the existing four inverse fixed-point
 steps. Inputs already passed through the affine/trapezoid stages, so scoring
 applies only the residual field in those coordinates. No horizontal zero-depth
 target, new deformation model or higher correction allowance is introduced.
@@ -34,8 +34,8 @@ horizontal disparity receives an average field two pixels different from the
 left-only approximation. This difference is a consequence of the existing
 symmetric application, not evidence that the scene disparity should be removed.
 
-Seven new application tests check both-eye evaluation, an independent closed-form
-destination-coordinate solution, separate clipping per eye, frozen normalization,
+Seven new application tests check evaluation of both views, an independent closed-form
+destination-coordinate solution, separate clipping per view, frozen normalization,
 analysis/full-resolution units, identity/empty inputs and actual native renderer
 maps. The last test captures the unchanged renderer's master-coordinate maps for
 a 16-bit pair and verifies aligned destination scanlines with nonzero horizontal
@@ -72,7 +72,7 @@ user's original files.
 ## Separate coefficient-fitting experiment: not integrated
 
 A second experiment fits the same six-term quadratic to the average field at
-both eye positions, then uses two relinearizations, following the approach
+both view positions, then uses two relinearizations, following the approach
 already present in the cubic refinement. It retains the existing support,
 conditioning, clipping and admission rules. It is confined to `experiments/`.
 

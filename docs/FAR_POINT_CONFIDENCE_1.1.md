@@ -5,7 +5,7 @@ not establish that a low-texture region contains identifiable correspondences.
 
 The additional audit horizontally reflects both analysis images and negates
 the reflected dense disparities. This maps the far end to the existing near-end
-patch verifier without exchanging eyes. It reuses its raw-luma texture,
+patch verifier without exchanging views. It reuses its raw-luma texture,
 normalized correlation, uniqueness, reciprocal matching and spatial support
 checks. Diagnostics explicitly label the reflected coordinate system.
 

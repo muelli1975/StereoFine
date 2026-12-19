@@ -121,7 +121,7 @@ class FinalCorrectionTests(unittest.TestCase):
             app._render_session_preview(app.current)
             np.testing.assert_array_equal(app._preview_left_current, result[4][2][enabled][0])
             if previous is not None:
-                # Symmetric rotations sample each eye differently; the fitted
+                # Symmetric rotations sample each view differently; the fitted
                 # curves can change rounding by one level even for this pair.
                 self.assertEqual(app._preview_left_current.shape, previous.shape)
                 self.assertLessEqual(np.abs(app._preview_left_current.astype(int) - previous).max(), 1)

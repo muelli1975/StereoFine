@@ -20,7 +20,7 @@
     "reference": "fresh current-core fit, not a replay of lost historical states",
     "measurement": "unchanged native-lk-1 and source LK/NCC control detector",
     "regions": "left source coordinates; corners 20%, BR10 and 5x5 grid",
-    "blocked_fit": "unchanged 128px reserved blocks and 16px halo in both eyes",
+    "blocked_fit": "unchanged 128px reserved blocks and 16px halo in both views",
     "purpose": "coverage diagnosis only; no candidate admission or production change",
     "limitations": "controls may overlap full-fit training; no ground truth or new quality claim"
   },

@@ -1,7 +1,7 @@
 """The themed, independently selectable folder-preference action."""
 from copy import deepcopy
 from pathlib import Path
-from tkinter import messagebox
+from stereofine import app_dialogs as messagebox
 
 import customtkinter as ctk
 

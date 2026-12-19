@@ -12,7 +12,7 @@ import sys
 
 
 def selected_images(container):
-    """Select a tagged stereo group; other images, thumbnails and gainmaps are not eyes."""
+    """Select a tagged stereo group; other images, thumbnails and gainmaps are not views."""
     groups = container[container.primary_index].info.get('entity_groups', [])
     candidates = []
     for group in groups:

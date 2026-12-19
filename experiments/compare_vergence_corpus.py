@@ -79,7 +79,7 @@ def index_inputs(folder, wanted):
 
 
 def load_pair(name, record, found, temporary_root):
-    # Decode a fresh copy of each verified eye through the production loader.
+    # Decode a fresh copy of each verified view through the production loader.
     # Do not extract archive paths or open/write any uploaded sidecars.
     with tempfile.TemporaryDirectory(prefix='pair-', dir=temporary_root) as folder:
         root = Path(folder)

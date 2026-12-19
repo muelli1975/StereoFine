@@ -4,7 +4,7 @@
   "branch": "main",
   "previous_tag": "29d41ad2c29c2704a1e8ddd6d1bdb646ab35a95f",
   "release_id": 435146194,
-  "notes_file": "RELEASE_NOTES_1.2.md",
+  "notes_file": "docs/releases/1.2.md",
   "assets": {
     "BUILD_CHECKS.json": "sha256:2aef1d6ee73be3d15ae22c9120bd4e3c48eb2e6f5ae3215c7b9987c59683b465",
     "SHA256SUMS.txt": "sha256:8bd5f1cd742a5621636b09c964d0894ca80c6bc8b84e5c99215fbbc7f02e5cb8",

@@ -52,7 +52,7 @@ Source controls are detected with the existing distributed LK/NCC procedure and
 confirmed on native pixels **before** candidate fitting. The same frozen controls
 evaluate every variant. No candidate residual is used to remove difficult checks.
 Reserved 128-analysis-pixel blocks, including a 16-pixel training margin in both
-eyes, supply two disjoint control stages. Both stages and their union must pass
+views, supply two disjoint control stages. Both stages and their union must pass
 the unchanged strict gain and 3×3/5×5 regional criteria.
 
 The full-data candidate is a diagnostic: its training was not spatially withheld

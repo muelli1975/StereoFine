@@ -11,7 +11,8 @@ import time
 import traceback
 import tkinter as tk
 from pathlib import Path
-from tkinter import filedialog, messagebox
+from tkinter import filedialog
+from stereofine import app_dialogs as messagebox
 from typing import Any
 
 import customtkinter as ctk
@@ -1912,7 +1913,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         size += base.left.nbytes + base.right.nbytes
         size += sum(eye.nbytes for pair in views[2].values() for eye in pair)
         if size <= DECODED_CACHE_LIMIT:
-            # Keep the small fitted eyes and the reduced base. The native
+            # Keep the small fitted views and the reduced base. The native
             # master and detail texture can be prepared after the return.
             self._previous_views = (*views[:5], None, base, None)
 
@@ -3702,12 +3703,12 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
 
     def _on_close(self) -> None:
         if self.busy_state != "idle":
-            if not messagebox.askyesno(APP_NAME, self._t("close_busy")):
+            if not messagebox.askyesno(APP_NAME, self._t("close_busy"), language=self.settings.language, action=('Beenden und schließen', 'Stop and close'), parent=self):
                 return
         if not self._commit_sbs_suffix(show_error=True):
             return
         if not self._flush_state_save():
-            if not messagebox.askyesno(APP_NAME, self._t('close_unsaved', text=self._state_save_error)):
+            if not messagebox.askyesno(APP_NAME, self._t('close_unsaved', text=self._state_save_error), language=self.settings.language, action=('Trotzdem schließen', 'Close anyway'), parent=self):
                 return
         self._cancel_disparity_refresh()
         self.worker.cancel_all()

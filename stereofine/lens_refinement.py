@@ -75,7 +75,7 @@ def _candidate(baseline: dict, left: np.ndarray, right: np.ndarray,
         return baseline, audit
     beta = _weighted_lstsq(matrix[train], target[train], weights)
     # The raster evaluates the symmetric field at destination coordinates.
-    # Two relinearizations account for that convention at both eye positions.
+    # Two relinearizations account for that convention at both view positions.
     for _ in range(2):
         dl, dr = l.copy(), r.copy()
         dl[:, 1] += .5 * (cubic_design(dl, shape) @ beta)

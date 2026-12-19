@@ -174,7 +174,7 @@ def clamp_pair_offset(
     *,
     min_overlap_px: int = 2,
 ) -> tuple[int, int]:
-    """Clamp a requested right-eye shift to a geometrically valid overlap.
+    """Clamp a requested right-view shift to a geometrically valid overlap.
 
     The old GUI silently fell back to an unshifted crop after an extreme manual
     value while retaining the impossible value in state. 1.0 keeps state and

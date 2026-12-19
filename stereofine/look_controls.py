@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
-from tkinter import filedialog, messagebox
+from tkinter import filedialog
+from stereofine import app_dialogs as messagebox
 
 import customtkinter as ctk
 

@@ -32,7 +32,7 @@ Layouts und keine neue automatische Layout-Raterei.
 **HEIC/HEIF als eigentliche Formaterweiterung.** TransCora besitzt bereits einen
 lokalen Leser und Buildvorbereitung. Übernehmen statt eines zweiten eigenen
 Containerparsers. Stereo-HEIC benötigt die echte Stereo-Gruppe und deren
-Augenzuordnung; beliebige erste zwei Bilder können etwa Zusatzbilder sein.
+Zuordnung der Halbbilder; beliebige erste zwei Bilder können etwa Zusatzbilder sein.
 Die offizielle pillow-heif-Dokumentation beschreibt `ster`-Entity-Gruppen:
 https://pillow-heif.readthedocs.io/en/stable/heif-file.html#stereo-pairs
 
@@ -40,7 +40,7 @@ Zunächst denselben klaren SDR-Umfang prüfen. HDR, Gainmaps und Tiefenkarten d�
 nicht stillschweigend als normale Bildhälften oder als korrekt tonwertgewandelte
 RGB-Bilder gelten. Vor Aufnahme in StereoFine müssen Farbprofile/SDR-Farbraum,
 Orientierung ohne Doppelanwendung, native Bildgrößen, L/R-Zuordnung,
-Quellen-Fingerprint und `.sfin`-Wiederladen einschließlich Augen-IDs passen.
+Quellen-Fingerprint und `.sfin`-Wiederladen einschließlich der IDs der Halbbilder passen.
 Eine neue Containerquelle kann einen erweiterten Quellvertrag benötigen;
 die Gleichsetzung mit einem gewöhnlichen Full-SBS-Bild reicht nicht aus.
 Decoder und Abhängigkeiten lokal mitliefern und alle Plattformpakete prüfen.
@@ -48,7 +48,7 @@ Das ist umfangreicher als zusätzliche Dateiendungen freizuschalten.
 
 **WebP/BMP ergänzend.** Die vorhandene Laufzeit kann sie in der lokalen Probe
 lesen. Animiertes WebP soll nicht versehentlich als ein normales Stereofoto
-oder als zwei Stereoaugen behandelt werden. Transparenz und Profile vor einer
+oder als zwei Halbbilder behandelt werden. Transparenz und Profile vor einer
 Freigabe ausdrücklich prüfen; die derzeitige PNG-Behandlung ist kein Nachweis
 korrekter Alpha-Verarbeitung für alle neuen Formate.
 

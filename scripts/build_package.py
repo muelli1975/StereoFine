@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def portable_readme(text):
     """Point the portable README to the files included alongside it or under Source."""
     text = text.replace('](README.md)', '](README_EN.md)')
-    return re.sub(r'\]\((?=BUILD_WINDOWS\.md\)|(?:assets|docs)/)', '](Source/', text)
+    return re.sub(r'\]\((?=BUILD_WINDOWS\.md\)|(?:assets/|docs/(?!releases/)))', '](Source/', text)
 
 
 def archive_spec(candidate, commit, system, machine, version="1.4"):
@@ -122,10 +122,11 @@ def main():
         if path.is_dir(): shutil.copytree(path, target)
         else: shutil.copy2(path, target)
     documents = ['README_DE.md', 'README_EN.md', 'LICENSE.txt', 'THIRD_PARTY_NOTICES.md']
-    release_notes = f'RELEASE_NOTES_{version}.md'
+    release_notes = f'docs/releases/{version}.md'
     if (ROOT/release_notes).is_file():
         documents.append(release_notes)
     for name in documents:
+        (package/name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT/name, package/name)
         if name in {'README_DE.md', 'README_EN.md'}:
             text = (ROOT/name).read_text(encoding='utf-8')

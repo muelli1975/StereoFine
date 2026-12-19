@@ -127,7 +127,7 @@ def main():
                         ('export_comparison', args.comparison_export)]:
         whole = np.asarray(Image.open(path).convert('RGB'))
         if whole.shape[1] % 2:
-            raise ValueError('Expected a full-SBS export with equal eye widths')
+            raise ValueError('Expected a full-SBS export with equal view widths')
         left, right = np.split(whole, 2, axis=1)
         measure(left, right, 1500, label)
 

@@ -10,7 +10,7 @@ limits rather than retracting that improvement.
 The existing 29 private pairs were recovered and checked against previously
 recorded source SHA-256 values. All 58 original files match, including the
 explicitly named S110 `bild023R.tif`. Both methods give 58 method/pair cases;
-the 116 method/eye checksum comparisons all match. IXUS left inputs retain the
+the 116 method/view checksum comparisons all match. IXUS left inputs retain the
 previous explicit 180-degree orientation; other inputs use source orientation.
 Original files remain outside the repository and are not modified.
 
@@ -30,7 +30,7 @@ python -m unittest discover -s experiments/tests -p 'test_*.py'
 ```
 
 The audit reuses the existing source LK/NCC controls, native-LK confirmation,
-and 128-analysis-pixel reserved blocks with 16-pixel training halos in both eyes.
+and 128-analysis-pixel reserved blocks with 16-pixel training halos in both views.
 It does not lower correlation thresholds or select a candidate. Counts are
 anchored in left source coordinates. Per-case private outputs include 5x5 grids;
 the public numeric report retains whole-image and corner summaries with hashes

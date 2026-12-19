@@ -1,6 +1,6 @@
 # Measurement windows and output geometry
 
-Status: 21 October 2026. Pixel widths below refer to one eye, not the combined
+Status: 21 October 2026. Pixel widths below refer to one view, not the combined
 side-by-side image. The working images are reduced copies; originals remain the
 source of exported pixels. Smaller sources are not upscaled to the width limit.
 
@@ -8,7 +8,7 @@ source of exported pixels. Smaller sources are not upscaled to the width limit.
 
 A single pixel rarely identifies a scene point reliably. A local patch includes
 the brightness pattern around a proposed correspondence so it can be compared
-with the other eye. A radius of eight pixels gives `8 + 1 + 8 = 17` pixels per
+with the other view. A radius of eight pixels gives `8 + 1 + 8 = 17` pixels per
 side. A radius of twenty gives `20 + 1 + 20 = 41`. Odd sizes put the source pixel
 at the exact centre. These radii are implementation choices, not universal
 optima established for all photographs.
@@ -21,9 +21,9 @@ geometric model; local patch comparison itself does not deform the output.
 
 | Stage | Working image | Local window | Purpose |
 | --- | --- | --- | --- |
-| AKAZE/SIFT feature extraction | Up to 3000 px per eye | Detector-specific support | Find feature correspondences; not a tiling into 17px blocks |
+| AKAZE/SIFT feature extraction | Up to 3000 px per view | Detector-specific support | Find feature correspondences; not a tiling into 17px blocks |
 | Additional photometric checks during alignment refinement | Geometry-analysis grayscale pair | 17x17 | Check brightness patterns at candidate correspondences before model refinement |
-| SGBM disparity candidate generation | Corrected pair, up to 1500 px per eye | Configured block size 5 | Local matching cost combined by semi-global aggregation |
+| SGBM disparity candidate generation | Corrected pair, up to 1500 px per view | Configured block size 5 | Local matching cost combined by semi-global aggregation |
 | Additional near-point confirmation and far-end confidence audit | Raw-luma disparity-analysis pair | 17x17 | Global horizontal strip search, limited vertical tolerance, uniqueness, reciprocal match and nearby support |
 | Native near-point recovery and conditional two-ended range confirmation | Corrected pair at original spatial resolution | 41x41 | Additional native confirmation for initially unconfirmed measurements |
 

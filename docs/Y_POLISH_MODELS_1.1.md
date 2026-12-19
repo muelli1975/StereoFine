@@ -8,11 +8,11 @@ code; it does not introduce a new alignment method or change published packages.
 After the affine alignment and optional symmetric vergence/trapezoid correction,
 the two images can still have a vertical mismatch that varies with image position.
 Y-polish estimates a smooth residual field from measured correspondences. The
-renderer applies it symmetrically to the two eyes. This field changes only Y;
+renderer applies it symmetrically to the two views. This field changes only Y;
 horizontal scene disparity is not fitted toward zero. It is a constrained image
 deformation, not a calibrated lens profile or an unconstrained local warp.
 
-The complete geometry is composed into one inverse sampling map per eye, with one
+The complete geometry is composed into one inverse sampling map per view, with one
 image remapping operation. Selecting cubic does not add another resampling pass.
 
 ## Model families
@@ -34,7 +34,7 @@ the measurements do not justify additional freedom.
 The estimators are not interchangeable implementations of a single solver.
 Quadratic fitting currently uses a left-coordinate design with squared terms
 centered on the correspondence distribution. Cubic fitting uses a symmetric
-design from both eyes and two destination-coordinate relinearizations. Both are
+design from both views and two destination-coordinate relinearizations. Both are
 evaluated using the actual symmetric application convention. Their coefficients
 must not be copied between payloads without accounting for these differences.
 

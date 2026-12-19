@@ -851,7 +851,7 @@ def _warp_pair_symmetric_simple(
     geometry=None,
     preview=False,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Apply the complete symmetric StereoFine geometry with one resample/eye.
+    """Apply the complete symmetric StereoFine geometry with one resample/view.
 
     The former development pipeline rendered Affine first and then resampled
     again for Vergence/Trapezoid and Y-Polish. 1.0 composes the corresponding
@@ -978,7 +978,7 @@ def _warp_pair_symmetric_simple(
     left_map_x, left_map_y = composed_map("left")
     right_map_x, right_map_y = composed_map("right")
 
-    # A single interpolation per eye. Replicate the filter's edge samples
+    # A single interpolation per view. Replicate the filter's edge samples
     # for manual geometry, then discard all output pixels outside the sources.
     interpolation = cv2.INTER_LINEAR if preview else cv2.INTER_LANCZOS4
     border = cv2.BORDER_REPLICATE if has_geometry else cv2.BORDER_CONSTANT
@@ -1481,11 +1481,11 @@ def _holdout_model_is_better(candidate: dict | None) -> bool:
 
 
 def _candidate_vertical_residuals(candidate: dict, left: np.ndarray, right: np.ndarray, image_shape: tuple[int, int]) -> np.ndarray:
-    """Score the applied symmetric destination field, including both eyes.
+    """Score the applied symmetric destination field, including both views.
 
     A field evaluated only at the left source point predicts a different
     operation from the renderer, particularly with nonzero scene disparity.
-    Retain the fitted normalization and the existing per-eye displacement cap.
+    Retain the fitted normalization and the existing per-view displacement cap.
     """
     from .alignment_refinement import corrected_point_residuals
 

@@ -8,14 +8,14 @@ the published RC3 packages. No new release was created for this change.
 - `.jps` is accepted through the existing JPEG reader.
 - `.pns` is accepted through the existing PNG reader, including 16-bit RGB data.
 - Packed Full-SBS sources use the existing Full-SBS/MPO entry point.
-- Separate eye images use the existing `_l`/`_r` or `l`/`r` discovery paths.
+- Separate views use the existing `_l`/`_r` or `l`/`r` discovery paths.
 - Both German and English file dialogs derive their filters from the supported
   extension sets, so registration and file selection remain consistent.
 
-The extension does not choose an eye order, infer a packed layout, unpack
+The extension does not choose a view order, infer a packed layout, unpack
 Over/Under or decode JPS-specific stereo-layout metadata. The explicitly chosen
 Full-SBS workflow retains its existing left-half/right-half interpretation.
-Inspect eye assignment and use Swap L/R when appropriate. These are additional
+Inspect view assignment and use Swap L/R when appropriate. These are additional
 file extensions for the established input paths, not automatic recognition of
 every possible stereo arrangement stored in JPEG or PNG.
 
@@ -35,12 +35,12 @@ schema; no new transformation model is stored.
 
 146 production tests passed. Seven added tests cover:
 
-- identical JPEG pixels and explicit eye order through the actual JPS source loader;
+- identical JPEG pixels and explicit view order through the actual JPS source loader;
 - all eight JPEG EXIF orientations under the JPS extension;
 - exact native 16-bit samples in packed PNS input;
-- discovery and eye assignment of separate PNS suffix pairs;
+- discovery and view assignment of separate PNS suffix pairs;
 - filename/sidecar collision protection across PNG/PNS aliases;
-- real PNS sidecar save/load preserving eye swap, manual edits and favorites;
+- real PNS sidecar save/load preserving the chosen left/right order, manual edits and favorites;
 - complete extension coverage in both localized input-dialog filters.
 
 Compilation and English README parity were checked. These are automated Linux

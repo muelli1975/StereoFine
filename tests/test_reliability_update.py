@@ -306,7 +306,7 @@ class ReliabilityUpdateTests(unittest.TestCase):
         self.assertFalse(app.current.state.color.enabled); error.assert_called_once()
 
     def test_failed_sidecar_save_allows_explicit_discard_on_close(self):
-        app=test_preview_stability.PreviewStabilityTests().app(); destroyed=[]
+        app=test_preview_stability.PreviewStabilityTests().app(); app.settings=AppSettings(); destroyed=[]
         app._commit_sbs_suffix=lambda **kw:True; app._flush_state_save=lambda **kw:False
         app._state_save_error='denied'; app._t=lambda key,**kw:key
         app._cancel_disparity_refresh=app._persist_settings=lambda:None
