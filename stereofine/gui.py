@@ -3664,12 +3664,12 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         return "break"
 
     def _on_f1(self, event=None):
-        if self.busy_state != "idle" or not self._claim_shortcut_key("f1", event):
+        if not self._claim_shortcut_key("f1", event):
             return "break"
         return self.show_shortcuts_help(event)
 
     def show_shortcuts_help(self, _event=None):
-        if self.busy_state != 'idle':
+        if self.grab_current() is not None:
             return 'break'
         if self._shortcut_help_window is not None and self._shortcut_help_window.winfo_exists():
             self._close_shortcuts_help()

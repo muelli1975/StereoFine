@@ -19,5 +19,6 @@
     "StereoFine_1.4_Windows_x64.zip"
   ],
   "checksums": "SHA256SUMS.txt",
-  "release_note": ""
+  "release_note": "",
+  "notes_file": "docs/releases/1.4.md"
 }

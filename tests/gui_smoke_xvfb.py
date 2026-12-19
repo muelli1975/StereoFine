@@ -302,6 +302,7 @@ def main() -> None:
             assert (fw.left_permille, fw.right_permille, fw.top_permille, fw.bottom_permille) == floating_before
             app._release_shortcut_key("s")
 
+            app.busy_state = "batch"
             app._on_f1(key_event)
             app.update_idletasks(); app.update()
             help_window = app._shortcut_help_window
@@ -312,6 +313,13 @@ def main() -> None:
             app._on_f1(key_event)
             assert app._shortcut_help_window is None
             app._release_shortcut_key("f1")
+
+            app.show_shortcuts_help()
+            assert app._shortcut_help_window.winfo_exists()
+            assert app.grab_current() is None
+            app.show_shortcuts_help()
+            assert app._shortcut_help_window is None and app.busy_state == "batch"
+            app.busy_state = "idle"
 
             # Ctrl+R must also be one physical action even when Windows repeats
             # the keypress. R shares a binding with the Floating Window, so its
