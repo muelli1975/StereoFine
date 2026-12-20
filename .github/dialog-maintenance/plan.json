@@ -13,5 +13,25 @@
     "StereoFine_1.4_macOS_AppleSilicon.zip",
     "StereoFine_1.4_macOS_Intel.zip",
     "StereoFine_1.4_Windows_x64.zip"
+  ],
+  "program": "StereoFine",
+  "tag": "v1.4",
+  "modules": {
+    "stereofine.app_window": "stereofine/app_window.py",
+    "stereofine.app_dialogs": "stereofine/app_dialogs.py",
+    "stereofine.folder_dialog": "stereofine/folder_dialog.py"
+  },
+  "source_updates": [
+    ".github/dialog-maintenance/collect.py",
+    ".github/dialog-maintenance/dialog_release.spec",
+    ".github/dialog-maintenance/plan.json",
+    ".github/dialog-maintenance/publish.py",
+    ".github/dialog-maintenance/refreeze.py",
+    ".github/workflows/dialog-maintenance.yml",
+    "stereofine/app_dialogs.py",
+    "stereofine/app_window.py",
+    "stereofine/folder_dialog.py",
+    "tests/gui_controls_13.py",
+    "tests/windows_dialog_maintenance.py"
   ]
 }
