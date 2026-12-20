@@ -46,51 +46,206 @@ jobs:
             release/ARCHIVE_CHECKS.jsonl
           if-no-files-found: error
 
-  publish-refresh:
+  publish-refresh-archives:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Refresh StereoFine 1.4'
     needs: checksums
     runs-on: ubuntu-22.04
     permissions:
+      actions: read
+      contents: read
+    outputs:
+      artifact_name: desktop-input-publish-refresh-${{ github.run_attempt }}
+      matrix: ${{ steps.archives.outputs.matrix }}
+      sha256: ${{ steps.archives.outputs.sha256 }}
+      bundle: ${{ steps.handoff.outputs.artifact-id }}
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: actions/setup-python@v5
+      with:
+        python-version: 3.12.10
+    - uses: actions/download-artifact@v4
+      with:
+        pattern: StereoFine-candidate-*
+        path: release
+        merge-multiple: true
+    - uses: actions/download-artifact@v4
+      with:
+        name: StereoFine-1.4-candidate-checksums
+        path: release
+    - name: Stage the final release archives
+      id: archives
+      uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        mode: stage
+        app: StereoFine
+        packages: release
+        roots: release
+    - name: Keep the exact release input
+      id: handoff
+      uses: actions/upload-artifact@v4
+      with:
+        name: desktop-input-publish-refresh-${{ github.run_attempt }}
+        path: .release-ui/handoff.tar
+        include-hidden-files: true
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 1
+  publish-refresh-desktop:
+    needs: publish-refresh-archives
+    if: needs.publish-refresh-archives.outputs.bundle != ''
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.publish-refresh-archives.outputs.matrix) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+    - uses: actions/download-artifact@v4
+      with:
+        name: ${{ needs.publish-refresh-archives.outputs.artifact_name }}
+        path: .release-ui
+    - uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        mode: native
+        app: StereoFine
+        target: ${{ matrix.target }}
+        sha256: ${{ needs.publish-refresh-archives.outputs.sha256 }}
+    - if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: desktop-evidence-publish-refresh-${{ matrix.target }}-${{ github.run_attempt }}
+        path: desktop-evidence
+        if-no-files-found: error
+        retention-days: 7
+  publish-refresh:
+    runs-on: ubuntu-22.04
+    permissions:
       contents: write
       actions: read
+    needs:
+    - checksums
+    - publish-refresh-archives
+    - publish-refresh-desktop
+    if: success() && needs.publish-refresh-desktop.result == 'success'
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12.10'
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: StereoFine-candidate-*
-          path: release
-          merge-multiple: true
-      - uses: actions/download-artifact@v4
-        with:
-          name: StereoFine-1.4-candidate-checksums
-          path: release
-      - name: Refresh the existing release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python scripts/publish_update.py --root release --config scripts/release_update_1.4.json
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: actions/download-artifact@v4
+      with:
+        name: ${{ needs.publish-refresh-archives.outputs.artifact_name }}
+        path: .release-ui
+    - name: Restore the archives that passed native checks
+      uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        mode: restore
+        app: StereoFine
+        sha256: ${{ needs.publish-refresh-archives.outputs.sha256 }}
+    - name: Refresh the existing release
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: python scripts/publish_update.py --root release --config scripts/release_update_1.4.json
 
-  publish-dialog-update:
+  publish-dialog-update-archives:
     needs: checksums
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(fromJSON('["Refresh StereoFine 1.4 application dialogs","Refresh StereoFine 1.4 release packages"]'), github.event.head_commit.message)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(fromJSON('["Refresh StereoFine 1.4 application dialogs","Refresh StereoFine 1.4 release
+      packages"]'), github.event.head_commit.message)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      artifact_name: desktop-input-publish-dialog-update-${{ github.run_attempt }}
+      matrix: ${{ steps.archives.outputs.matrix }}
+      sha256: ${{ steps.archives.outputs.sha256 }}
+      bundle: ${{ steps.handoff.outputs.artifact-id }}
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: actions/download-artifact@v4
+      with:
+        pattern: StereoFine-candidate-*
+        path: release-files
+        merge-multiple: true
+    - name: Stage the final release archives
+      id: archives
+      uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        mode: stage
+        app: StereoFine
+        packages: release-files
+        roots: release-files
+    - name: Keep the exact release input
+      id: handoff
+      uses: actions/upload-artifact@v4
+      with:
+        name: desktop-input-publish-dialog-update-${{ github.run_attempt }}
+        path: .release-ui/handoff.tar
+        include-hidden-files: true
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 1
+  publish-dialog-update-desktop:
+    needs: publish-dialog-update-archives
+    if: needs.publish-dialog-update-archives.outputs.bundle != ''
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.publish-dialog-update-archives.outputs.matrix) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+    - uses: actions/download-artifact@v4
+      with:
+        name: ${{ needs.publish-dialog-update-archives.outputs.artifact_name }}
+        path: .release-ui
+    - uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        mode: native
+        app: StereoFine
+        target: ${{ matrix.target }}
+        sha256: ${{ needs.publish-dialog-update-archives.outputs.sha256 }}
+    - if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: desktop-evidence-publish-dialog-update-${{ matrix.target }}-${{ github.run_attempt }}
+        path: desktop-evidence
+        if-no-files-found: error
+        retention-days: 7
+  publish-dialog-update:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: write
+    needs:
+    - checksums
+    - publish-dialog-update-archives
+    - publish-dialog-update-desktop
+    if: success() && needs.publish-dialog-update-desktop.result == 'success'
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: StereoFine-candidate-*
-          path: release-files
-          merge-multiple: true
-      - name: Update the release with the verified platform packages
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python scripts/publish_title_bar_update.py --root release-files --config .github/dialog-update.json
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: actions/download-artifact@v4
+      with:
+        name: ${{ needs.publish-dialog-update-archives.outputs.artifact_name }}
+        path: .release-ui
+    - name: Restore the archives that passed native checks
+      uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        mode: restore
+        app: StereoFine
+        sha256: ${{ needs.publish-dialog-update-archives.outputs.sha256 }}
+    - name: Update the release with the verified platform packages
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: python scripts/publish_title_bar_update.py --root release-files --config .github/dialog-update.json
+
