@@ -4,7 +4,7 @@ from pathlib import Path
 from stereofine import app_dialogs as messagebox
 
 import customtkinter as ctk
-from .app_window import AppWindow
+from .app_window import AppWindow, keyboard_button
 
 from .config import APP_NAME
 from .folder_settings import FolderChoices, FolderProgress, apply_folder_preferences
@@ -25,7 +25,6 @@ class FolderSettingsDialog(AppWindow):
         self.transient(app); self.resizable(False, False)
         self.protocol('WM_DELETE_WINDOW', self.cancel)
         self.bind('<Escape>', lambda e: self.cancel())
-        self.bind('<Return>', lambda e: self.start())
         self.selection = {key: ctk.BooleanVar(value=False) for key in ('aspect', 'look', 'color', 'exposure')}
         self.aspect = app.output_aspect.get()
         self.look = deepcopy(app._current_look_option())
@@ -74,10 +73,13 @@ class FolderSettingsDialog(AppWindow):
         self.progress.grid(row=8, column=0, columnspan=2, sticky='ew', padx=16, pady=(0, 12))
         buttons = ctk.CTkFrame(frame, fg_color='transparent')
         buttons.grid(row=9, column=0, columnspan=2, sticky='e', padx=16, pady=(4, 16))
-        self.apply_button = app._secondary_button(buttons, app._t('folder_commit'), self.start, width=120)
-        self.apply_button.pack(side='left', padx=(0, 8)); self.apply_button.configure(state='disabled')
         self.cancel_button = app._secondary_button(buttons, app._t('cancel'), self.cancel, width=120)
-        self.cancel_button.pack(side='left')
+        self.cancel_button.pack(side='left', padx=(0, 8))
+        self.apply_button = app._primary_button(buttons, app._t('folder_commit'), self.start, width=120)
+        self.apply_button.pack(side='left')
+        self.apply_button.configure(state='disabled')
+        keyboard_button(self.cancel_button)
+        keyboard_button(self.apply_button)
         # The modal owns its busy states; its Cancel button must remain active.
         for button in (self.apply_button, self.cancel_button):
             while button in app._lock_widgets:
@@ -96,7 +98,7 @@ class FolderSettingsDialog(AppWindow):
             self.deiconify()
             self.finish_opening()
             self.grab_set()
-            self.focus_set()
+            self.cancel_button.focus_set()
 
     def _changed(self):
         self.apply_button.configure(state='normal' if any(v.get() for v in self.selection.values()) else 'disabled')

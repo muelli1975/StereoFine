@@ -25,3 +25,18 @@ class AppWindow(ctk.CTkToplevel):
         self.update_idletasks()
         restyle_tk_titlebar(self)
         self.attributes("-alpha", 1)
+
+
+def keyboard_button(button):
+    """Include a CustomTkinter action in the native traversal order."""
+    import tkinter as tk
+    button.tk.call(button._w, 'configure', '-takefocus', 1)
+    def activate(event):
+        button.invoke()
+        return 'break'
+    for key in ('<space>', '<Return>', '<KP_Enter>'):
+        tk.Misc.bind(button, key, activate)
+        button.bind(key, activate, add='+')
+    border = button.cget('border_color')
+    tk.Misc.bind(button, '<FocusIn>', lambda event: button.configure(border_color='#c6a95e'))
+    tk.Misc.bind(button, '<FocusOut>', lambda event: button.configure(border_color=border))
