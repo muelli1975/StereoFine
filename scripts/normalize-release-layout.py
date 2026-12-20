@@ -97,20 +97,29 @@ output.mkdir(exist_ok=True)
 release = json.loads(gh("api", f"repos/{repo}/releases/tags/{tag}"))
 assert release["id"] == plan["release_id"] and not release["draft"]
 current = {asset["name"]:asset for asset in release["assets"]}
-for asset in plan["assets"]:
-    original = current[asset["name"]]
-    assert original["id"] == asset["id"] and original["digest"] == asset["digest"]
-    gh("release", "download", tag, "--repo", repo, "--dir", str(backup), "--pattern", asset["name"])
-    source = backup / asset["name"]
-    assert digest(source) == asset["digest"]
-    repack(source, output / asset["name"], asset["root"], app)
-if "SHA256SUMS.txt" in current:
-    gh("release", "download", tag, "--repo", repo, "--dir", str(backup), "--pattern", "SHA256SUMS.txt")
-checksums = "".join(digest(path).removeprefix("sha256:") + "  " + path.name + "\n"
-                    for path in sorted(output.iterdir()))
-(output / "SHA256SUMS.txt").write_text(checksums, encoding="ascii")
-report = {path.name:digest(path) for path in output.iterdir()}
-(output / "verification.json").write_text(json.dumps(report, indent=2) + "\n")
+if "--publish" in sys.argv:
+    report = json.loads((output / "verification.json").read_text())
+    assert set(report) == {a["name"] for a in plan["assets"]} | {"SHA256SUMS.txt"}
+    for asset in plan["assets"]:
+        original = current[asset["name"]]
+        assert original["id"] == asset["id"] and original["digest"] == asset["digest"]
+        assert digest(backup / asset["name"]) == asset["digest"]
+    assert all(digest(output / name) == expected for name, expected in report.items())
+else:
+    for asset in plan["assets"]:
+        original = current[asset["name"]]
+        assert original["id"] == asset["id"] and original["digest"] == asset["digest"]
+        gh("release", "download", tag, "--repo", repo, "--dir", str(backup), "--pattern", asset["name"])
+        source = backup / asset["name"]
+        assert digest(source) == asset["digest"]
+        repack(source, output / asset["name"], asset["root"], app)
+    if "SHA256SUMS.txt" in current:
+        gh("release", "download", tag, "--repo", repo, "--dir", str(backup), "--pattern", "SHA256SUMS.txt")
+    checksums = "".join(digest(path).removeprefix("sha256:") + "  " + path.name + "\n"
+                        for path in sorted(output.iterdir()))
+    (output / "SHA256SUMS.txt").write_text(checksums, encoding="ascii")
+    report = {path.name:digest(path) for path in output.iterdir()}
+    (output / "verification.json").write_text(json.dumps(report, indent=2) + "\n")
 if "--publish" in sys.argv:
     uploaded = []
     try:

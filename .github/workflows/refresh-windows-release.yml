@@ -16,31 +16,106 @@ jobs:
     with:
       candidate: true
       windows_only: true
-  publish:
+  publish-archives:
     needs: checked-windows
     runs-on: ubuntu-22.04
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      artifact_name: desktop-input-publish-${{ github.run_attempt }}
+      matrix: ${{ steps.archives.outputs.matrix }}
+      sha256: ${{ steps.archives.outputs.sha256 }}
+      bundle: ${{ steps.handoff.outputs.artifact-id }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12.10'
-      - uses: actions/download-artifact@v4
-        with:
-          name: StereoFine-1.1-candidate-windows-2022
-          path: release
-      - uses: actions/download-artifact@v4
-        with:
-          name: StereoFine-input-check-windows-2022
-          path: checks/windows/inputs
-      - uses: actions/download-artifact@v4
-        with:
-          name: StereoFine-cross-measurement-windows-2022
-          path: checks/windows/gui
-      - name: Retain existing platform packages and prepare verified metadata
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python scripts/prepare_windows_release_update.py --root release --config .github/windows-update.json --checks checks/windows
-      - name: Publish the checked Windows package
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python scripts/publish_update.py --root release --config .github/windows-update.json
+    - uses: actions/checkout@v4
+    - uses: actions/setup-python@v5
+      with:
+        python-version: 3.12.10
+    - uses: actions/download-artifact@v4
+      with:
+        name: StereoFine-1.1-candidate-windows-2022
+        path: release
+    - uses: actions/download-artifact@v4
+      with:
+        name: StereoFine-input-check-windows-2022
+        path: checks/windows/inputs
+    - uses: actions/download-artifact@v4
+      with:
+        name: StereoFine-cross-measurement-windows-2022
+        path: checks/windows/gui
+    - name: Retain existing platform packages and prepare verified metadata
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: python scripts/prepare_windows_release_update.py --root release --config .github/windows-update.json --checks checks/windows
+    - name: Stage the final release archives
+      id: archives
+      uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        mode: stage
+        app: StereoFine
+        packages: release
+        roots: release
+    - name: Keep the exact release input
+      id: handoff
+      uses: actions/upload-artifact@v4
+      with:
+        name: desktop-input-publish-${{ github.run_attempt }}
+        path: .release-ui/handoff.tar
+        include-hidden-files: true
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 1
+  publish-desktop:
+    needs: publish-archives
+    if: needs.publish-archives.outputs.bundle != ''
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.publish-archives.outputs.matrix) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+    - uses: actions/download-artifact@v4
+      with:
+        name: ${{ needs.publish-archives.outputs.artifact_name }}
+        path: .release-ui
+    - uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        mode: native
+        app: StereoFine
+        target: ${{ matrix.target }}
+        sha256: ${{ needs.publish-archives.outputs.sha256 }}
+    - if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: desktop-evidence-publish-${{ matrix.target }}-${{ github.run_attempt }}
+        path: desktop-evidence
+        if-no-files-found: error
+        retention-days: 7
+  publish:
+    runs-on: ubuntu-22.04
+    needs:
+    - checked-windows
+    - publish-archives
+    - publish-desktop
+    if: success() && needs.publish-desktop.result == 'success'
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/download-artifact@v4
+      with:
+        name: ${{ needs.publish-archives.outputs.artifact_name }}
+        path: .release-ui
+    - name: Restore the archives that passed native checks
+      uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        mode: restore
+        app: StereoFine
+        sha256: ${{ needs.publish-archives.outputs.sha256 }}
+    - name: Publish the checked Windows package
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: python scripts/publish_update.py --root release --config .github/windows-update.json
+

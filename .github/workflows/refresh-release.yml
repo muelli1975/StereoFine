@@ -15,58 +15,132 @@ jobs:
     uses: ./.github/workflows/validate-development.yml
     with:
       candidate: true
-  publish:
+  publish-archives:
     needs: checked-platforms
     runs-on: ubuntu-22.04
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      artifact_name: desktop-input-publish-${{ github.run_attempt }}
+      matrix: ${{ steps.archives.outputs.matrix }}
+      sha256: ${{ steps.archives.outputs.sha256 }}
+      bundle: ${{ steps.handoff.outputs.artifact-id }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12.10'
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: StereoFine-1.2-candidate-*
-          path: release
-          merge-multiple: true
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: StereoFine-input-check-*
-          path: checks/inputs
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: StereoFine-cross-measurement-*
-          path: checks/cross
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: StereoFine-tiff-detail-*
-          path: checks/tiff-detail
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: StereoFine-save-detail-*
-          path: checks/save-detail
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: StereoFine-geometry-*
-          path: checks/geometry
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: StereoFine-status-layout-*
-          path: checks/status
-      - name: Verify all archives and record checks
-        run: |
-          python scripts/release_checksums.py release
-          python scripts/verify_release_packages.py release > checks/archives.jsonl
-          python - <<'PY'
-          import json, os
-          from pathlib import Path
-          checks = {str(p):json.loads(p.read_text()) for p in Path('checks').rglob('*.json')}
-          checks['archives'] = [json.loads(s) for s in Path('checks/archives.jsonl').read_text().splitlines() if s.startswith('{')]
-          checks['source_commit'] = os.environ['GITHUB_SHA']
-          checks['build_url'] = 'https://github.com/'+os.environ['GITHUB_REPOSITORY']+'/actions/runs/'+os.environ['GITHUB_RUN_ID']
-          Path('release/BUILD_CHECKS.json').write_text(json.dumps(checks,indent=2)+'\n')
-          PY
-      - name: Refresh the current release after checking uploaded bytes
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python scripts/publish_update.py --root release --config scripts/release_update_1.2.json
+    - uses: actions/checkout@v4
+    - uses: actions/setup-python@v5
+      with:
+        python-version: 3.12.10
+    - uses: actions/download-artifact@v4
+      with:
+        pattern: StereoFine-1.2-candidate-*
+        path: release
+        merge-multiple: true
+    - uses: actions/download-artifact@v4
+      with:
+        pattern: StereoFine-input-check-*
+        path: checks/inputs
+    - uses: actions/download-artifact@v4
+      with:
+        pattern: StereoFine-cross-measurement-*
+        path: checks/cross
+    - uses: actions/download-artifact@v4
+      with:
+        pattern: StereoFine-tiff-detail-*
+        path: checks/tiff-detail
+    - uses: actions/download-artifact@v4
+      with:
+        pattern: StereoFine-save-detail-*
+        path: checks/save-detail
+    - uses: actions/download-artifact@v4
+      with:
+        pattern: StereoFine-geometry-*
+        path: checks/geometry
+    - uses: actions/download-artifact@v4
+      with:
+        pattern: StereoFine-status-layout-*
+        path: checks/status
+    - name: Verify all archives and record checks
+      run: |
+        python scripts/release_checksums.py release
+        python scripts/verify_release_packages.py release > checks/archives.jsonl
+        python - <<'PY'
+        import json, os
+        from pathlib import Path
+        checks = {str(p):json.loads(p.read_text()) for p in Path('checks').rglob('*.json')}
+        checks['archives'] = [json.loads(s) for s in Path('checks/archives.jsonl').read_text().splitlines() if s.startswith('{')]
+        checks['source_commit'] = os.environ['GITHUB_SHA']
+        checks['build_url'] = 'https://github.com/'+os.environ['GITHUB_REPOSITORY']+'/actions/runs/'+os.environ['GITHUB_RUN_ID']
+        Path('release/BUILD_CHECKS.json').write_text(json.dumps(checks,indent=2)+'\n')
+        PY
+    - name: Stage the final release archives
+      id: archives
+      uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        mode: stage
+        app: StereoFine
+        packages: release
+        roots: release
+    - name: Keep the exact release input
+      id: handoff
+      uses: actions/upload-artifact@v4
+      with:
+        name: desktop-input-publish-${{ github.run_attempt }}
+        path: .release-ui/handoff.tar
+        include-hidden-files: true
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 1
+  publish-desktop:
+    needs: publish-archives
+    if: needs.publish-archives.outputs.bundle != ''
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.publish-archives.outputs.matrix) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+    - uses: actions/download-artifact@v4
+      with:
+        name: ${{ needs.publish-archives.outputs.artifact_name }}
+        path: .release-ui
+    - uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        mode: native
+        app: StereoFine
+        target: ${{ matrix.target }}
+        sha256: ${{ needs.publish-archives.outputs.sha256 }}
+    - if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: desktop-evidence-publish-${{ matrix.target }}-${{ github.run_attempt }}
+        path: desktop-evidence
+        if-no-files-found: error
+        retention-days: 7
+  publish:
+    runs-on: ubuntu-22.04
+    needs:
+    - checked-platforms
+    - publish-archives
+    - publish-desktop
+    if: success() && needs.publish-desktop.result == 'success'
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/download-artifact@v4
+      with:
+        name: ${{ needs.publish-archives.outputs.artifact_name }}
+        path: .release-ui
+    - name: Restore the archives that passed native checks
+      uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        mode: restore
+        app: StereoFine
+        sha256: ${{ needs.publish-archives.outputs.sha256 }}
+    - name: Refresh the current release after checking uploaded bytes
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: python scripts/publish_update.py --root release --config scripts/release_update_1.2.json
 
