@@ -2,16 +2,14 @@
   "program": "StereoFine",
   "version": "1.4",
   "modules": {
-    "stereofine.dialog_buttons": "stereofine/dialog_buttons.py",
-    "stereofine.app_dialogs": "stereofine/app_dialogs.py",
-    "stereofine.folder_dialog": "stereofine/folder_dialog.py"
+    "stereofine.dialog_buttons": "stereofine/dialog_buttons.py"
   },
   "assets": {
-    "SHA256SUMS.txt": "sha256:2111d66fa2219ba4fc2321cf41e99ba6989eb28abd829388efc5e8b79f453dcb",
-    "StereoFine_1.4_Linux_x64.tar.gz": "sha256:9f9fd6c36a19ac0dce2a958e2046b47ff479732bd280274fef94c77daa198088",
-    "StereoFine_1.4_macOS_AppleSilicon.zip": "sha256:1118dd3afc52bb25d80bab458c4b56dbeb9fa60ce454e203d134ad9a41ad8f14",
-    "StereoFine_1.4_macOS_Intel.zip": "sha256:400f4849f46878432f4f0742917f6e36f5079c2e2701adde7f915b414908efa1",
-    "StereoFine_1.4_Windows_x64.zip": "sha256:958e8afb4e88f0e85ba94af32b912207653a31a0ffb28bc049f169ad31f8db44"
+    "SHA256SUMS.txt": "sha256:ea195ef58b04e3ba3586bf6cfd23ab340032b47453e30f69336bd7005c0723e1",
+    "StereoFine_1.4_Linux_x64.tar.gz": "sha256:d4a5f3bd15c52099a868dfe5692a049063a09b992f1a8af22beb9fe29f6788f7",
+    "StereoFine_1.4_macOS_AppleSilicon.zip": "sha256:c044e016ae635473fdf6989c742b611a1f673b2964977f5760119659ba3b9538",
+    "StereoFine_1.4_macOS_Intel.zip": "sha256:6d870ad4f75254db3c2f015695340ed52fa85aa99fd442bfc007492f0377a937",
+    "StereoFine_1.4_Windows_x64.zip": "sha256:e96ebcfccc93b8a6fa94ef9c836a52c5374f794943687431d122e2c0f188b20a"
   },
   "archives": [
     "StereoFine_1.4_Linux_x64.tar.gz",
@@ -21,11 +19,8 @@
   ],
   "windows": "StereoFine_1.4_Windows_x64.zip",
   "baseline": {
-    "stereofine.app_dialogs": [
-      "e47745a065ca2bbe58fb5cedd2f504cd7eacce45c4c431bb08da3a0ffec8db13"
-    ],
-    "stereofine.folder_dialog": [
-      "1937d795298ddc17f45a3cf3f75e62e34a4d9b2fb56145110bbde6d3815012c4"
+    "stereofine.dialog_buttons": [
+      "5fd78f04b6c430aed265199eb1c39801a8f22f151ec5a838dfb55d47af7061ca"
     ]
   }
 }
