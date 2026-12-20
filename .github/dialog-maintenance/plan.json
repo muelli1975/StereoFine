@@ -1,0 +1,17 @@
+{
+  "id": 439596926,
+  "assets": {
+    "SHA256SUMS.txt": "sha256:c83bb54f49d2e5d231885dc1f6fadab54bfa092578dbc9b690428767d81307bd",
+    "StereoFine_1.4_Linux_x64.tar.gz": "sha256:865bb47ab10cdf10290d7154b87cd1dc8eb1e50a29d791c9abeb1f9722cb8eff",
+    "StereoFine_1.4_macOS_AppleSilicon.zip": "sha256:3d7984aca327827887d12588ebcfcf9ad51292b943e6cb35462cf1aff27b6b25",
+    "StereoFine_1.4_macOS_Intel.zip": "sha256:11c29d821d668e5c8ccab7f33e956094a93cfd01ffb4c9f161495c7dd6bda6a9",
+    "StereoFine_1.4_Windows_x64.zip": "sha256:4b5169cd96da60da5804133705c23d7c5242be00afa7187bd7fac0192a49e3b6"
+  },
+  "replace": [
+    "SHA256SUMS.txt",
+    "StereoFine_1.4_Linux_x64.tar.gz",
+    "StereoFine_1.4_macOS_AppleSilicon.zip",
+    "StereoFine_1.4_macOS_Intel.zip",
+    "StereoFine_1.4_Windows_x64.zip"
+  ]
+}

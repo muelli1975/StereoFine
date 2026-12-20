@@ -1,4 +1,5 @@
 """Small application dialogs with explicit actions and native modal keyboard handling."""
+from .resources import asset_path
 import tkinter as tk
 from tkinter import font, simpledialog, ttk
 from .titlebar import restyle_tk_titlebar
@@ -25,6 +26,8 @@ class ActionDialog(simpledialog.Dialog):
                 previous.grab_set()
 
     def body(self, master):
+        if self.tk.call("tk", "windowingsystem") == "win32":
+            self.iconbitmap(str(asset_path("stereofine.ico")))
         self.configure(background=PANEL)
         self.bind('<Map>', lambda event: restyle_tk_titlebar(self) if event.widget is self else None)
         master.configure(background=PANEL)
