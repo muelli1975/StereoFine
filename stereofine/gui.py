@@ -1,12 +1,14 @@
 from __future__ import annotations
 
+from .app_window import AppWindow
 import math
 import queue
 import re
 import time
 import tkinter as tk
 from pathlib import Path
-from tkinter import filedialog, messagebox
+from tkinter import filedialog
+from stereofine import app_dialogs as messagebox
 from typing import Any
 
 import customtkinter as ctk
@@ -2508,7 +2510,7 @@ class StereoFineApp(ctk.CTk):
             self._shortcut_help_window.focus()
             return "break"
 
-        window = ctk.CTkToplevel(self)
+        window = AppWindow(self)
         self._shortcut_help_window = window
         window.title(self._t("help_title"))
         screen_w = max(1, window.winfo_screenwidth())
@@ -2615,6 +2617,7 @@ class StereoFineApp(ctk.CTk):
 
         build_table(content, 0, list(columns[0]))
         build_table(content, 1, list(columns[1]))
+        window.finish_opening()
         return "break"
 
     def _close_shortcuts_help(self) -> None:
@@ -2641,7 +2644,7 @@ class StereoFineApp(ctk.CTk):
 
     def _on_close(self) -> None:
         if self.busy_state != "idle":
-            if not messagebox.askyesno(APP_NAME, self._t("close_busy")):
+            if not messagebox.askyesno(APP_NAME, self._t("close_busy"), language=self.settings.language, action=('Beenden und schließen', 'Stop and close'), parent=self):
                 return
             self.worker.cancel_all()
         self._flush_state_save()
