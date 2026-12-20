@@ -1,0 +1,48 @@
+name: Test dialogs and refresh StereoFine 1.1
+'on':
+  push:
+    branches:
+    - fix/dialogs-1.1
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: dialog-refresh-1.1
+  cancel-in-progress: false
+jobs:
+  packages:
+    uses: ./.github/workflows/validate-development.yml
+    with:
+      candidate: true
+  windows-dialogs:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - run: python -m pip install -r requirements-lock.txt
+    - name: Native opening icons, dark captions, keyboard and button alignment
+      run: python tests/windows_dialog_maintenance.py
+  publish-dialog-packages:
+    needs:
+    - packages
+    - windows-dialogs
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: actions/download-artifact@v4
+      with:
+        path: checked
+    - name: Verify archives and prepare all matching checksum files
+      run: python .github/dialog-maintenance/collect.py .github/dialog-maintenance/plan.json
+    - name: Replace verified assets in the existing release
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: python .github/dialog-maintenance/publish.py v1.1 .github/dialog-maintenance/plan.json packages
