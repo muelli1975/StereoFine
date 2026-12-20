@@ -1,0 +1,28 @@
+{
+  "program": "StereoFine",
+  "version": "1.1",
+  "modules": {
+    "stereofine.dialog_buttons": "stereofine/dialog_buttons.py",
+    "stereofine.app_dialogs": "stereofine/app_dialogs.py"
+  },
+  "assets": {
+    "BUILD_CHECKS.json": "sha256:1d75c1c9c1cba2e776a679900cffbbd18956e4c8a2c4a99cdbb35e1eaae66f02",
+    "SHA256SUMS.txt": "sha256:2198be5b3de7d1fca2a2481f8ad1a94b5bab3b1b737be6676e2326528c9d9fbf",
+    "StereoFine_1.1_Linux_x64.tar.gz": "sha256:9a7bd2723e1f53bf8b7e4187cbf1cdd73536a1dbc5cfb44873d2469147919e83",
+    "StereoFine_1.1_macOS_AppleSilicon.zip": "sha256:b1f79e54a5e3f8694ecca9ccbc21e965bf0938aea24d26d4e4adcc5f08fded03",
+    "StereoFine_1.1_macOS_Intel.zip": "sha256:6fb3e9644740d5fea36d8b4494116fba8c62ac41d18a363d09a7249f95cf020d",
+    "StereoFine_1.1_Windows_x64.zip": "sha256:6f7323933f2c55ea848b8a0d4b546932eb9a4a7f8690559b9b769c2f25b00654"
+  },
+  "archives": [
+    "StereoFine_1.1_Linux_x64.tar.gz",
+    "StereoFine_1.1_macOS_AppleSilicon.zip",
+    "StereoFine_1.1_macOS_Intel.zip",
+    "StereoFine_1.1_Windows_x64.zip"
+  ],
+  "windows": "StereoFine_1.1_Windows_x64.zip",
+  "baseline": {
+    "stereofine.app_dialogs": [
+      "e47745a065ca2bbe58fb5cedd2f504cd7eacce45c4c431bb08da3a0ffec8db13"
+    ]
+  }
+}
