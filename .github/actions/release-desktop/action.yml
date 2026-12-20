@@ -1,0 +1,86 @@
+name: Check the release desktop
+description: Stage release archives, observe their native GUI or restore the exact checked files
+inputs:
+  mode:
+    description: stage, native or restore
+    required: true
+  app:
+    description: Application name
+    required: true
+  packages:
+    description: Paths containing the final application archives (one per line)
+    required: false
+  roots:
+    description: Paths needed by the publisher (one per line)
+    required: false
+  sha256:
+    description: Expected hash of the staged handoff
+    required: false
+  target:
+    description: Native platform and architecture
+    required: false
+outputs:
+  matrix:
+    description: Requested desktop runners
+    value: ${{ steps.stage.outputs.matrix }}
+  sha256:
+    description: SHA-256 of the handoff
+    value: ${{ steps.stage.outputs.sha256 }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - if: inputs.mode == 'stage'
+      id: stage
+      shell: bash
+      env:
+        APP: ${{ inputs.app }}
+        ROOTS: ${{ inputs.roots }}
+        PACKAGES: ${{ inputs.packages }}
+      run: python "$GITHUB_ACTION_PATH/package.py" stage --app "$APP" --roots "$ROOTS" --packages "$PACKAGES"
+    - if: inputs.mode == 'restore'
+      shell: bash
+      env:
+        SHA: ${{ inputs.sha256 }}
+      run: python "$GITHUB_ACTION_PATH/package.py" restore --sha256 "$SHA"
+    - if: inputs.mode == 'native'
+      shell: bash
+      env:
+        APP: ${{ inputs.app }}
+        TARGET: ${{ inputs.target }}
+        SHA: ${{ inputs.sha256 }}
+      run: |
+        set -euo pipefail
+        python -m pip install pillow psutil numpy
+        check=(python "$GITHUB_ACTION_PATH/package.py" native --app "$APP" --target "$TARGET" --sha256 "$SHA")
+        case "$RUNNER_OS" in
+          Linux)
+            sudo apt-get -qq update
+            sudo apt-get install -y xvfb xauth openbox libgl1 libegl1 libportaudio2 picom tesseract-ocr
+            python -m pip install python-xlib
+            xvfb-run -a -s '-screen 0 1600x900x24' bash -ec '
+              openbox >/tmp/openbox.log 2>&1 & wm=$!
+              sleep 1
+              picom --config /dev/null --backend xrender >/tmp/picom.log 2>&1 & compositor=$!
+              sleep 1
+              kill -0 "$wm" "$compositor"
+              exec "$@"
+            ' bash "${check[@]}"
+            ;;
+          macOS)
+            python -m pip install pyobjc-framework-Quartz
+            if [[ "$APP" == Dreamhild ]]; then command -v tesseract || brew install tesseract; fi
+            "${check[@]}"
+            ;;
+          Windows)
+            if [[ "$APP" == Dreamhild ]]; then python -m pip install rapidocr-onnxruntime; fi
+            powershell -NoProfile -Command 'Set-DisplayResolution -Width 1600 -Height 900 -Force'
+            "${check[@]}"
+            ;;
+          *) exit 1 ;;
+        esac
+    - if: inputs.mode != 'restore' && inputs.mode != 'stage' && inputs.mode != 'native'
+      shell: bash
+      run: exit 1

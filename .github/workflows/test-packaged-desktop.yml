@@ -1,0 +1,74 @@
+name: Verify native release checks
+'on':
+  push:
+    branches:
+    - qa/packaged-desktop-gate-20261220
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - os: ubuntu-24.04
+          target: linux
+          app: Dreamhild
+          tag: v1.1
+          file: Dreamhild_1.1_Linux_x64.tar.gz
+          hash: 7569389728db7b936ab4a66323d4cfd107f4505758383a52bfc8e07ebe28b8c4
+        - os: macos-15
+          target: arm
+          app: Dreamhild
+          tag: v1.1
+          file: Dreamhild_1.1_macOS_AppleSilicon.zip
+          hash: 32288f6f276e9bf63698d01997d5c92ff5cf759fa2501c247ac6fbeee142d694
+        - os: windows-2022
+          target: windows
+          app: Dreamhild
+          tag: v1.1
+          file: Dreamhild_1.1_Windows_x64.zip
+          hash: 3fd1948d7252a281dab2f788af4edf17cf5b74eb15772b56c9a3b9448ff32d2a
+        - os: macos-15-intel
+          target: intel
+          app: StereoFine
+          tag: v1.4
+          file: StereoFine_1.4_macOS_Intel.zip
+          hash: 23c595b1c3c9958476d310417e88fb8fd45a85e61d4bfb97f15170d299040b47
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - shell: bash
+      env:
+        APP: ${{ matrix.app }}
+        TAG: ${{ matrix.tag }}
+        FILE: ${{ matrix.file }}
+        SHA: ${{ matrix.hash }}
+        GH_TOKEN: ${{ github.token }}
+      run: 'set -euo pipefail
+
+        gh release download "$TAG" -R "muelli1975/$APP" -p "$FILE" -D candidate
+
+        python -c ''import os,hashlib,pathlib; assert hashlib.sha256((pathlib.Path("candidate")/os.environ["FILE"]).read_bytes()).hexdigest()==os.environ["SHA"]'''
+    - uses: ./.github/actions/release-desktop
+      id: stage
+      with:
+        mode: stage
+        app: ${{ matrix.app }}
+        packages: candidate
+        roots: candidate
+    - uses: ./.github/actions/release-desktop
+      with:
+        mode: native
+        app: ${{ matrix.app }}
+        target: ${{ matrix.target }}
+        sha256: ${{ steps.stage.outputs.sha256 }}
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: evidence-${{ matrix.target }}
+        path: desktop-evidence
+        if-no-files-found: error
