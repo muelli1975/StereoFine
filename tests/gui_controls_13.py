@@ -407,6 +407,7 @@ def main():
             assert not any(value.get() for value in dialog.selection.values())
             assert dialog.apply_button.cget('state') == 'disabled'
             dialog.update_idletasks()
+            assert dialog.cancel_button.winfo_x() + dialog.cancel_button.winfo_width() <= dialog.apply_button.winfo_x()
             button_row = dialog.apply_button.master
             initial_button_y = button_row.winfo_y()
             initial_dialog_height = dialog.winfo_reqheight()

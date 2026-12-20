@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 from pathlib import Path
-from tkinter import filedialog, messagebox
+from tkinter import filedialog
+from stereofine import app_dialogs as messagebox
 
 import customtkinter as ctk
 

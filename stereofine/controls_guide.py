@@ -1,6 +1,7 @@
 """Content-sized input guide with intact groups and a small-screen fallback."""
 from __future__ import annotations
 
+from .app_window import AppWindow
 import re
 import tkinter as tk
 
@@ -41,7 +42,7 @@ def column_groups(groups, columns):
     return result
 
 
-class ControlsGuide(ctk.CTkToplevel):
+class ControlsGuide(AppWindow):
     def __init__(self, app):
         super().__init__(app)
         self.withdraw()
