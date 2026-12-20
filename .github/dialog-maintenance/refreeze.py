@@ -56,7 +56,9 @@ def sources(package):
     source = next((p for p in package.iterdir() if p.name.lower()=="source" and p.is_dir()), None)
     if source is not None:
         if app == "StereoFine" and (ROOT/"scripts/package_source.py").exists():
+            shutil.rmtree(source)
             run(sys.executable, ROOT/"scripts/package_source.py", source)
+            run(sys.executable, ROOT/"scripts/package_source.py", "--verify", source)
         else:
             for rel in plan["source_updates"]:
                 dest = source / rel
@@ -112,6 +114,14 @@ def main():
     sources(package)
     bundle=package/(app+".app")
     if mac and bundle.is_dir():
+        # The portable Perl distribution is bundle data. Keep its original lookup
+        # path while allowing codesign to seal its files as resources.
+        tools = bundle / "Contents/MacOS/tools"
+        if tools.is_dir() and not tools.is_symlink():
+            resource_tools = bundle / "Contents/Resources/tools"
+            tools.rename(resource_tools)
+            tools.symlink_to("../Resources/tools", target_is_directory=True)
+            run("perl", tools / "exiftool", "-ver")
         run("codesign","--force","--sign","-",bundle)
         run("codesign","--verify","--deep","--strict",bundle)
     release=ROOT/"dialog-release"
