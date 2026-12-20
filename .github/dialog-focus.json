@@ -1,0 +1,32 @@
+{
+  "program": "StereoFine",
+  "version": "1.2",
+  "modules": {
+    "stereofine.dialog_buttons": "stereofine/dialog_buttons.py",
+    "stereofine.app_dialogs": "stereofine/app_dialogs.py"
+  },
+  "assets": {
+    "BUILD_CHECKS.json": "sha256:e8f175b326432eceefbebbd8cbe978991eb718ddbfad096992237e94d2be0cf2",
+    "SHA256SUMS.txt": "sha256:70c931b0fffbaa9a0230e9fda00cb73e9a9431586366267907391a4898db2b5b",
+    "StereoFine_1.2_Linux_x64.tar.gz": "sha256:1878f4316bc94769ae508340fa8e9673eb1ee267721c60f43f3097989d242ad2",
+    "StereoFine_1.2_Linux_x64.tar.gz.sha256": "sha256:5ce75febad3e67f2d1f5362762f88d12de39ed00535a0561305890fe39761473",
+    "StereoFine_1.2_macOS_AppleSilicon.zip": "sha256:0ba4741537daf3da506cd7288edf4174b1e5d65cdad131cfc212d39cd7032b07",
+    "StereoFine_1.2_macOS_AppleSilicon.zip.sha256": "sha256:6dc8326bde4f549861f8c97d7c39080227d9e1a060bf28b5865f92a8e2899823",
+    "StereoFine_1.2_macOS_Intel.zip": "sha256:fa8b9470c80d15540ce2ccaaf6695abeea8ada5062d3643c618fbe49b6c60cdd",
+    "StereoFine_1.2_macOS_Intel.zip.sha256": "sha256:7293d5bb500640296b7658c7f25b82ca7b6be8f553c2f8f161b23f9f59eeaa0b",
+    "StereoFine_1.2_Windows_x64.zip": "sha256:a9bac2e571e76cbd69fe6c665eb8a5c7691848d07ec5f4ced595656cc358c12d",
+    "StereoFine_1.2_Windows_x64.zip.sha256": "sha256:c13a6e88fc2e82693b63d929bd6542824330560f2f102ebd2ad7f5bb5aa03166"
+  },
+  "archives": [
+    "StereoFine_1.2_Linux_x64.tar.gz",
+    "StereoFine_1.2_macOS_AppleSilicon.zip",
+    "StereoFine_1.2_macOS_Intel.zip",
+    "StereoFine_1.2_Windows_x64.zip"
+  ],
+  "windows": "StereoFine_1.2_Windows_x64.zip",
+  "baseline": {
+    "stereofine.app_dialogs": [
+      "e47745a065ca2bbe58fb5cedd2f504cd7eacce45c4c431bb08da3a0ffec8db13"
+    ]
+  }
+}
