@@ -204,6 +204,9 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         # No CustomTkinter color theme is used as a design source. Every visible
         # color below is explicitly defined by the shared Stereo-Tool standard.
         super().__init__()
+        if sys.platform == "win32":
+            self.withdraw()
+            self.attributes("-alpha", 0.0)
         install_tk_titlebars(self)
         configure_logging()
 
@@ -333,11 +336,22 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         self._build_layout()
         self._bind_shortcuts()
         self.protocol("WM_DELETE_WINDOW", self._on_close)
-        self.after(50, self._center_window)
+        if sys.platform == "win32":
+            self._center_window()
+        else:
+            self.after(50, self._center_window)
         self.after(20, self._poll_worker_messages)
         self.after(120, self._load_start_image)
         self._refresh_output_state()
         self._refresh_control_states()
+
+        if sys.platform == "win32":
+            # Realize the client area and lay out its children before the first visible frame.
+            self.deiconify()
+            self.update()
+            if self.tk.call("info", "commands", str(self)):
+                self.update_idletasks()
+                self.attributes("-alpha", 1.0)
 
     # ------------------------------------------------------------------
     # Widget construction / shared styling

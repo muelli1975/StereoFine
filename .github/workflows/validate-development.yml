@@ -198,6 +198,21 @@ jobs:
         shell: bash
         run: |
           python -c "from pathlib import Path; p=Path('dist'); files=[str(x) for x in p.rglob('*') if x.is_file() and ('pillow_heif' in x.name or '_pillow_heif' in x.name)]; assert not files, files; print('Main application has no HEIF codec')"
+      - name: Check the first visible Windows layout
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python -m pip install pillow psutil
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python scripts/check_windows_startup.py "release/StereoFine_*Windows*.zip" StereoFine startup-evidence
+      - name: Keep startup measurements and frames
+        if: always() && runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: startup-evidence-${{ github.job }}-${{ strategy.job-index }}
+          path: startup-evidence/
+          if-no-files-found: ignore
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: StereoFine-${{ inputs.candidate && 'candidate' || 'development' }}-${{ matrix.os }}
