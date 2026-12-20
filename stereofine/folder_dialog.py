@@ -1,4 +1,5 @@
 """The themed, independently selectable folder-preference action."""
+from .dialog_buttons import DialogButton
 from .app_window import AppWindow, keyboard_button
 from copy import deepcopy
 from pathlib import Path
@@ -70,13 +71,13 @@ class FolderSettingsDialog(AppWindow):
         self.progress.grid(row=7, column=0, columnspan=2, sticky='ew', padx=16, pady=(0, 12))
         buttons = ctk.CTkFrame(frame, fg_color='transparent')
         buttons.grid(row=8, column=0, columnspan=2, sticky='e', padx=16, pady=(4, 16))
-        self.cancel_button = app._secondary_button(buttons, app._t('cancel'), self.cancel, width=120)
+        self.cancel_button = DialogButton(buttons, text=app._t('cancel'), command=self.cancel, ink="#f2f2f2", disabled_ink="#727272")
         self.cancel_button.pack(side='left', padx=(0, 8))
-        self.apply_button = app._primary_button(buttons, app._t('folder_commit'), self.start, width=120)
+        self.apply_button = DialogButton(buttons, text=app._t('folder_commit'), command=self.start, ink="#c6a95e", disabled_ink="#727272")
         self.apply_button.pack(side='left')
         self.apply_button.configure(state='disabled')
-        keyboard_button(self.cancel_button)
-        keyboard_button(self.apply_button)
+        
+        
         # The modal owns its busy states; its Cancel button must remain active.
         for button in (self.apply_button, self.cancel_button):
             while button in app._lock_widgets:
