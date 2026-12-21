@@ -31,31 +31,66 @@ class FilterValidationTests(unittest.TestCase):
         empty = lambda: (left[:0], right[:0], shape, 1.)
         self.assertFalse(filter_validation.improves_alignment(baseline, corrected, empty))
 
-    def test_retry_uses_the_same_method_once_only_when_warned(self):
-        image = np.zeros((2, 2000, 3), np.uint8)
-        for retry, accepted in ((False, False), (True, False), (True, True)):
-            first = result(zones=(0, 8) if retry else ())
-            second = result(-9)
-            with self.subTest(retry=retry, accepted=accepted), patch.object(
-                    alignment, "_analyze_at_width", side_effect=[first, second]) as fit, patch.object(
-                    filter_validation, "improves_alignment", return_value=accepted):
-                chosen = alignment.analyze_pair_features(image, image, "SIFT", 3000)
-                self.assertIs(chosen, second if accepted else first)
-                calls = [(call.args[2], call.args[3]) for call in fit.call_args_list]
-                self.assertEqual(calls, [("SIFT", 3000)] + ([("SIFT", 1500)] if retry else []))
+    def test_local_edge_gain_requires_native_confirmation(self):
+        # Both checkerboard folds have a small set of badly displaced rim
+        # features, while coarse localisation is noisy in the interior.
+        x, y = np.meshgrid(np.arange(12, 1188, 24), np.arange(12, 788, 24))
+        left = np.column_stack((x.ravel(), y.ravel())).astype(float)
+        shape = (800, 1200)
+        right = left + [8., 4.]
+        coarse = (left, right, shape, .25)
+        native = (left, right, shape, 1.)
+        fold = np.floor((left + right) / 128).astype(int).sum(axis=1) % 2
+        edge = left[:, 0] < 220
+        baseline, candidate = result(), result(-4)
+        # Isolate the admission decision from fitting and the point tracker.
+        def residual(correction, p, q, shape, scale):
+            if scale == 1.:
+                return np.full(len(p), 0.1 if correction["vertical_shift_px"] else 4.)
+            target = np.where(edge, 5., 1.)
+            if correction["vertical_shift_px"]:
+                target = np.where(edge, 2., 2.)
+            return scale * target
 
-    def test_reserve_failure_keeps_first_fit_and_warning(self):
-        image = np.zeros((2, 2000, 3), np.uint8)
-        first = result(zones=(0, 8))
-        with patch.object(alignment, "_analyze_at_width", side_effect=[first, RuntimeError("no matches")]):
+        with patch.object(filter_validation, "corrected_point_residuals", side_effect=residual):
+            self.assertFalse(filter_validation.improves_alignment(baseline, candidate, lambda: coarse))
+            self.assertTrue(filter_validation.improves_alignment(
+                baseline, candidate, lambda: coarse, lambda _: native))
+            self.assertFalse(filter_validation.improves_alignment(
+                baseline, candidate, lambda: coarse, lambda _: coarse))
+            sparse = (left[fold == 0], right[fold == 0], shape, 1.)
+            self.assertFalse(filter_validation.improves_alignment(
+                baseline, candidate, lambda: coarse, lambda _: sparse))
+            edge &= fold == 0
+            self.assertFalse(filter_validation.improves_alignment(
+                baseline, candidate, lambda: coarse, lambda _: self.fail("one-sided edge gain")))
+
+    def test_analysis_coordinates_match_resized_pixels_at_width_limit(self):
+        for width in (2999, 3000, 3001, 3002):
+            image = np.zeros((40, width, 3), dtype=np.uint8)
+            left, right, scale = alignment.resize_pair_for_analysis(image, image, 3000)
+            self.assertEqual(left.shape, right.shape)
+            self.assertEqual(left.shape[1], min(width, 3000))
+            self.assertAlmostEqual(scale, left.shape[1] / width)
+
+    def test_warning_does_not_change_fit_width(self):
+        rng = np.random.default_rng(42)
+        image = rng.integers(0, 256, (360, 1800, 3), dtype=np.uint8)
+        warned = result(zones=(0, 8))
+        with patch.object(alignment, "resize_pair_for_analysis",
+                          wraps=alignment.resize_pair_for_analysis) as resize, patch.object(
+                    alignment, "_analyze_matched_points", return_value=warned), patch(
+                    "stereofine.alignment_refinement.refine_alignment", return_value=warned), patch(
+                    "stereofine.lens_refinement.refine_residual_field", return_value=warned):
             chosen = alignment.analyze_pair_features(image, image, "AKAZE", 3000)
         self.assertTrue(chosen["alignment_needs_review"])
-        self.assertEqual(chosen["correction"]["filter_selection"]["retry"], "fit_unavailable")
+        self.assertEqual(chosen["correction"]["filter_selection"]["width"], 1800)
+        self.assertEqual([call.args[2] for call in resize.call_args_list], [3000])
 
     def test_old_sidecar_recalculates_alignment_with_and_without_manual_geometry(self):
         current = SidecarDocument().pipeline
         for geometry, suffix in ((False, ""), (True, "-geometry-1")):
-            saved = dict(current, alignment="sf-align-6" + suffix)
+            saved = dict(current, alignment="sf-align-7" + suffix)
             self.assertIn("alignment", pipeline_mismatches(saved, geometry=geometry))
             saved["alignment"] = current["alignment"] + suffix
             self.assertNotIn("alignment", pipeline_mismatches(saved, geometry=geometry))

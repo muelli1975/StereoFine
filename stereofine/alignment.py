@@ -116,7 +116,7 @@ def _largest_all_valid_rectangle(valid: np.ndarray) -> tuple[int, int, int, int]
     return x0, y0, x1, y1
 
 def resize_array_for_preview(arr: np.ndarray, scale: float) -> np.ndarray:
-    if scale >= 0.999:
+    if scale >= 1.0:
         return arr
 
     height, width = arr.shape[:2]
@@ -1532,41 +1532,9 @@ def analyze_pair_features(
     parallel_detection: bool = False,
     geometry=None,
 ) -> dict:
-    """Compare filters on independent points; retry a warned fit once at 1,500 px."""
-    from .filter_validation import improves_alignment, validation_points
+    """Select between point filters at the requested analysis width."""
+    from .filter_validation import improves_alignment, native_validation_points, validation_points
 
-    evidence = None
-
-    def probe():
-        nonlocal evidence
-        if evidence is None:
-            evidence = validation_points(left, right, geometry)
-        return evidence
-
-    def analyze(width, compare_filters):
-        return _analyze_at_width(left, right, method, width, parallel_detection,
-                                 geometry, compare_filters, probe)
-
-    result = analyze(max_width, True)
-    audit = result["correction"]["filter_selection"]
-    actual_width = min(max_width, left.shape[1], right.shape[1])
-    audit.update(width=actual_width, retry="not_needed")
-    if result["alignment_needs_review"] and actual_width > 1500:
-        # The reserve uses the plane filter at the tested smaller scale.
-        try:
-            reserve = analyze(1500, False)
-        except (RuntimeError, np.linalg.LinAlgError):
-            audit["retry"] = "fit_unavailable"
-        else:
-            if improves_alignment(result, reserve, probe):
-                reserve["correction"]["filter_selection"].update(width=1500, retry="selected")
-                return reserve
-            audit["retry"] = "not_confirmed"
-    return result
-
-
-def _analyze_at_width(left, right, method, max_width, parallel_detection,
-                      geometry, compare_filters, probe):
     try:
         import cv2
     except Exception as exc:
@@ -1650,19 +1618,19 @@ def _analyze_at_width(left, right, method, max_width, parallel_detection,
     result, fitted_at = fit(planar["mask"])
     refined_at = time.perf_counter()
     selected = "plane"
-    if compare_filters:
-        from .filter_validation import improves_alignment
-
-        curved = _fit_vertical_ransac_filter(anchors, right_points, left_points, left_gray.shape,
-                                             interaction=True)
-        if curved["ready"] and not np.array_equal(curved["mask"], planar["mask"]):
-            try:
-                candidate, _ = fit(curved["mask"])
-            except (RuntimeError, np.linalg.LinAlgError):
-                candidate = None
-            if candidate is not None and improves_alignment(result, candidate, probe):
-                result, selected = candidate, "bilinear"
-    result["correction"]["filter_selection"] = {"filter": selected}
+    curved = _fit_vertical_ransac_filter(anchors, right_points, left_points, left_gray.shape,
+                                         interaction=True)
+    if curved["ready"] and not np.array_equal(curved["mask"], planar["mask"]):
+        try:
+            candidate, _ = fit(curved["mask"])
+        except (RuntimeError, np.linalg.LinAlgError):
+            candidate = None
+        if candidate is not None and improves_alignment(
+            result, candidate, lambda: validation_points(left, right, geometry),
+            lambda points: native_validation_points(left, right, geometry, points),
+        ):
+            result, selected = candidate, "bilinear"
+    result["correction"]["filter_selection"] = {"filter": selected, "width": left_gray.shape[1]}
     result["correction"]["timings_seconds"] = {
         "resize": resized_at - started, "detection": detected_at - resized_at,
         "matching": matched_at - detected_at, "initial_fit": fitted_at - matched_at,

@@ -86,22 +86,75 @@ def _confirmed(points, before, after, shape, scale, warned):
     return True
 
 
-def improves_alignment(baseline, candidate, probe):
-    if candidate["alignment_needs_review"]:
-        return False
-    p, q, shape, scale = probe()
-    if not len(p):
-        return False
+def native_validation_points(left, right, geometry, points):
+    """Remeasure existing independent matches; never fit a correction here."""
+    import cv2
+    from .native_subpixel import map_pixel_centers, refine_native_correspondences
+
+    p, q, shape, _ = points
+    if left.shape[:2] != right.shape[:2]:
+        return p[:0], q[:0], shape, 1.
+    a, b, scale = resize_pair_for_analysis(left, right, left.shape[1])
+    p, q = (map_pixel_centers(v, shape, a.shape) for v in (p, q))
+    if geometry is not None and geometry.active:
+        from .manual_geometry import prepare_geometry_analysis
+        a, b, mask = prepare_geometry_analysis(a, b, geometry)
+        # Keep the tracking windows and their pyramid support off synthetic borders.
+        mask = cv2.erode(mask, np.ones((49, 49), dtype=np.uint8))
+        lp, rp = np.rint(p).astype(int), np.rint(q).astype(int)
+        inside = (mask[lp[:, 1], lp[:, 0]] != 0) & (mask[rp[:, 1], rp[:, 0]] != 0)
+        p, q = p[inside], q[inside]
+    q, keep, _ = refine_native_correspondences(a, b, p, q)
+    return p[keep], q[keep], a.shape, scale
+
+
+def _check_points(baseline, candidate, points, *, check_edge):
+    p, q, shape, scale = points
     mid = (p + q) / 2
-    # Alternating 64-pixel blocks prevent nearby features from voting in both folds.
     fold = np.floor(mid / 64).astype(np.int64).sum(axis=1) % 2
     errors = [np.abs(corrected_point_residuals(r["correction"], p, q, shape, scale)) / scale
               for r in (baseline, candidate)]
     if not all(np.isfinite(values).all() for values in errors):
-        return False
+        return False, False
     warned = baseline["review_zones"] if baseline["alignment_needs_review"] else ()
+    accepted = True
+    edge_gain = check_edge
+    h, w = shape[:2]
+    x, y = mid.T
+    edge = (x < .2*w) | (x >= .8*w) | (y < .2*h) | (y >= .8*h)
     for i in (0, 1):
         keep = fold == i
-        if not _confirmed(mid[keep], errors[0][keep], errors[1][keep], shape, scale, warned):
-            return False
-    return True
+        before, after = (values[keep] for values in errors)
+        accepted &= _confirmed(mid[keep], before, after, shape, scale, warned)
+        if edge_gain:
+            local = edge[keep]
+            # Require a populated rim and a gain above localisation noise.
+            if local.sum() < 24:
+                edge_gain = False
+            else:
+                old, new = (np.percentile(values[local], 95) for values in (before, after))
+                edge_gain = old - new >= max(.1 / scale, .15 * old)
+    return accepted, edge_gain
+
+
+def improves_alignment(baseline, candidate, probe, native_probe=None):
+    if candidate["alignment_needs_review"]:
+        return False
+    points = probe()
+    if not len(points[0]):
+        return False
+    accepted, edge_gain = _check_points(baseline, candidate, points, check_edge=native_probe is not None)
+    if accepted or not edge_gain:
+        return accepted
+    # A coarse edge gain can request a more precise measurement but cannot
+    # override a regional veto. Require both the gain and the full set of
+    # spatial checks on the independently remeasured original-image patches.
+    import cv2
+    try:
+        native = native_probe(points)
+    except (cv2.error, MemoryError):
+        return False
+    if not len(native[0]):
+        return False
+    accepted, edge_gain = _check_points(baseline, candidate, native, check_edge=True)
+    return accepted and edge_gain
