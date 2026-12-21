@@ -77,7 +77,10 @@ def check_batch_display(destination: Path):
                     report = (root / "stereofine_analysis.txt").read_text(encoding="utf-8")
                     assert all(s.base_name in report for s in sources)
                 else:
-                    assert len(list((root / "output").glob("*_sbs.jpg"))) == len(sources)
+                    output = root / "output" / "sbs"
+                    for source in sources:
+                        with Image.open(output / f"{source.base_name}_sbs.jpg") as exported:
+                            exported.verify()
                 runs.append(dict(mode=key, displayed=seen, later_pair_first=first_completed_early[:1]))
             destination.write_text(json.dumps(dict(ok=True, language=app.settings.language,
                                                    window=[width, height], runs=runs)), encoding="utf-8")
