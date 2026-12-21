@@ -59,6 +59,13 @@ def batch_worker_count(loaded):
 
 
 @dataclass(frozen=True)
+class BatchActivity:
+    total: int
+    active: int = 0
+    finished: int = 0
+
+
+@dataclass(frozen=True)
 class BatchRunOptions:
     processing: ProcessingOptions = ProcessingOptions()
     analysis_only: bool = False
@@ -143,6 +150,7 @@ def run_batch(
     *,
     cancellation: CancellationToken | None = None,
     progress: Callable[[BatchProgress], None] | None = None,
+    activity: Callable[[BatchActivity], None] | None = None,
 ) -> BatchRunResult:
     """Analyse and optionally export a complete source set.
 
@@ -154,15 +162,15 @@ def run_batch(
     source_list = list(sources)
     workers = max(1, min(4, options.analysis_workers, len(source_list)))
     if workers == 1 or len(set(source_list)) != len(source_list):
-        return _run_batch(source_list, options, cancellation, progress, None, 1)
+        return _run_batch(source_list, options, cancellation, progress, activity, None, 1)
     pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="StereoFine-analysis")
     try:
-        return _run_batch(source_list, options, cancellation, progress, pool, workers)
+        return _run_batch(source_list, options, cancellation, progress, activity, pool, workers)
     finally:
         pool.shutdown(wait=True, cancel_futures=True)
 
 
-def _run_batch(source_list, options, cancellation, progress, pool, workers):
+def _run_batch(source_list, options, cancellation, progress, activity, pool, workers):
     if not options.analysis_only:
         validate_sbs_suffix(options.sbs_suffix)
     validate_source_names(source_list, check_outputs=not options.analysis_only)
@@ -186,7 +194,29 @@ def _run_batch(source_list, options, cancellation, progress, pool, workers):
     thread_state = local()
     pending = {}
 
+    counts = BatchActivity(total)
+    counts_lock = Lock()
+
+    def update_counts(active_delta, finished_delta=0):
+        nonlocal counts
+        if activity is not None:
+            # Queue the snapshot inside the lock to preserve cross-thread event order.
+            with counts_lock:
+                counts = BatchActivity(total, counts.active + active_delta,
+                                       counts.finished + finished_delta)
+                activity(counts)
+
     def analyze(source):
+        update_counts(1)
+        finished = False
+        try:
+            processed = analyze_source(source)
+            finished = options.analysis_only
+            return processed
+        finally:
+            update_counts(-1, int(finished))
+
+    def analyze_source(source):
         if cancellation is not None:
             cancellation.raise_if_cancelled()
         with series_lock:
@@ -206,6 +236,8 @@ def _run_batch(source_list, options, cancellation, progress, pool, workers):
             cancellation.raise_if_cancelled()
         if progress:
             progress(BatchProgress(index, total, source.display_name, "analysis"))
+        exporting = False
+        finished = False
         try:
             if pool is None:
                 processed = analyze(source)
@@ -216,9 +248,12 @@ def _run_batch(source_list, options, cancellation, progress, pool, workers):
                 processed = pending.pop(index).result()
                 if cancellation is not None:
                     cancellation.raise_if_cancelled()
-                if process_options.save_sidecar:
-                    save_sidecar(source.sidecar_path, processed.state.to_sidecar(
-                        source=source_stamp_to_dict(processed.source_stamp)))
+            if not options.analysis_only:
+                exporting = True
+                update_counts(1)
+            if pool is not None and process_options.save_sidecar:
+                save_sidecar(source.sidecar_path, processed.state.to_sidecar(
+                    source=source_stamp_to_dict(processed.source_stamp)))
             item = BatchRunItem(processed=processed)
             if progress:
                 progress(BatchProgress(index, total, source.display_name, "measured",
@@ -255,6 +290,7 @@ def _run_batch(source_list, options, cancellation, progress, pool, workers):
                 records.append(processed.analysis_record)
                 item.export_skipped_reason = "not_favorite"
                 processed.loaded_pair = None
+                finished = True
                 result.items.append(item)
                 continue
 
@@ -309,6 +345,7 @@ def _run_batch(source_list, options, cancellation, progress, pool, workers):
             processed.loaded_pair = None
             result.items.append(item)
             records.append(processed.analysis_record)
+            finished = True
         except JobCancelled:
             # Cancellation is a job state, never a per-image processing error.
             raise
@@ -318,6 +355,9 @@ def _run_batch(source_list, options, cancellation, progress, pool, workers):
             message = str(exc)
             result.failed.append((source, message))
             records.append(_error_record(source, message))
+        finally:
+            if exporting:
+                update_counts(-1, int(finished))
 
     if cancellation is not None:
         cancellation.raise_if_cancelled()

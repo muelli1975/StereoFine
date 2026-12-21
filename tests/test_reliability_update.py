@@ -3,6 +3,7 @@ from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
 import tempfile
+from threading import Event
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -57,6 +58,35 @@ def colored_source(root):
 
 
 class ReliabilityUpdateTests(unittest.TestCase):
+    def test_analysis_counts_finish_out_of_order_but_reports_stay_ordered(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            sources = [source_from_stereo_file(root / name, root) for name in ('first.jpg', 'second.jpg')]
+            release_first = Event()
+            first_started = Event()
+            snapshots = []
+
+            def process(source, *args, **kwargs):
+                if source == sources[0]:
+                    first_started.set()
+                    self.assertTrue(release_first.wait(10))
+                else:
+                    self.assertTrue(first_started.wait(10))
+                return SimpleNamespace(preview_pair=None, analysis_record=source.base_name)
+
+            def observe(counts):
+                snapshots.append((counts.active, counts.finished))
+                if counts.finished == 1:
+                    release_first.set()
+
+            options = BatchRunOptions(analysis_only=True, analysis_workers=2,
+                                      processing=ProcessingOptions(save_sidecar=False))
+            with patch.object(batch, 'process_source', side_effect=process), patch.object(batch, 'write_analysis_report'):
+                result = run_batch(sources, options, activity=observe)
+            self.assertFalse(result.failed)
+            self.assertEqual(snapshots, [(1, 0), (2, 0), (1, 1), (0, 2)])
+            self.assertEqual([x.processed.analysis_record for x in result.items], ['first', 'second'])
+
     def test_input_files_survive_both_empty_and_normal_suffix_collisions(self):
         for suffix in ('', '_sbs'):
             with self.subTest(suffix=suffix), tempfile.TemporaryDirectory() as directory:
@@ -134,9 +164,12 @@ class ReliabilityUpdateTests(unittest.TestCase):
             token = CancellationToken(); render = batch.render_final_pair
             def cancel(*args, **kwargs):
                 pair = render(*args, **kwargs); token.cancel(); return pair
+            counts = []
             with patch.object(batch, 'render_final_pair', side_effect=cancel):
                 with self.assertRaises(JobCancelled):
-                    run_batch([source], BatchRunOptions(output_folder=root/'output'), cancellation=token)
+                    run_batch([source], BatchRunOptions(output_folder=root/'output'), cancellation=token,
+                              activity=counts.append)
+            self.assertEqual((counts[-1].active, counts[-1].finished), (0, 0))
             self.assertFalse(list((root/'output').rglob('*.jpg')))
 
     def test_changed_source_is_rejected_before_old_edits_are_replaced(self):

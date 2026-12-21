@@ -21,7 +21,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageTk
 
 from .titlebar import install_tk_titlebars
-from .batch import BatchRunOptions, BatchRunResult, batch_worker_count, run_batch
+from .batch import BatchActivity, BatchRunOptions, BatchRunResult, batch_worker_count, run_batch
 from .config import (
     APP_NAME,
     APP_VERSION,
@@ -940,10 +940,17 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
     # ------------------------------------------------------------------
     # Status and visual state
     # ------------------------------------------------------------------
+    _batch_activity: BatchActivity | None = None
+
     def _input_status_text(self) -> str:
         if self.current is None:
             return "–"
         if self.batch_mode:
+            if self.current_job_kind == "batch" and self._batch_activity is not None:
+                counts = self._batch_activity
+                key = "batch_analyzed" if self.analysis_only.get() else "batch_finished"
+                summary = self._t(key, done=counts.finished, total=counts.total, active=counts.active)
+                return summary + ("\n" + self._batch_progress_source_name if self._batch_progress_source_name else "")
             if (
                 self.current_job_kind == "batch"
                 and self._batch_progress_index is not None
@@ -1164,7 +1171,10 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         )
 
         input_value = input_section.rows[0].value if input_section.rows else "–"
-        self._status_input_full_text = f"{input_section.name}: {input_value}"
+        if self.current_job_kind == "batch" and self._batch_activity is not None:
+            self._status_input_full_text = input_value
+        else:
+            self._status_input_full_text = f"{input_section.name}: {input_value}"
         self._fit_status_input()
 
         if analysis and len(analysis.rows) >= 6:
@@ -2881,9 +2891,10 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             if self._favorite_indices is not None:
                 self._favorite_indices = {i for i, source in enumerate(sources) if is_saved_favorite(source)} or None
         batch_sources = tuple(sources)
+        self._batch_activity = BatchActivity(len(batch_sources))
 
         def job(token, progress):
-            return run_batch(batch_sources, options, cancellation=token, progress=progress)
+            return run_batch(batch_sources, options, cancellation=token, progress=progress, activity=progress)
 
         text = self._t("analysis_running") if self.analysis_only.get() else self._t("batch_running")
         self._start_worker("batch", text, job)
@@ -2952,6 +2963,11 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             if dialog is not None:
                 dialog.update_progress(payload)
             return
+        if isinstance(payload, BatchActivity):
+            if self.current_job_kind == "batch":
+                self._batch_activity = payload
+                self._schedule_status_refresh(1)
+            return
         if not (hasattr(payload, "index") and hasattr(payload, "total")):
             return
 
@@ -2992,6 +3008,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             self._show_calculation_status = False
             self._render_status()
         if kind == "batch":
+            self._batch_activity = None
             self._batch_progress_index = None
             self._batch_progress_total = None
             self._batch_progress_source_name = None

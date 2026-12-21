@@ -39,6 +39,20 @@ jobs:
         if ($process.ExitCode -ne 0 -or !(Get-Content build/windows-check.json -Raw | ConvertFrom-Json).ok) {
           throw 'Extracted StereoFine failed its input checks'
         }
+    - name: Check live batch counters in the extracted Windows application
+      shell: pwsh
+      run: |
+        $exe = Resolve-Path build/extracted/StereoFine/StereoFine.exe
+        foreach ($lang in @('de', 'en')) {
+          @{language=$lang} | ConvertTo-Json | Set-Content -Encoding utf8NoBOM build/extracted/StereoFine/settings.json
+          $report = Join-Path $PWD "build/batch-$lang.json"
+          $p = Start-Process $exe -ArgumentList @('--check-batch-display', $report) -PassThru
+          if (-not $p.WaitForExit(360000)) { $p.Kill(); throw "Batch UI test timed out ($lang)" }
+          if (!(Test-Path $report)) { throw "Batch UI test failed ($lang)" }
+          $result = Get-Content $report -Raw
+          Write-Host $result
+          if ($p.ExitCode -ne 0 -or !($result | ConvertFrom-Json).ok -or ($result | ConvertFrom-Json).language -ne $lang) { throw "Missing batch evidence ($lang)" }
+        }
     - uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
       id: desktop_input
       with:
