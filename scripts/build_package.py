@@ -98,6 +98,8 @@ def main():
                  '--exclude-module', 'pillow_heif', '--add-data', str(ROOT/'assets')+':assets',
                  '--paths', str(embedded),
                  '--specpath', f'build/{build_kind}-spec']
+    if sys.platform.startswith('linux'):
+        arguments += ['--hidden-import', 'PIL._tkinter_finder']
     if sys.platform == 'darwin': arguments += ['--icon', str(ROOT/'assets/stereofine.icns')]
     if sys.platform == 'win32':
         run(sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', 'StereoFine.spec')
@@ -203,10 +205,10 @@ def main():
                 batch_check = [str(executable), '--check-batch-display', str(evidence)]
                 if sys.platform.startswith('linux'):
                     batch_check = ['xvfb-run', '-a', *batch_check]
-                subprocess.run(batch_check, cwd=extracted, check=True, timeout=360)
+                process = subprocess.run(batch_check, cwd=extracted, timeout=360)
                 result = json.loads(evidence.read_text('utf-8'))
-                if not result.get('ok') or result['language'] != language:
-                    raise RuntimeError(f'Extracted batch check failed: {language}')
+                if process.returncode or not result.get('ok') or result.get('language') != language:
+                    raise RuntimeError(f'Extracted batch check failed ({language}): {result}')
                 settings.unlink(missing_ok=True)
             command = [str(executable)]
             if sys.platform.startswith('linux'):

@@ -45,6 +45,8 @@ def check_batch_display(destination: Path):
             app.update()
             label = app._status_line_widgets["input"]
             assert label.winfo_viewable()
+            displayed_image = app.preview_label._label.cget('image')
+            assert displayed_image and int(app.tk.call('image', 'width', str(displayed_image))) > 1
             parallel = batch_worker_count(app.current.loaded_pair) > 1
             runs = []
             for analysis_only in (True, False):
