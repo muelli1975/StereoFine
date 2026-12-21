@@ -599,6 +599,7 @@ def main() -> None:
             measured_state.disparity.valid = True
             measured_state.disparity.stale = False
             measured_state.disparity.uncertain = True
+            measured_state.disparity.review_required = True
             measured_state.disparity.uncertain_reasons = ['near_control_unconfirmed']
             measured_state.disparity.total_permille = 21.
             app._handle_progress(BatchProgress(17, 33, 'bild017', 'measured', state=measured_state))

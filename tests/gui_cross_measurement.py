@@ -139,6 +139,7 @@ def main():
                 snapshot = deepcopy(current_state)
                 snapshot.disparity.total_permille = 21.
                 snapshot.disparity.uncertain = True
+                snapshot.disparity.review_required = True
                 app.current_job_kind = 'batch'
                 app._handle_progress(BatchProgress(2, 7, 'B.jpg', 'measured', state=snapshot))
                 app._render_status()

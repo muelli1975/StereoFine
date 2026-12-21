@@ -123,6 +123,7 @@ def main():
                         for uncertain in (True, False):
                             def warning(uncertain=uncertain):
                                 app.current.state.disparity.uncertain = uncertain
+                                app.current.state.disparity.review_required = uncertain
                                 app._render_status()
                             rows.append(observe(app, 'warning:'+str(uncertain), warning))
                         def colour():

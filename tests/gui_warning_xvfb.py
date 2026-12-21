@@ -72,6 +72,7 @@ def main():
                 for size in ['1100x700', '1400x850']:
                     app.geometry(size)
                     state.disparity.uncertain = False
+                    state.disparity.review_required = False
                     app._render_status()
                     pump(app)
                     window_scale = app._get_window_scaling()
@@ -91,6 +92,7 @@ def main():
                             size, args.scale, actual, requested, minimum, screen)
                     before = geometry(app)
                     state.disparity.uncertain = True
+                    state.disparity.review_required = True
                     app._render_status()
                     pump(app)
                     assert geometry(app) == before, (language, size, before, geometry(app))

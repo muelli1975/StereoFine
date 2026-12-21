@@ -77,6 +77,7 @@ def main():
                         app._measurement_after_id = None
                         app._measurement_job_id = None
                         state.disparity.uncertain = False
+                        state.disparity.review_required = False
                         app._render_status(); pump(app)
                         before = geometry(app)
                         right_edges = []
@@ -92,6 +93,7 @@ def main():
                                 state.alignment.correction = dict(vergence_ready=True,
                                     vergence_v_px=123.4, vergence_h_px=-234.5)
                             state.disparity.uncertain = case == 'warning'
+                            state.disparity.review_required = case == 'warning'
                             app._measurement_job_id = 'fixture' if case == 'calculating' else None
                             app._state_save_error = 'fixture' if case == 'write-error' else None
                             app._render_status()
