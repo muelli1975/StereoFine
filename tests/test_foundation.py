@@ -1005,6 +1005,32 @@ class ProcessingIntegrationTests(unittest.TestCase):
             self.assertTrue(second.disparity_from_cache)
             self.assertEqual(second.state.effective_offset_x_px, second.state.auto_offset_x_px)
 
+    def test_cached_16bit_pair_only_builds_analysis_proxies_for_preview(self):
+        from unittest.mock import patch
+        from stereofine import processing
+        from stereofine.sources import discover_pair_sources
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._write_textured_pair(root)
+            for path in root.glob("*.png"):
+                data = cv2.imread(str(path)).astype(np.uint16) * 257
+                self.assertTrue(cv2.imwrite(str(path), data))
+            source = discover_pair_sources(root)[0]
+            preview_options = processing.ProcessingOptions(preview_max_width=240, preview_max_height=160)
+            first = processing.process_source(source, preview_options)
+            with patch.object(processing, "master_to_uint8", wraps=master_to_uint8) as convert:
+                cached = processing.process_source(source, processing.ProcessingOptions(keep_loaded_pair=True))
+                self.assertTrue(cached.alignment_from_cache and cached.disparity_from_cache)
+                self.assertEqual(cached.loaded_pair.left.dtype, np.uint16)
+                self.assertIsNone(cached.preview_pair)
+                convert.assert_not_called()
+                preview = processing.process_source(source, preview_options)
+                self.assertTrue(preview.alignment_from_cache and preview.disparity_from_cache)
+                self.assertEqual(convert.call_count, 2)
+            for actual, expected in zip(preview.preview_pair, first.preview_pair):
+                np.testing.assert_array_equal(actual, expected)
+
     def test_view_or_zoom_sidecar_never_counts_as_analyzed_cache(self):
         from stereofine.processing import ProcessingOptions, process_source
         from stereofine.session import browse_source, save_browsed_state

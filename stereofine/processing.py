@@ -404,9 +404,14 @@ def process_source(
     method = str(options.analysis_method or state.alignment.method or "AKAZE").upper()
     state.alignment.method = method
 
-    left_master, right_master = _oriented_master_pair(loaded, state)
-    left_proxy = master_to_uint8(left_master)
-    right_proxy = master_to_uint8(right_master)
+    proxies = None
+
+    def analysis_proxies() -> tuple[np.ndarray, np.ndarray]:
+        nonlocal proxies
+        if proxies is None:
+            left, right = _oriented_master_pair(loaded, state)
+            proxies = master_to_uint8(left), master_to_uint8(right)
+        return proxies
 
     alignment_basis = _alignment_basis(state, method)
     alignment_from_cache = _alignment_cache_usable(load_result, state, alignment_basis, options)
@@ -415,7 +420,7 @@ def process_source(
         detect_options = {'parallel_detection': True} if options.parallel_features else {}
         if state.geometry.active:
             detect_options['geometry'] = state.geometry
-        result = analyze_pair_features(left_proxy, right_proxy, method, ALIGNMENT_ANALYSIS_MAX_WIDTH,
+        result = analyze_pair_features(*analysis_proxies(), method, ALIGNMENT_ANALYSIS_MAX_WIDTH,
                                        **detect_options)
         token.raise_if_cancelled()
         _store_alignment_result(state, result, alignment_basis)
@@ -440,6 +445,7 @@ def process_source(
         token.raise_if_cancelled()
         zoom_index = max(0, min(len(CROP_ZOOM_LEVELS) - 1, int(state.framing.crop_zoom_index)))
         state.framing.crop_zoom_index = zoom_index
+        left_proxy, right_proxy = analysis_proxies()
         input_aspect = left_proxy.shape[1] / max(1, left_proxy.shape[0])
         dleft, dright, aligned_shape = render_pair_for_disparity_analysis_from_arrays(
             left_proxy,
@@ -478,8 +484,7 @@ def process_source(
     if options.preview_max_width and options.preview_max_height:
         token.raise_if_cancelled()
         base = build_preview_base_from_oriented_pair(
-            left_proxy,
-            right_proxy,
+            *analysis_proxies(),
             state,
             max_width=max(1, int(options.preview_max_width)),
             max_height=max(1, int(options.preview_max_height)),

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from copy import deepcopy
 import math
 
 import numpy as np
@@ -1725,8 +1726,6 @@ def _analyze_matched_points(
     #   H changes x by a term over y and therefore does not change the measured
     #   vertical point residual in this simplified point-field simulation.
     v_only_vertical_signed = affine_vertical_signed - vergence_v_analysis * x_norm
-    h_only_vertical_signed = affine_vertical_signed.copy()
-    vh_vertical_signed = v_only_vertical_signed.copy()
 
     # H is still stored as a diagnostic of the y-dependent horizontal disparity
     # trend.  Depth itself remains horizontal disparity, so this is not used as
@@ -1776,21 +1775,6 @@ def _analyze_matched_points(
         analysis_scale,
         ZONE_DIAGNOSTICS_GRID,
     )
-    h_only_zone3x3 = _vertical_residual_zone_stats(
-        left_mid,
-        h_only_vertical_signed,
-        image_shape,
-        analysis_scale,
-        ZONE_DIAGNOSTICS_GRID,
-    )
-    vh_zone3x3 = _vertical_residual_zone_stats(
-        left_mid,
-        vh_vertical_signed,
-        image_shape,
-        analysis_scale,
-        ZONE_DIAGNOSTICS_GRID,
-    )
-
     shared_holdout = _holdout_mask_for_residual_basis(left_mid, Y_RESIDUAL_HOLDOUT_STRIDE)
     y_residual_candidates = {}
     for y_model_name, y_model_terms in Y_RESIDUAL_MODEL_SPECS.items():
@@ -1811,24 +1795,30 @@ def _analyze_matched_points(
             candidate["vs_affine_holdout_mean_abs_delta"] = float(cand_holdout["mean_abs"] - base_holdout["mean_abs"])
         y_residual_candidates[y_model_name] = candidate
 
+    # H only changes x. Its vertical diagnostics equal the affine baseline;
+    # V+H has the same vertical diagnostics as V alone.
+    affine_vertical_summary = residual_summary(affine_vertical_signed)
+    v_only_vertical_summary = residual_summary(v_only_vertical_signed)
+    horizontal_summary = residual_summary(horizontal_centered)
+    horizontal_after_h_summary = residual_summary(h_corrected_horizontal_signed)
     candidate_summaries = {
         "affine": {
-            "vertical": residual_summary(affine_vertical_signed),
-            "horizontal_centered": residual_summary(horizontal_centered),
+            "vertical": affine_vertical_summary,
+            "horizontal_centered": horizontal_summary,
         },
         "v_only": {
-            "vertical": residual_summary(v_only_vertical_signed),
+            "vertical": v_only_vertical_summary,
             "params": {"vergence_v_px": float(vergence_v_candidate_px), "vergence_h_px": 0.0},
         },
         "h_only": {
-            "vertical": residual_summary(h_only_vertical_signed),
-            "horizontal_centered_after_h": residual_summary(h_corrected_horizontal_signed),
+            "vertical": affine_vertical_summary.copy(),
+            "horizontal_centered_after_h": horizontal_after_h_summary,
             "params": {"vergence_v_px": 0.0, "vergence_h_px": float(vergence_h_candidate_px)},
             "note": "H term shifts x over y; vertical point residual is unchanged by design.",
         },
         "v_plus_h": {
-            "vertical": residual_summary(vh_vertical_signed),
-            "horizontal_centered_after_h": residual_summary(h_corrected_horizontal_signed),
+            "vertical": v_only_vertical_summary.copy(),
+            "horizontal_centered_after_h": horizontal_after_h_summary.copy(),
             "params": {"vergence_v_px": float(vergence_v_candidate_px), "vergence_h_px": float(vergence_h_candidate_px)},
         },
     }
@@ -1844,6 +1834,7 @@ def _analyze_matched_points(
             "note": "Low-order y-residual model after Affine-LMS; y_quad is visually applied when ready in this apply basis.",
         }
 
+    v_only_vs_affine = _zone_improvement_stats(affine_zone3x3, v_only_zone3x3)
     zone3x3_diagnostics = {
         "basis": ZONE_PROBE_ID,
         "grid": ZONE_DIAGNOSTICS_GRID,
@@ -1853,11 +1844,11 @@ def _analyze_matched_points(
         "y_residual_models_holdout": {name: cand.get("zone3x3_holdout") for name, cand in y_residual_candidates.items()},
         "y_residual_models_vs_affine": {name: cand.get("vs_affine") for name, cand in y_residual_candidates.items()},
         "v_only": v_only_zone3x3,
-        "h_only": h_only_zone3x3,
-        "v_plus_h": vh_zone3x3,
-        "v_only_vs_affine": _zone_improvement_stats(affine_zone3x3, v_only_zone3x3),
-        "h_only_vs_affine": _zone_improvement_stats(affine_zone3x3, h_only_zone3x3),
-        "v_plus_h_vs_affine": _zone_improvement_stats(affine_zone3x3, vh_zone3x3),
+        "h_only": deepcopy(affine_zone3x3),
+        "v_plus_h": deepcopy(v_only_zone3x3),
+        "v_only_vs_affine": v_only_vs_affine,
+        "h_only_vs_affine": _zone_improvement_stats(affine_zone3x3, affine_zone3x3),
+        "v_plus_h_vs_affine": deepcopy(v_only_vs_affine),
     }
 
     y_residual_apply_candidate = y_residual_candidates.get(Y_RESIDUAL_APPLY_MODEL_NAME) or {}
@@ -2082,9 +2073,9 @@ def _analyze_matched_points(
         "candidates": y_residual_candidates,
         "support": _residual_model_support_summary(left_mid, image_shape),
         "pre_affine_vertical": residual_summary(pre_affine_vertical_signed),
-        "affine_vertical": residual_summary(affine_vertical_signed),
+        "affine_vertical": affine_vertical_summary.copy(),
         "horizontal_disparity": {
-            "centered_summary": residual_summary(horizontal_centered),
+            "centered_summary": horizontal_summary.copy(),
             "corr_affine_vertical_vs_horizontal_disparity": _safe_corrcoef(affine_vertical_signed, horizontal_centered),
             "corr_pre_affine_vertical_vs_horizontal_disparity": _safe_corrcoef(pre_affine_vertical_signed, right_in[:, 0] - left_in[:, 0]),
             "note": "Horizontal disparity is used here only as diagnostic/explanatory information, not as an x-error target.",
