@@ -1,4 +1,5 @@
 """Small application dialogs with explicit actions and native modal keyboard handling."""
+from .resources import asset_path
 import tkinter as tk
 from tkinter import font, simpledialog, ttk
 from .titlebar import restyle_tk_titlebar
@@ -25,6 +26,9 @@ class ActionDialog(simpledialog.Dialog):
                 previous.grab_set()
 
     def body(self, master):
+        if self.tk.call("tk", "windowingsystem") == "win32":
+            self.iconbitmap(str(asset_path("stereofine.ico")))
+        install_dialog_caption(self)
         self.configure(background=PANEL)
         self.bind('<Map>', lambda event: restyle_tk_titlebar(self) if event.widget is self else None)
         master.configure(background=PANEL)
@@ -129,3 +133,57 @@ def showwarning(title, message, *, parent=None):
 def showerror(title, message, *, parent=None):
     ActionDialog(parent or tk._default_root, title, message, 'OK', symbol='✕')
     return 'ok'
+
+
+def install_dialog_caption(window):
+    """Refresh this dialog's native frame on older Windows compositors."""
+    import sys
+    if sys.platform != 'win32':
+        return
+    import ctypes
+    from ctypes import wintypes
+
+    def refresh():
+        if not window.winfo_ismapped():
+            return
+        hwnd = int(window.tk.call('wm', 'frame', window._w), 0)
+        dwm = ctypes.WinDLL('dwmapi', winmode=0x00000800)
+        set_attr = dwm.DwmSetWindowAttribute
+        set_attr.argtypes = (wintypes.HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD)
+        def apply(attribute, value):
+            data = wintypes.DWORD(value)
+            return set_attr(hwnd, attribute, ctypes.byref(data), ctypes.sizeof(data))
+        if apply(20, 1):
+            apply(19, 1)
+        apply(35, 0x202020)
+        apply(36, 0xf2f2f2)
+        user = ctypes.WinDLL('user32', winmode=0x00000800)
+        user.GetActiveWindow.restype = wintypes.HWND
+        message = user.SendMessageW
+        message.argtypes = (wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM)
+        message.restype = wintypes.LPARAM
+        # WM_NCACTIVATE redraws the non-client area without moving keyboard focus.
+        active = user.GetActiveWindow() == hwnd
+        if active:
+            message(hwnd, 0x0086, 0, 0)
+        message(hwnd, 0x0086, int(active), 0)
+
+    pending = None
+
+    def schedule(event):
+        nonlocal pending
+        if event.widget is window:
+            if pending is not None:
+                window.after_cancel(pending)
+            # The shared titlebar handler repeats its repaint after 100 ms.
+            pending = window.after(125, refresh)
+
+    def cancel(event):
+        if event.widget is window and pending is not None:
+            window.after_cancel(pending)
+
+    window.bind('<Map>', schedule, add='+')
+    window.bind('<FocusIn>', schedule, add='+')
+    window.bind('<Destroy>', cancel, add='+')
+
+

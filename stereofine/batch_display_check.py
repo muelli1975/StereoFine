@@ -8,6 +8,7 @@ import time
 from PIL import Image
 
 from . import gui
+from .batch import batch_worker_count
 from .resources import start_image_bytes
 from .sources import discover_stereo_file_sources
 
@@ -44,6 +45,7 @@ def check_batch_display(destination: Path):
             app.update()
             label = app._status_line_widgets["input"]
             assert label.winfo_viewable()
+            parallel = batch_worker_count(app.current.loaded_pair) > 1
             runs = []
             for analysis_only in (True, False):
                 app.analysis_only.set(analysis_only)
@@ -73,7 +75,8 @@ def check_batch_display(destination: Path):
                 assert any(expected[s][1] > 0 for s in seen), seen
                 assert any(expected[s][0] > 0 for s in seen), seen
                 if analysis_only:
-                    assert first_completed_early, ("Later completion missing before first preview", seen)
+                    if parallel:
+                        assert first_completed_early, ("Later completion missing before first preview", seen)
                     report = (root / "stereofine_analysis.txt").read_text(encoding="utf-8")
                     assert all(s.base_name in report for s in sources)
                 else:

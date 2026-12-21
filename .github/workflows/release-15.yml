@@ -1,0 +1,121 @@
+name: Release StereoFine 1.5
+on:
+  push:
+    branches: ['release/1.5']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-stereofine-1.5
+  cancel-in-progress: false
+
+jobs:
+  checked-platforms:
+    if: github.ref == 'refs/heads/release/1.5'
+    uses: ./.github/workflows/validate-development.yml
+    with:
+      candidate: true
+
+  stage:
+    needs: checked-platforms
+    runs-on: ubuntu-22.04
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      artifact_name: desktop-input-publish-refresh-${{ github.run_attempt }}
+      matrix: ${{ steps.archives.outputs.matrix }}
+      sha256: ${{ steps.archives.outputs.sha256 }}
+      bundle: ${{ steps.handoff.outputs.artifact-id }}
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: actions/setup-python@v5
+      with:
+        python-version: 3.12.10
+    - uses: actions/download-artifact@v4
+      with:
+        pattern: StereoFine-candidate-*
+        path: release
+        merge-multiple: true
+    - name: Verify the four archives and their checksums
+      run: |
+        python scripts/release_checksums.py release
+        python scripts/verify_release_packages.py release
+    - name: Stage the final release archives
+      id: archives
+      uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        mode: stage
+        app: StereoFine
+        packages: release
+        roots: release
+    - name: Keep the exact release input
+      id: handoff
+      uses: actions/upload-artifact@v4
+      with:
+        name: desktop-input-publish-refresh-${{ github.run_attempt }}
+        path: .release-ui/handoff.tar
+        include-hidden-files: true
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 1
+  native-desktop:
+    needs: stage
+    if: needs.stage.outputs.bundle != ''
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.stage.outputs.matrix) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+    - uses: actions/download-artifact@v4
+      with:
+        name: ${{ needs.stage.outputs.artifact_name }}
+        path: .release-ui
+    - uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        mode: native
+        app: StereoFine
+        target: ${{ matrix.target }}
+        sha256: ${{ needs.stage.outputs.sha256 }}
+    - if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: desktop-evidence-publish-refresh-${{ matrix.target }}-${{ github.run_attempt }}
+        path: desktop-evidence
+        if-no-files-found: error
+        retention-days: 7
+  publish:
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+      actions: read
+    needs:
+    - stage
+    - native-desktop
+    if: success() && needs.native-desktop.result == 'success'
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: actions/download-artifact@v4
+      with:
+        name: ${{ needs.stage.outputs.artifact_name }}
+        path: .release-ui
+    - name: Restore the archives that passed native checks
+      uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        mode: restore
+        app: StereoFine
+        sha256: ${{ needs.stage.outputs.sha256 }}
+    - name: Publish the verified archives, notes and download table
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: python scripts/publish_release_15.py

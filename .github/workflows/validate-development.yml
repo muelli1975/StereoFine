@@ -213,6 +213,7 @@ jobs:
           path: |
             build/development-input-check.json
             build/candidate-input-check.json
+            build/candidate-batch-*.json
             build/candidate-extracted-input-check.json
             build/candidate-archive-check.json
             build/candidate-startup.log

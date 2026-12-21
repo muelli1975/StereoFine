@@ -1,8 +1,8 @@
-# StereoFine 1.4
+# StereoFine 1.5
 
-[Downloads und SHA-256](https://github.com/muelli1975/StereoFine/releases/tag/v1.4) · [English](README.md) · [Änderungen](docs/releases/1.4.md)
+[Downloads und SHA-256](https://github.com/muelli1975/StereoFine/releases/tag/v1.5) · [English](README.md) · [Änderungen](docs/releases/1.5.md)
 
-**Version 1.4.** Horizont und stürzende Linien mit `H` korrigieren. StereoFine behält den Ansichtszoom nach der Neujustage bei, bereitet benachbarte Vorschauen im Hintergrund vor und kann im Stapel mehrere Paare parallel analysieren. Die Belichtung lässt sich von −2 bis +2 EV einstellen.
+**Version 1.5.** Der Stapel zeigt aktive und fertige Paare an. StereoFine prüft die Justage an den Bildrändern genauer und verwendet vorbereitete Vorschauen sowie gespeicherte Nah- und Fernpunkte beim Blättern wieder.
 
 **Version 1.3:** Ansichtszoom per Maus und Tastatur, Nah-/Fernpunkte, ein Disparitätsmesser mit zwei Klicks, 50 LUT-Looks in sechs Gruppen und Import eigener .cube-/HaldCLUT-.png-Dateien mit Stärke-Regler.
 
@@ -24,16 +24,16 @@ StereoFine arbeitet vollständig lokal: kein Konto, keine Cloud, kein Tracking u
 
 | Plattform | Archiv |
 | --- | --- |
-| Windows x64 | [StereoFine_1.4_Windows_x64.zip](https://github.com/muelli1975/StereoFine/releases/download/v1.4/StereoFine_1.4_Windows_x64.zip) |
-| Linux x64 | [StereoFine_1.4_Linux_x64.tar.gz](https://github.com/muelli1975/StereoFine/releases/download/v1.4/StereoFine_1.4_Linux_x64.tar.gz) |
-| macOS Apple Silicon | [StereoFine_1.4_macOS_AppleSilicon.zip](https://github.com/muelli1975/StereoFine/releases/download/v1.4/StereoFine_1.4_macOS_AppleSilicon.zip) |
-| macOS Intel | [StereoFine_1.4_macOS_Intel.zip](https://github.com/muelli1975/StereoFine/releases/download/v1.4/StereoFine_1.4_macOS_Intel.zip) |
+| Windows x64 | [StereoFine_1.5_Windows_x64.zip](https://github.com/muelli1975/StereoFine/releases/download/v1.5/StereoFine_1.5_Windows_x64.zip) |
+| Linux x64 | [StereoFine_1.5_Linux_x64.tar.gz](https://github.com/muelli1975/StereoFine/releases/download/v1.5/StereoFine_1.5_Linux_x64.tar.gz) |
+| macOS Apple Silicon | [StereoFine_1.5_macOS_AppleSilicon.zip](https://github.com/muelli1975/StereoFine/releases/download/v1.5/StereoFine_1.5_macOS_AppleSilicon.zip) |
+| macOS Intel | [StereoFine_1.5_macOS_Intel.zip](https://github.com/muelli1975/StereoFine/releases/download/v1.5/StereoFine_1.5_macOS_Intel.zip) |
 
-[SHA-256-Prüfsummen](https://github.com/muelli1975/StereoFine/releases/download/v1.4/SHA256SUMS.txt). Vor dem Start das gesamte Archiv entpacken. Unter macOS `StereoFine.app`, unter Linux `StereoFine` starten.
+[SHA-256-Prüfsummen](https://github.com/muelli1975/StereoFine/releases/download/v1.5/SHA256SUMS.txt). Vor dem Start das gesamte Archiv entpacken. Unter macOS `StereoFine.app`, unter Linux `StereoFine` starten.
 
 Das Windows-Paket ist portabel:
 
-1. [StereoFine_1.4_Windows_x64.zip](https://github.com/muelli1975/StereoFine/releases/download/v1.4/StereoFine_1.4_Windows_x64.zip) herunterladen und das Archiv vollständig in einen normalen beschreibbaren Ordner entpacken.
+1. [StereoFine_1.5_Windows_x64.zip](https://github.com/muelli1975/StereoFine/releases/download/v1.5/StereoFine_1.5_Windows_x64.zip) herunterladen und das Archiv vollständig in einen normalen beschreibbaren Ordner entpacken.
 2. Den entpackten Ordner `StereoFine` öffnen und `StereoFine.exe` starten.
 3. Den Programmordner zusammenlassen; `tools`, `_internal` und die übrigen mitgelieferten Dateien gehören zur Anwendung.
 
@@ -45,7 +45,7 @@ Eine Python-Installation ist für die portable Version nicht erforderlich. Globa
 
 ## macOS- und Linux-Builds
 
-Derselbe Quellcode kann zusätzlich für macOS (Apple Silicon und Intel) sowie Linux x64 paketiert werden. GitHub Actions erzeugt diese Varianten aus demselben getaggten Quellstand. Windows bleibt die Referenzplattform; die macOS-/Linux-Binärdateien gelten bis zu einem realen Desktop-Sichttest auf diesen Systemen als Plattform-Builds. Stereo-, Geometrie- und Farbverarbeitung sind plattformübergreifend identisch. Die Plattformpakete enthalten ExifTool für die Metadatenübernahme; unter macOS/Linux basiert die offizielle ExifTool-Distribution auf Perl und setzt daher einen funktionierenden Perl-Interpreter auf dem Zielsystem voraus. Ist die Metadatenübernahme nicht verfügbar, bleibt das erfolgreich geschriebene Bild erhalten und StereoFine meldet lediglich eine nicht fatale Warnung.
+Derselbe Quellcode kann zusätzlich für macOS (Apple Silicon und Intel) sowie Linux x64 paketiert werden. GitHub Actions erzeugt diese Varianten aus demselben getaggten Quellstand. Vor der Freigabe wird die entpackte Anwendung auf Windows, Linux und beiden macOS-Architekturen getestet. Stereo-, Geometrie- und Farbverarbeitung sind plattformübergreifend identisch. Die Plattformpakete enthalten ExifTool für die Metadatenübernahme; unter macOS/Linux basiert die offizielle ExifTool-Distribution auf Perl und setzt daher einen funktionierenden Perl-Interpreter auf dem Zielsystem voraus. Ist die Metadatenübernahme nicht verfügbar, bleibt das erfolgreich geschriebene Bild erhalten und StereoFine meldet lediglich eine nicht fatale Warnung.
 
 Die native Detailansicht wird mit 100 bis 200 % GUI-Skalierung geprüft. Die Zuordnung zu physischen Retina-Bildschirmpixeln unter macOS benötigt noch eine Prüfung an einem echten Display.
 

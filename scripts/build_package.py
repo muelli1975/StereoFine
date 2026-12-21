@@ -25,16 +25,16 @@ def portable_readme(text):
     return re.sub(r'\]\((?=BUILD_WINDOWS\.md\)|(?:assets/|docs/(?!releases/)))', '](Source/', text)
 
 
-def archive_spec(candidate, commit, system, machine, version="1.4"):
+def archive_spec(candidate, commit, system, machine, version="1.5"):
     if not candidate:
         return f'StereoFine_{version}-dev_{commit[:8]}_{system}_{machine}', 'zip'
     if system == 'Windows' and machine.lower() in {'amd64', 'x86_64'}:
-        return 'StereoFine_1.4_Windows_x64', 'zip'
+        return 'StereoFine_1.5_Windows_x64', 'zip'
     if system == 'Linux' and machine.lower() in {'amd64', 'x86_64'}:
-        return 'StereoFine_1.4_Linux_x64', 'gztar'
+        return 'StereoFine_1.5_Linux_x64', 'gztar'
     if system == 'macOS' and machine.lower() in {'arm64', 'aarch64', 'x86_64'}:
         architecture = 'Intel' if machine.lower() == 'x86_64' else 'AppleSilicon'
-        return f'StereoFine_1.4_macOS_{architecture}', 'zip'
+        return f'StereoFine_1.5_macOS_{architecture}', 'zip'
     raise ValueError(f'Unsupported release target: {system}/{machine}')
 
 
@@ -52,11 +52,11 @@ def application_version(root):
 def require_candidate_version(root):
     # Check both displayed versions before downloading or building anything.
     info = (root/'version_info.txt').read_text('utf-8')
-    if (application_version(root) != '1.4'
-            or "StringStruct('FileVersion', '1.4')" not in info
-            or "StringStruct('ProductVersion', '1.4')" not in info
+    if (application_version(root) != '1.5'
+            or "StringStruct('FileVersion', '1.5')" not in info
+            or "StringStruct('ProductVersion', '1.5')" not in info
             or 'flags=0x0,' not in info):
-        raise RuntimeError('Final candidates require APP_VERSION and Windows metadata set to 1.4 without prerelease flags.')
+        raise RuntimeError('Final candidates require APP_VERSION and Windows metadata set to 1.5 without prerelease flags.')
 
 
 def run(*arguments):
@@ -68,7 +68,7 @@ def main():
     parser.add_argument('--skip-helper-build', action='store_true')
     parser.add_argument('--reuse-native-tools', action='store_true',
                         help='Reuse an already prepared complete native tools tree')
-    parser.add_argument('--candidate', action='store_true', help='Require final 1.4 metadata; build without publishing')
+    parser.add_argument('--candidate', action='store_true', help='Require final 1.5 metadata; build without publishing')
     parser.add_argument('--fixtures', type=Path, default=ROOT/'tests/fixtures/heif')
     args = parser.parse_args()
     if args.candidate:
@@ -98,9 +98,11 @@ def main():
                  '--exclude-module', 'pillow_heif', '--add-data', str(ROOT/'assets')+':assets',
                  '--paths', str(embedded),
                  '--specpath', f'build/{build_kind}-spec']
-    if sys.platform == 'win32': arguments += ['--icon', str(ROOT/'assets/stereofine.ico'), '--version-file', str(ROOT/'version_info.txt')]
     if sys.platform == 'darwin': arguments += ['--icon', str(ROOT/'assets/stereofine.icns')]
-    run(*arguments, 'StereoFine.py')
+    if sys.platform == 'win32':
+        run(sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', 'StereoFine.spec')
+    else:
+        run(*arguments, 'StereoFine.py')
     package = ROOT/f'build/{build_kind}-package/StereoFine'
     if package.exists(): shutil.rmtree(package)
     package.parent.mkdir(parents=True, exist_ok=True)
@@ -145,7 +147,7 @@ def main():
     if args.candidate and sys.platform == 'darwin':
         info = package/'StereoFine.app/Contents/Info.plist'
         data = plistlib.loads(info.read_bytes())
-        data.update(CFBundleShortVersionString='1.4', CFBundleVersion='1.4.0',
+        data.update(CFBundleShortVersionString='1.5', CFBundleVersion='1.5.0',
                     CFBundleIdentifier='org.stereotools.stereofine')
         info.write_bytes(plistlib.dumps(data))
         run('codesign', '--force', '--deep', '--sign', '-', package/'StereoFine.app')
@@ -194,6 +196,18 @@ def main():
                            cwd=extracted, check=True)
             if json.loads(extracted_report.read_text('utf-8')) != checked:
                 raise RuntimeError('Extracted application differs from the pre-archive input checks')
+            for language in ('de', 'en'):
+                settings = executable.parent/'settings.json'
+                settings.write_text(json.dumps({'language': language}), encoding='utf-8')
+                evidence = ROOT/f'build/candidate-batch-{language}.json'
+                batch_check = [str(executable), '--check-batch-display', str(evidence)]
+                if sys.platform.startswith('linux'):
+                    batch_check = ['xvfb-run', '-a', *batch_check]
+                subprocess.run(batch_check, cwd=extracted, check=True, timeout=360)
+                result = json.loads(evidence.read_text('utf-8'))
+                if not result.get('ok') or result['language'] != language:
+                    raise RuntimeError(f'Extracted batch check failed: {language}')
+                settings.unlink(missing_ok=True)
             command = [str(executable)]
             if sys.platform.startswith('linux'):
                 command = ['xvfb-run', '-a', *command]

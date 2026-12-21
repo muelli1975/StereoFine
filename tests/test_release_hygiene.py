@@ -13,12 +13,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ReleaseHygieneTests(unittest.TestCase):
-    def test_development_version_agrees_with_windows_metadata(self):
-        self.assertEqual(APP_VERSION, '1.5-test')
+    def test_release_version_agrees_with_windows_metadata(self):
+        self.assertEqual(APP_VERSION, '1.5')
         text = (ROOT/'version_info.txt').read_text(encoding='utf-8')
         for field in ['FileVersion', 'ProductVersion']:
             self.assertIn(f"StringStruct('{field}', '{APP_VERSION}')", text)
-        self.assertIn('flags=0x2,', text)
+        self.assertIn('flags=0x0,', text)
 
     def test_release_files_exist(self):
         required = [
@@ -28,7 +28,7 @@ class ReleaseHygieneTests(unittest.TestCase):
             "README_EN.md",
             "THIRD_PARTY_NOTICES.md",
             "BUILD_WINDOWS.md",
-            "docs/releases/1.4.md",
+            "docs/releases/1.5.md",
             "StereoFine.spec",
             "version_info.txt",
             "build_windows.ps1",
