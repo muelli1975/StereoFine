@@ -736,7 +736,9 @@ def main():
             with patch.object(app, '_current_look_option', return_value=inactive_look):
                 app.show_folder_settings()
             dialog = app._folder_dialog
+            pump(app, lambda: dialog.cancel_button.winfo_viewable() and dialog.apply_button.winfo_viewable())
             check_opening(dialog, gui.asset_path("stereofine.ico"))
+            assert dialog.cancel_button.winfo_x() + dialog.cancel_button.winfo_width() <= dialog.apply_button.winfo_x()
             look_label = dialog.checkboxes[1].master.grid_slaves(row=3, column=1)[0]
             assert look_label.cget('text') == app._t('folder_off')
             dialog.cancel()
@@ -749,7 +751,6 @@ def main():
             assert not any(value.get() for value in dialog.selection.values())
             assert dialog.apply_button.cget('state') == 'disabled'
             dialog.update_idletasks()
-            assert dialog.cancel_button.winfo_x() + dialog.cancel_button.winfo_width() <= dialog.apply_button.winfo_x()
             button_row = dialog.apply_button.master
             initial_button_y = button_row.winfo_y()
             initial_dialog_height = dialog.winfo_reqheight()
