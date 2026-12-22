@@ -76,7 +76,7 @@ class FolderSettingsDialog(AppWindow):
         buttons.grid(row=9, column=0, columnspan=2, sticky='e', padx=16, pady=(4, 16))
         self.cancel_button = DialogButton(buttons, text=app._t('cancel'), command=self.cancel, ink="#f2f2f2", disabled_ink="#727272")
         self.cancel_button.pack(side='left', padx=(0, 8))
-        self.apply_button = DialogButton(buttons, text=app._t('folder_commit'), command=self.start, ink="#c6a95e", disabled_ink="#727272")
+        self.apply_button = DialogButton(buttons, text=app._t('folder_commit'), command=self.start, ink="#f2f2f2", disabled_ink="#727272")
         self.apply_button.pack(side='left')
         self.apply_button.configure(state='disabled')
         

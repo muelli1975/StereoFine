@@ -1,0 +1,74 @@
+name: Check folder dialog text in StereoFine 1.4
+'on':
+  push:
+    branches:
+    - verify/folder-ink-dec22-1.4
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - name: StereoFine_1.4_Linux_x64.tar.gz
+          platform: linux
+          runner: ubuntu-24.04
+        - name: StereoFine_1.4_macOS_AppleSilicon.zip
+          platform: arm
+          runner: macos-15
+        - name: StereoFine_1.4_macOS_Intel.zip
+          platform: intel
+          runner: macos-15-intel
+        - name: StereoFine_1.4_Windows_x64.zip
+          platform: windows
+          runner: windows-2025
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 70
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: actions/setup-python@v5
+      with:
+        python-version: 3.12.10
+    - run: python -m pip install pyinstaller==6.16.0
+    - name: Rebuild the distributed application and verify the extracted package
+      run: python .github/dialog-focus/build.py "${{ matrix.name }}"
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PYTHONUTF8: '1'
+
+    - id: stage
+      uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        app: StereoFine
+        mode: stage
+        packages: candidate
+        roots: candidate
+    - name: Native desktop check of the final package
+      uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        app: StereoFine
+        mode: native
+        target: ${{ matrix.platform }}
+        sha256: ${{ steps.stage.outputs.sha256 }}
+    - if: runner.os == 'Windows'
+      name: Check text and both pointer and keyboard states in the packaged dialogs
+      shell: bash
+      run: |
+        python -m pip install customtkinter==5.2.2 darkdetect==0.8.0 opencv-python==4.13.0.92 tifffile
+        python .github/dialog-focus/buttons.py candidate
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: evidence-${{ matrix.platform }}
+        path: desktop-evidence
+        retention-days: 7
+    - uses: actions/upload-artifact@v4
+      with:
+        name: release-${{ matrix.platform }}
+        path: candidate/*
+        compression-level: 0
+        if-no-files-found: error
+        retention-days: 7
