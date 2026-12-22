@@ -122,7 +122,7 @@ class LookControlsMixin:
         bind_slider_wheel(self._exposure_slider, self._can_edit_exposure,
                           self._image_control_command(lambda ticks: self._nudge_exposure(ticks * .1)))
         bind_slider_reset(self._exposure_slider, self._can_edit_exposure, lambda: self._set_exposure(0))
-        for sequence in ('<Return>', '<KP_Enter>', '<Tab>', '<Shift-Tab>', '<ISO_Left_Tab>'):
+        for sequence in ('<Return>', '<KP_Enter>'):
             self._exposure_entry.bind(sequence, lambda event: self._commit_exposure_entry(True))
         self._exposure_entry.bind('<FocusIn>', lambda event: self._reset_keyboard_modes())
         self._exposure_entry.bind('<FocusOut>', lambda event: self._commit_exposure_entry(False))
