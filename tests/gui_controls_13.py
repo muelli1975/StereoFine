@@ -738,6 +738,8 @@ def main():
             dialog = app._folder_dialog
             pump(app, lambda: dialog.cancel_button.winfo_viewable() and dialog.apply_button.winfo_viewable())
             check_opening(dialog, gui.asset_path("stereofine.ico"))
+            from stereofine.dialog_buttons import DialogButton
+            assert all(isinstance(b, DialogButton) for b in (dialog.cancel_button, dialog.apply_button))
             assert dialog.cancel_button.winfo_x() + dialog.cancel_button.winfo_width() <= dialog.apply_button.winfo_x()
             look_label = dialog.checkboxes[1].master.grid_slaves(row=3, column=1)[0]
             assert look_label.cget('text') == app._t('folder_off')
@@ -749,7 +751,7 @@ def main():
             assert len(dialog.sources) == 2
             assert set(dialog.selection) == {'aspect', 'look', 'color', 'exposure'}
             assert not any(value.get() for value in dialog.selection.values())
-            assert dialog.apply_button.cget('state') == 'disabled'
+            assert str(dialog.apply_button.cget('state')) == 'disabled'
             dialog.update_idletasks()
             button_row = dialog.apply_button.master
             initial_button_y = button_row.winfo_y()
@@ -759,13 +761,13 @@ def main():
             dialog.selection['look'].set(True)
             dialog.selection['exposure'].set(True)
             dialog._changed()
-            assert dialog.apply_button.cget('state') == 'normal'
+            assert str(dialog.apply_button.cget('state')) == 'normal'
             dialog.start()
             dialog.update_idletasks()
             assert button_row.winfo_y() == initial_button_y
             assert dialog.winfo_reqheight() == initial_dialog_height
             assert dialog.progress.cget('fg_color') == '#333333'
-            assert dialog.cancel_button.cget('state') == 'normal'
+            assert str(dialog.cancel_button.cget('state')) == 'normal'
             pump(app, lambda: app.busy_state == 'idle' and app._folder_dialog is None)
             saved_other = json.loads(other.sidecar_path.read_text('utf-8'))
             assert set(saved_other) == {'schema_version', 'source', 'look', 'photo'}
