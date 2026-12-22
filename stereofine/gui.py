@@ -194,6 +194,30 @@ PREVIEW_RENDER_MAX_WIDTH = 1600
 PREVIEW_RENDER_MAX_HEIGHT = 1000
 PREVIEW_RESIZE_DEBOUNCE_MS = 150
 
+
+def _bind_entry_focus(root):
+    # CTk draws its own border around the native Entry. Restore the exact
+    # per-field style on exit, including the original corner geometry.
+    def enter(event):
+        field = event.widget.master
+        if not isinstance(field, (ctk.CTkEntry, ctk.CTkComboBox)):
+            return
+        if field.cget('state') == 'disabled' or hasattr(field, '_focus_edge'):
+            return
+        field._focus_edge = (field.cget('border_color'), field.cget('border_width'))
+        field.configure(border_color='#c6a95e', border_width=1)
+
+    def leave(event):
+        field = event.widget.master
+        if hasattr(field, '_focus_edge'):
+            color, width = field._focus_edge
+            del field._focus_edge
+            field.configure(border_color=color, border_width=width)
+
+    root.bind_class('Entry', '<FocusIn>', enter, add='+')
+    root.bind_class('Entry', '<FocusOut>', leave, add='+')
+
+
 class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin, NativePreviewMixin, ctk.CTk):
     """GUI shell over the GUI-independent processing core."""
 
@@ -204,6 +228,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         # No CustomTkinter color theme is used as a design source. Every visible
         # color below is explicitly defined by the shared Stereo-Tool standard.
         super().__init__()
+        _bind_entry_focus(self)
         self.withdraw()
         if sys.platform.startswith("linux"):
             self.withdraw()
@@ -721,7 +746,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         self.sbs_suffix_menu.bind("<KP_Enter>", self._on_sbs_suffix_return, add="+")
         self.sbs_suffix_menu.bind("<Escape>", self._on_sbs_suffix_escape, add="+")
         for sequence in ("<Tab>", "<Shift-Tab>", "<ISO_Left_Tab>"):
-            self.sbs_suffix_menu.bind(sequence, self._on_sbs_suffix_return, add="+")
+            self.sbs_suffix_menu.bind(sequence, self._on_sbs_suffix_tab, add="+")
 
         self.save_anaglyph_box = self._checkbox(
             self.sidebar, self._t("save_anaglyph"), self.save_anaglyph, self._on_export_options_changed,
@@ -1569,6 +1594,15 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
 
     def _on_sbs_suffix_edited(self, _event=None) -> None:
         self._commit_sbs_suffix()
+
+    def _on_sbs_suffix_tab(self, event):
+        if not self._commit_sbs_suffix(show_error=True):
+            return "break"
+        # Let Tk traverse normally. Where this is the only input, hand
+        # keyboard control back to the main window after committing.
+        if event.widget.tk_focusNext() is event.widget:
+            self.focus_set()
+            return "break"
 
     def _on_sbs_suffix_return(self, _event=None):
         if self._commit_sbs_suffix(show_error=True):
