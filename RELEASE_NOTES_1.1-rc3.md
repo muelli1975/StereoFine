@@ -43,5 +43,5 @@ from stored Git blobs, preserving canonical file bytes on Windows as well.
 Every platform verifies the complete source snapshot before archiving.
 Image processing is identical to the RC1 revision validated on eleven pairs.
 
-The [image-validation report](https://github.com/muelli1975/StereoFine/blob/development/1.1/docs/VALIDATION_1.1_RC1.md)
+The [image-validation report](https://github.com/muelli1975/StereoFine/blob/v1.1/docs/VALIDATION_1.1_RC1.md)
 continues to describe this unchanged processing revision.

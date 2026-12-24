@@ -1,0 +1,21 @@
+{
+  "repository": "muelli1975/StereoFine",
+  "branch": "verify/keyboard-dec22-1.3",
+  "tag": "v1.3",
+  "previous_tag": "36093d9961715b972458aaca46fdc4d3aa9d289c",
+  "release_id": 437692632,
+  "assets": {
+    "SHA256SUMS.txt": "sha256:bf5d83aa9b34b270b71a10530724f8812c44851c2604d12fab3bc5f794bde2c4",
+    "StereoFine_1.3_Linux_x64.tar.gz": "sha256:2a57a047c1d5b5aa14c1a204a6e3bfe02b00d5dabe12f7fd79f4757d4b14df41",
+    "StereoFine_1.3_macOS_AppleSilicon.zip": "sha256:9e79d95a7a4a57dcbf8c02d0adc783a8e653899274b70457e3a26870160be924",
+    "StereoFine_1.3_macOS_Intel.zip": "sha256:96878dc921a808dde8638a4f5d9f9edc8fb5ed2ef2ad80e5eb7c8c30d1798551",
+    "StereoFine_1.3_Windows_x64.zip": "sha256:9406edfc703c5d667efd04198021bf92742858d3a6d31f47c03aadcea2f86509"
+  },
+  "replace": [
+    "SHA256SUMS.txt",
+    "StereoFine_1.3_Linux_x64.tar.gz",
+    "StereoFine_1.3_macOS_AppleSilicon.zip",
+    "StereoFine_1.3_macOS_Intel.zip",
+    "StereoFine_1.3_Windows_x64.zip"
+  ]
+}
