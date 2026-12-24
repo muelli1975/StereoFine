@@ -43,5 +43,5 @@ RC2 changes versioning and packaging only: the source snapshot is taken before
 PyInstaller from a clean checkout, so Linux/macOS archives also contain the
 unchanged repository build files. Image processing is identical to RC1.
 
-The [image-validation report](https://github.com/muelli1975/StereoFine/blob/development/1.1/docs/VALIDATION_1.1_RC1.md)
+The [image-validation report](https://github.com/muelli1975/StereoFine/blob/v1.1/docs/VALIDATION_1.1_RC1.md)
 continues to describe this unchanged processing revision.

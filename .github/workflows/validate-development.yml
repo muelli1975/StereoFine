@@ -2,6 +2,11 @@ name: Validate StereoFine 1.2 development
 
 on:
   workflow_dispatch:
+    inputs:
+      candidate:
+        description: Build and verify the 1.2 release candidate
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       candidate:
@@ -10,19 +15,6 @@ on:
       windows_only:
         type: boolean
         default: false
-  push:
-    branches: [development/1.2]
-    paths:
-      - '.github/workflows/validate-development.yml'
-      - 'stereofine/**'
-      - 'tests/**'
-      - 'experiments/**'
-      - 'requirements-lock.txt'
-      - 'requirements-heif.txt'
-      - 'requirements-build.txt'
-      - 'native/**'
-      - 'scripts/**'
-      - 'StereoFine.py'
 
 permissions:
   contents: read
@@ -202,15 +194,15 @@ jobs:
       - name: Prepare checksum-pinned stereo, Spatial Photo and orientation fixtures
         run: python scripts/prepare_heif_fixtures.py build/heif-fixtures
       - name: Prepare Linux display for extracted-package startup
-        if: ${{ (inputs.candidate || github.ref_name == 'development/1.2') && runner.os == 'Linux' }}
+        if: ${{ inputs.candidate && runner.os == 'Linux' }}
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y xvfb
       - name: Build both executables and test actual packaged imports
-        if: ${{ !(inputs.candidate || github.ref_name == 'development/1.2') }}
+        if: ${{ !inputs.candidate }}
         run: python scripts/build_development.py --fixtures build/heif-fixtures
       - name: Build final candidate and test actual packaged imports
-        if: ${{ (inputs.candidate || github.ref_name == 'development/1.2') }}
+        if: ${{ inputs.candidate }}
         run: python scripts/build_package.py --candidate --fixtures build/heif-fixtures
       - name: Confirm no HEIF codec is linked into the main application
         shell: bash
@@ -218,7 +210,7 @@ jobs:
           python -c "from pathlib import Path; p=Path('dist'); files=[str(x) for x in p.rglob('*') if x.is_file() and ('pillow_heif' in x.name or '_pillow_heif' in x.name)]; assert not files, files; print('Main application has no HEIF codec')"
       - uses: actions/upload-artifact@v4
         with:
-          name: StereoFine-1.2-${{ (inputs.candidate || github.ref_name == 'development/1.2') && 'candidate' || 'development' }}-${{ matrix.os }}
+          name: StereoFine-1.2-${{ inputs.candidate && 'candidate' || 'development' }}-${{ matrix.os }}
           path: |
             release/StereoFine_1.2*.zip
             release/StereoFine_1.2*.tar.gz
