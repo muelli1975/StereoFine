@@ -1,8 +1,5 @@
 name: StereoFine 1.5 Windows test
 on:
-  push:
-    branches: ['codex/stereofine-1.5-review']
-    paths: ['stereofine/**', 'tests/**', 'StereoFine.spec', 'build_windows.ps1', '.github/workflows/test-windows-15.yml']
   workflow_dispatch:
 permissions:
   contents: read

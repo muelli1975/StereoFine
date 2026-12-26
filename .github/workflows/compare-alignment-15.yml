@@ -1,8 +1,6 @@
 name: StereoFine RootSIFT and XFeat alignment comparison
 on:
-  push:
-    branches: ['codex/stereofine-1.5-review']
-    paths: ['experiments/compare_alignment_15.py', '.github/workflows/compare-alignment-15.yml']
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
