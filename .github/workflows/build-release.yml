@@ -1,26 +1,10 @@
-name: Update StereoFine 1.0
+name: Build and test StereoFine 1.0
 
 env:
   EXIFTOOL_VERSION: '13.59'
 
 on:
   workflow_dispatch:
-  push:
-    branches: [maintenance/1.0-20261020]
-    paths:
-      - '.github/workflows/build-release.yml'
-      - 'stereofine/**'
-      - 'tests/**'
-      - 'scripts/**'
-      - 'requirements*.txt'
-      - 'build_windows.ps1'
-      - 'version_info.txt'
-      - 'RELEASE_NOTES_1.0.md'
-      - 'RELEASE_NOTES_1.0_MAINTENANCE.md'
-      - 'assets/stereofine.jpg'
-      - 'assets/stereofine.ico'
-      - 'assets/stereofine.icns'
-      - 'assets/ready.wav'
 
 permissions:
   contents: read
@@ -223,31 +207,3 @@ jobs:
           name: StereoFine_1.0_macOS_Intel
           path: StereoFine_1.0_macOS_Intel.zip
           if-no-files-found: error
-
-  release:
-    needs: [test, windows, linux, mac-arm64, mac-intel]
-    if: github.ref == 'refs/heads/maintenance/1.0-20261020'
-    runs-on: ubuntu-22.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          path: release-assets
-          merge-multiple: true
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12.10'
-      - name: Verify all native packages
-        run: python scripts/verify_release_packages.py release-assets
-      - name: Update existing 1.0 downloads
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release view v1.0 >/dev/null
-          test "$(gh api repos/${{ github.repository }}/git/ref/tags/v1.0 --jq .object.sha)" = '83e7fb4526df841aaddfc952f27e5b178bd184a9'
-          (cd release-assets && sha256sum *.zip *.tar.gz > SHA256SUMS.txt)
-          gh release upload v1.0 release-assets/* --clobber
-          gh api --method PATCH repos/${{ github.repository }}/git/refs/tags/v1.0 -f sha='${{ github.sha }}' -F force=true
-          gh release edit v1.0 --title 'StereoFine 1.0' --notes-file RELEASE_NOTES_1.0_MAINTENANCE.md --latest
