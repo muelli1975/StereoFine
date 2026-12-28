@@ -31,13 +31,17 @@ from stereofine.worker import JobCancelled, WorkerManager, WorkerMessageKind
 
 def _import_gui_without_customtkinter_runtime():
     """Import gui.py for logic-only tests without requiring a display/CTk install."""
-    module = types.ModuleType("customtkinter")
-    module.CTk = type("CTk", (object,), {})
-    for widget in ("CTkButton", "CTkCheckBox", "CTkOptionMenu"):
-        setattr(module, widget, type(widget, (object,), {}))
-    sys.modules["customtkinter"] = module
-    sys.modules.pop("stereofine.gui", None)
     import importlib
+    try:
+        import customtkinter
+    except ModuleNotFoundError as exc:
+        if exc.name != "customtkinter":
+            raise
+        module = types.ModuleType("customtkinter")
+        for widget in ("CTk", "CTkButton", "CTkCheckBox", "CTkOptionMenu",
+                       "CTkSlider", "CTkToplevel", "CTkScrollableFrame"):
+            setattr(module, widget, type(widget, (object,), {}))
+        sys.modules["customtkinter"] = module
     return importlib.import_module("stereofine.gui")
 
 
