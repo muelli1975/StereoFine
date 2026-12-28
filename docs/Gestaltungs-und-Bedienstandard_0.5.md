@@ -143,7 +143,7 @@ Die Schrift der Oberfläche folgt der Systemskalierung. Die tatsächliche Schrif
 
 ### F1-Hilfe
 
-Eine vorhandene F1-Hilfe erhält einen neutralen, eckigen Button „F1 · Bedienhilfe“ bzw. „F1 · Controls“ am bisherigen Zugang. Die Beschriftung bleibt vollständig sichtbar. Maßgeblich sind die Zustände des normalen Buttons aus Abschnitt 4, einschließlich des einzelnen gestrichelten Fokusrahmens und des goldenen Hover-Rahmens. Bei Platzmangel in der Fußleiste dürfen Nachbarelemente in eine eigene Zeile wechseln.
+Eine vorhandene F1-Hilfe erhält einen neutralen, eckigen Button „F1 · Bedienhilfe“ bzw. „F1 · Controls“ am bisherigen Zugang. Als gemeinsames Mindestmaß gelten 112 × 28 logische Pixel. Bei größerer Systemschrift wächst der Button so weit, dass die Beschriftung vollständig sichtbar bleibt. Maßgeblich sind die Zustände des normalen Buttons aus Abschnitt 4, einschließlich des einzelnen gestrichelten Fokusrahmens und des goldenen Hover-Rahmens. Bei Platzmangel in der Fußleiste dürfen Nachbarelemente in eine eigene Zeile wechseln.
 
 Klick, Leertaste, Enter und Ziffernblock-Enter am fokussierten Button sowie F1 öffnen dieselbe vorhandene Hilfe. Wiederholtes Öffnen darf keine doppelten Fenster erzeugen. Escape schließt die Hilfe und gibt den Fokus an das aufrufende Fenster zurück. Hilfetexte und anwendungsspezifische Kürzel bleiben erhalten.
 
