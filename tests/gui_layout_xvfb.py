@@ -66,16 +66,15 @@ def main() -> None:
             app.update_idletasks()
             app.update()
 
-            # At the normal 1400x850 launch size the established compact layout
-            # layout stays intact, but tighter status row metrics must leave a
-            # materially larger scrollable control area above it.
+            # Version 1.5 already reserves two lines for the model, file and
+            # warning. Keep all status lines. The extra 10 px go to the viewport.
             assert app.winfo_width() == 1400
-            assert app.winfo_height() == 850
-            assert app.status_frame.winfo_height() <= 220, app.status_frame.winfo_height()
+            assert app.winfo_height() == 860
+            assert app.status_frame.winfo_height() == 276, app.status_frame.winfo_height()
             # The compact v41-style one-button action slot is restored: the
             # start button itself becomes Cancel while work runs, so no second
             # permanent button row consumes sidebar height.
-            assert app.sidebar_bottom.winfo_height() <= 445, app.sidebar_bottom.winfo_height()
+            assert app.sidebar_bottom.winfo_height() <= 489, app.sidebar_bottom.winfo_height()
             # The scrollable controls stay visually bounded by the two subtle
             # one-pixel separators around the scroll area. This
             # checks the actually rendered screen pixels, not only widget
@@ -119,8 +118,8 @@ def main() -> None:
             assert app.start_button.cget("text_color") == gui.GOLD_LIGHT
             assert app.start_button.cget("border_color") == gui.GOLD_DARK
 
-            # Ordinary buttons remain SplatTricia-style secondary actions: dark
-            # gray border at rest and on hover, no accidental gold decoration.
+            # Secondary buttons keep the dark fill and gain a gold outline
+            # when the pointer enters.
             assert app.choose_output_button.cget("border_color") == gui.BORDER
             assert app.choose_output_button.cget("hover_color") == gui.HOVER_BG
 
@@ -180,7 +179,13 @@ def main() -> None:
                 - app.sidebar_header.winfo_height()
                 - app.sidebar_bottom.winfo_height()
             )
-            assert available_scroll_height >= 300, available_scroll_height
+            assert available_scroll_height >= 274, available_scroll_height
+            app.geometry("1400x850")
+            app.update_idletasks(); app.update()
+            previous = app.sidebar._parent_canvas.winfo_height()
+            app.geometry("1400x860")
+            app.update_idletasks(); app.update()
+            assert app.sidebar._parent_canvas.winfo_height() == previous + 10
 
             # The startup geometry must never be centered partly outside the
             # available display.  This guards the cropped-sidebar screenshot
@@ -203,22 +208,13 @@ def main() -> None:
             app._on_grid_mode_changed()
             assert app.grid_spacing_menu.cget("state") == "normal"
 
-            # Mouse-wheel scrolling stays on CustomTkinter's native path, as in
-            # the stable one-file line.  A normal child control must be accepted
-            # by CTkScrollableFrame itself; StereoFine must not install a second
-            # competing global wheel handler.
+            # Use the actual platform event on a visible child of the sidebar.
             canvas = app.sidebar._parent_canvas
             before_yview = canvas.yview()
-            class _WheelEvent:
-                pass
-            wheel_event = _WheelEvent()
-            wheel_event.widget = app.fullscreen_button
             if sys.platform.startswith("linux"):
-                wheel_event.num = 5
-                wheel_event.delta = 0
+                app.fullscreen_button._canvas.event_generate("<Button-5>")
             else:
-                wheel_event.delta = -120
-            app.sidebar._mouse_wheel_all(wheel_event)
+                app.fullscreen_button._canvas.event_generate("<MouseWheel>", delta=-120)
             app.update_idletasks(); app.update()
             after_yview = canvas.yview()
             assert after_yview[0] > before_yview[0], (before_yview, after_yview)
@@ -256,7 +252,7 @@ def main() -> None:
             assert app.output_aspect.get() == "original"
             assert app.output_aspect_display.get() == "Original"
             assert not hasattr(app, "output_mode")
-            assert app.help_footer_label.cget("text") == "F1 · Keyboard help"
+            assert app.help_footer_label.cget("text") == "F1 · Controls"
             assert app.help_footer_label.cget("text_color") == gui.GOLD_LIGHT
             assert "90° right" in app.left_orientation_menu.cget("values")
 
@@ -285,9 +281,9 @@ def main() -> None:
                 except Exception:
                     pass
             # The formerly clipped bottom-left Crop block must include both rows.
-            assert "Crop" in help_texts, help_texts
+            assert "Alignment and crop" in help_texts, help_texts
             assert "Move crop" in help_texts, help_texts
-            assert "Zoom" in help_texts, help_texts
+            assert "Crop zoom" in help_texts, help_texts
             app._close_shortcuts_help()
 
             # Walk every currently visible widget and make sure the English GUI

@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from . import ui_standard as ui
+from . import ui_sidebar
+from . import ui_ctk as ui_widgets
 import math
 import queue
 from collections import OrderedDict
@@ -109,7 +112,7 @@ from .theme import (
 from .worker import CancellationToken, WorkerManager, WorkerMessageKind
 
 WINDOW_WIDTH = 1400
-WINDOW_HEIGHT = 850
+WINDOW_HEIGHT = 860
 SIDEBAR_WIDTH = 340
 STATUS_SYMBOL_COLUMN_WIDTH = 36
 STATUS_ROW_HEIGHT = 19
@@ -230,6 +233,8 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         # No CustomTkinter color theme is used as a design source. Every visible
         # color below is explicitly defined by the shared Stereo-Tool standard.
         super().__init__()
+        ui.install(self)
+        ui_sidebar.install(self)
         _bind_entry_focus(self)
         self.withdraw()
         if sys.platform.startswith("linux"):
@@ -457,7 +462,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         return (FONT_FAMILY, size, weight)
 
     def _secondary_button(self, parent, text: str, command, **kwargs):
-        button = ctk.CTkButton(
+        button = ui_widgets.CTkButton(
             parent,
             text=text,
             command=self._image_control_command(command),
@@ -475,13 +480,13 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         return button
 
     def _primary_button(self, parent, text: str, command, **kwargs):
-        button = ctk.CTkButton(
+        button = ui_widgets.CTkButton(
             parent,
             text=text,
             command=self._image_control_command(command),
             fg_color=SECONDARY_BG,
             hover_color=GOLD_LIGHT,
-            border_color=GOLD_DARK,
+            border_color=GOLD_DARK, role="start",
             border_width=1,
             text_color=GOLD_LIGHT,
             text_color_disabled=TEXT_DISABLED,
@@ -492,7 +497,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         return button
 
     def _checkbox(self, parent, text: str, variable, command=None):
-        box = ctk.CTkCheckBox(
+        box = ui_widgets.CTkCheckBox(
             parent,
             text=text,
             variable=variable,
@@ -512,7 +517,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
 
     def _option_menu(self, parent, *, values: list[str], variable, command=None,
                      menu_class=None, **options):
-        menu = (menu_class or ctk.CTkOptionMenu)(
+        menu = (menu_class or ui_widgets.CTkOptionMenu)(
             parent,
             values=values,
             variable=variable,
@@ -638,7 +643,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             variable=self.language_display,
             command=self._on_language_changed,
         )
-        self.language_menu.configure(width=92)
+        self.language_menu.configure(width=96)
         self.language_menu.grid(row=0, column=1, sticky="e", padx=(0, 20), pady=(20, 2))
         self.header_separator = self._separator(self.sidebar_header, 2)
 
@@ -1318,7 +1323,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             fg_color=SECONDARY_BG,
             hover_color=GOLD_LIGHT,
             text_color=GOLD_LIGHT,
-            border_color=GOLD_DARK,
+            border_color=GOLD_DARK, role="start",
         )
 
     def _set_start_button_hover(self) -> None:
@@ -1338,7 +1343,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             fg_color=SECONDARY_BG,
             hover_color=DANGER_HOVER,
             text_color=TEXT_PRIMARY,
-            border_color=DANGER,
+            border_color=DANGER, role="danger",
         )
 
     def _set_start_button_cancelling(self) -> None:
@@ -3797,14 +3802,15 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         self.update_idletasks()
         screen_w = max(1, self.winfo_screenwidth())
         screen_h = max(1, self.winfo_screenheight())
-        # Keep the established 1400x850 workspace where it fits, but never
+        # Keep the established 1400x860 workspace where it fits, but never
         # center a larger window partly off-screen on smaller displays.
-        width = min(WINDOW_WIDTH, max(1100, screen_w - 40))
-        height = min(WINDOW_HEIGHT, max(700, screen_h - 80))
-        width = min(width, screen_w)
-        height = min(height, screen_h)
-        x = max(0, (screen_w - width) // 2)
-        y = max(0, (screen_h - height) // 2)
+        # Tk returns physical screen pixels. CTk scales only the size, not x/y.
+        scale = self._get_window_scaling()
+        width = min(WINDOW_WIDTH, max(1, int((screen_w - 40) / scale)))
+        height = min(WINDOW_HEIGHT, max(1, int((screen_h - 90) / scale)))
+        self.minsize(min(1100, width), min(700, height))
+        x = max(0, (screen_w - round(width * scale)) // 2)
+        y = max(0, (screen_h - round(height * scale)) // 2)
         self.geometry(f"{width}x{height}+{x}+{y}")
 
     def _on_close(self) -> None:

@@ -33,6 +33,8 @@ def _import_gui_without_customtkinter_runtime():
     """Import gui.py for logic-only tests without requiring a display/CTk install."""
     module = types.ModuleType("customtkinter")
     module.CTk = type("CTk", (object,), {})
+    for widget in ("CTkButton", "CTkCheckBox", "CTkOptionMenu"):
+        setattr(module, widget, type(widget, (object,), {}))
     sys.modules["customtkinter"] = module
     sys.modules.pop("stereofine.gui", None)
     import importlib

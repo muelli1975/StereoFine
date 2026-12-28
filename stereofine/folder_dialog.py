@@ -1,4 +1,5 @@
 """The themed, independently selectable folder-preference action."""
+from . import ui_ctk as ui_widgets
 from .dialog_buttons import DialogButton
 from copy import deepcopy
 from pathlib import Path
@@ -54,7 +55,7 @@ class FolderSettingsDialog(AppWindow):
                    f'{format_exposure(self.exposure, app.settings.language)} EV')]
         self.checkboxes = []
         for row, (key, title, value) in enumerate(values, 2):
-            box = ctk.CTkCheckBox(frame, text=title, variable=self.selection[key], command=self._changed,
+            box = ui_widgets.CTkCheckBox(frame, text=title, variable=self.selection[key], command=self._changed,
                 fg_color=GOLD_DARK, hover_color=GOLD_LIGHT, border_color=BORDER,
                 text_color=TEXT_PRIMARY, font=app._font(13))
             box.grid(row=row, column=0, sticky='w', padx=16, pady=9)

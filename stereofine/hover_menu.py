@@ -1,8 +1,12 @@
 """A themed option-menu popup whose hover callbacks leave Tk responsive."""
 from __future__ import annotations
 
+from . import ui_ctk as ui_widgets
 import sys
 import tkinter as tk
+from tkinter import font
+from PIL import ImageTk
+from . import ui_standard as ui
 
 import customtkinter as ctk
 from .app_window import AppWindow
@@ -40,7 +44,7 @@ class ModalScrollableFrame(ctk.CTkScrollableFrame):
         return self.winfo_toplevel().bind(sequence, func, add)
 
 
-class HoverOptionMenu(ctk.CTkOptionMenu):
+class HoverOptionMenu(ui_widgets.CTkOptionMenu):
     def __init__(self, *args, before_open=None, on_hover=None, on_cancel=None, dismiss_checkbox=None, **kwargs):
         self.popup = None
         self.before_open, self.on_hover, self.on_cancel = before_open, on_hover, on_cancel
@@ -71,7 +75,11 @@ class HoverOptionMenu(ctk.CTkOptionMenu):
         header_height, header_padding = 20, (10, 3)
         content_height = len(values)*30 + len(self.section_headers)*(header_height + sum(header_padding)) + 10
         height = min(round(content_height*scale), max(below, above), int((b-t)*.82))
-        width = max(round(260*scale), self.winfo_width())
+        face = font.Font(root=self, font=self._text_label.cget("font"))
+        mark = face.metrics("linespace")
+        labels = [*values, *self.section_headers.values()]
+        required = max((face.measure(value) for value in labels), default=0) + mark + round(52*scale)
+        width = max(round(260*scale), self.winfo_width(), required)
         width = min(width, r-l-16)
         x = max(l+8, min(r-width-8, self.winfo_rootx()))
         y = (self.winfo_rooty()+self.winfo_height()+3 if below >= height
@@ -83,13 +91,18 @@ class HoverOptionMenu(ctk.CTkOptionMenu):
         self._popup_frame = frame
         self._popup_buttons = []
         header_font = ctk.CTkFont(size=12, weight='bold')
+        icon = max(12, round(mark / scale))
+        self._ticks = [
+            ctk.CTkImage(light_image=ImageTk.getimage(ui.tick(self, active, 2 * icon)),
+                         size=(icon, icon)) for active in (False, True)
+        ]
         for index, value in enumerate(values):
             if index in self.section_headers:
                 header = ctk.CTkLabel(frame, text=self.section_headers[index], height=header_height,
                     anchor='w', text_color=GOLD_LIGHT, font=header_font)
                 header.pack(fill='x', padx=8, pady=header_padding)
                 self._popup_headers[index] = header
-            button = ctk.CTkButton(frame, text=value, height=28, anchor='w', corner_radius=0,
+            button = ctk.CTkButton(frame, text=value, image=self._ticks[value == self.get()], height=28, anchor='w', corner_radius=0,
                 fg_color=SECONDARY_BG, hover_color=HOVER_BG, text_color=TEXT_PRIMARY,
                 font=self.cget('font'), command=lambda i=index: self._choose(i))
             button.pack(fill='x', pady=1)
