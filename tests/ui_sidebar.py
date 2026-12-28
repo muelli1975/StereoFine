@@ -18,7 +18,7 @@ def sidebar(dpi):
             x,y,r,b=bounds
             scale=dpi/96
             data=record[mode]={'rect':bounds,'changes':[]}
-            u.SetCursorPos(x+int(95*scale),y+int(180*scale))
+            u.SetCursorPos(x+int(95*scale),y+int(143*scale))
             time.sleep(.25)
             def snap(stage):
                 time.sleep(.3)

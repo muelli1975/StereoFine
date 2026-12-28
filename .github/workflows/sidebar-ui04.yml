@@ -8,13 +8,13 @@ permissions:
   actions: read
 jobs:
   windows-test:
-    if: contains(github.event.head_commit.message, '[ui04-sidebar]')
+    if: contains(github.event.head_commit.message, '[ui05-sidebar]')
     runs-on: windows-2022
     timeout-minutes: 65
     env:
       OPENBLAS_NUM_THREADS: '1'
       PYTHONUTF8: '1'
-      REVIEW_SHA: 271d554b5ced4df9241c7cebabf04fa4606ff02d4ceffda4b0f89b0936114814
+      REVIEW_SHA: 8e77ed061644ad69c7f93afbec48263fbb4a0c4f0a581a268267de4596eb35e1
     steps:
     - uses: actions/checkout@v4
       with:
@@ -28,7 +28,7 @@ jobs:
       with:
         name: StereoFine-1.6-Windows-Test
         github-token: ${{ github.token }}
-        run-id: 52300725374
+        run-id: 52304866767
         path: ui-package
     - run: python -m pip install Pillow
     - run: python tests/ui_sidebar.py StereoFine 1.6
