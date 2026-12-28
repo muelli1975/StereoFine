@@ -623,20 +623,25 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         self._bind_view_controls()
 
     def _build_sidebar_header(self) -> None:
+        # Keep both separators and at least one full input row on short desktops.
+        _, top, _, bottom = ui.work_area(self)
+        compact = (bottom - top) / self._get_window_scaling() < 740
+        title_gap = 8 if compact else 20
+        subtitle_gap = 4 if compact else 14
         ctk.CTkLabel(
             self.sidebar_header,
             text=APP_NAME,
             text_color=GOLD_LIGHT,
             font=self._font(26, "bold"),
             anchor="w",
-        ).grid(row=0, column=0, sticky="ew", padx=(20, 8), pady=(20, 2))
+        ).grid(row=0, column=0, sticky="ew", padx=(20, 8), pady=(title_gap, 2))
         ctk.CTkLabel(
             self.sidebar_header,
             text=self._t("subtitle"),
             text_color=TEXT_SECONDARY,
             font=self._font(14),
             anchor="w",
-        ).grid(row=1, column=0, columnspan=2, sticky="ew", padx=20, pady=(0, 14))
+        ).grid(row=1, column=0, columnspan=2, sticky="ew", padx=20, pady=(0, subtitle_gap))
         self.language_menu = self._option_menu(
             self.sidebar_header,
             values=["Deutsch", "English"],
@@ -644,7 +649,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             command=self._on_language_changed,
         )
         self.language_menu.configure(width=96)
-        self.language_menu.grid(row=0, column=1, sticky="e", padx=(0, 20), pady=(20, 2))
+        self.language_menu.grid(row=0, column=1, sticky="e", padx=(0, 20), pady=(title_gap, 2))
         self.header_separator = self._separator(self.sidebar_header, 2)
 
     def _build_sidebar_controls(self) -> None:
@@ -946,18 +951,11 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         help_footer.grid(row=6, column=0, sticky="ew", padx=20, pady=(1, 12))
         help_footer.grid_columnconfigure(0, weight=1)
         footer_font = self._font(12, "bold")
-        self.help_footer_label = ctk.CTkLabel(
-            help_footer,
-            text=self._t("help_footer"),
-            text_color=GOLD_LIGHT,
-            font=footer_font,
-            anchor="w",
-            cursor="hand2",
+        self.help_footer_label = ui_widgets.CTkButton(
+            help_footer, text=self._t("help_footer"), command=self.show_shortcuts_help,
+            font=self._font(13), width=112, height=28,
         )
         self.help_footer_label.grid(row=0, column=0, sticky="w", padx=(0, 8))
-        self.help_footer_label.bind("<Button-1>", self.show_shortcuts_help)
-        self.help_footer_label.bind("<Enter>", lambda _e: self.help_footer_label.configure(text_color=TEXT_PRIMARY))
-        self.help_footer_label.bind("<Leave>", lambda _e: self.help_footer_label.configure(text_color=GOLD_LIGHT))
         self.favorite_filter_label = ctk.CTkLabel(
             help_footer, text=self._t('favorite_filter'), text_color=TEXT_DISABLED,
             font=footer_font, anchor='e',
@@ -3800,6 +3798,10 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
 
     def _center_window(self) -> None:
         self.update_idletasks()
+        if sys.platform == "win32":
+            ui.fit_window(self, WINDOW_WIDTH, WINDOW_HEIGHT, (1100, 700),
+                          scale=self._get_window_scaling())
+            return
         screen_w = max(1, self.winfo_screenwidth())
         screen_h = max(1, self.winfo_screenheight())
         # Keep the established 1400x860 workspace where it fits, but never
