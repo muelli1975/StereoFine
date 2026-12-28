@@ -24,6 +24,10 @@ jobs:
       shell: powershell
     - run: python tests/ui_prepare.py stereofine/ui_standard.py
       name: Include opt-in measurement in the test build
+    - name: Snapshot the instrumented source locally for the clean-tree packaging check
+      run: |
+        git add -- stereofine/gui.py
+        git -c user.name="Windows test runner" -c user.email="test@localhost" commit -m "Local opt-in EXE probe for $env:GITHUB_SHA"
     - name: Restore verified ExifTool package
       env:
         GH_TOKEN: ${{ github.token }}
