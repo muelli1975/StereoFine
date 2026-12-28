@@ -355,7 +355,7 @@ def check_visible_shortcuts(app):
         from tests.gui_final_update import windows_theme
 
         assert windows_theme(window) == 1
-    help_label = app.help_footer_label._label
+    help_label = app.help_footer_label._text_label
     help_label.event_generate('<Button-1>')
     pump(app, lambda: app._shortcut_help_window is None)
     help_label.event_generate('<Button-1>')
@@ -461,7 +461,8 @@ def check_visible_shortcuts(app):
 
 def check_favorite_filter(app, first, middle, last):
     label = app.favorite_filter_label
-    assert label.cget('font') is app.help_footer_label.cget('font')
+    assert app.help_footer_label.role == 'normal'
+    assert app.help_footer_label.winfo_width() >= round(112 * app._get_window_scaling()) - 1
     assert label.winfo_rooty() == app.help_footer_label.winfo_rooty()
     assert label.winfo_rootx() >= app.help_footer_label.winfo_rootx() + app.help_footer_label.winfo_width()
     assert label.winfo_rootx() + label.winfo_width() <= app.sidebar_bottom.winfo_rootx() + app.sidebar_bottom.winfo_width()

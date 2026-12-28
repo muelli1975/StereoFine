@@ -253,7 +253,8 @@ def main() -> None:
             assert app.output_aspect_display.get() == "Original"
             assert not hasattr(app, "output_mode")
             assert app.help_footer_label.cget("text") == "F1 · Controls"
-            assert app.help_footer_label.cget("text_color") == gui.GOLD_LIGHT
+            assert app.help_footer_label.role == "normal"
+            assert app.help_footer_label._text_label.cget("fg") == gui.ui.TEXT
             assert "90° right" in app.left_orientation_menu.cget("values")
 
             # F1 help may use a comfortably larger desktop window, but must
