@@ -21,6 +21,7 @@ class KeyboardFocusTests(unittest.TestCase):
     def setUp(self):
         gui = _import_gui_without_customtkinter_runtime()
         self.app = object.__new__(gui.StereoFineApp)
+        self.app.tk = None  # No Tk interpreter in this logic-only fixture.
         self.app._init_native_preview()
         app = self.app
         app.current = types.SimpleNamespace(state=PairState())

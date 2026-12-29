@@ -118,6 +118,7 @@ class OutputPreferencesTests(unittest.TestCase):
     def test_text_entry_shortcuts_do_not_call_image_actions(self):
         gui = _import_gui_without_customtkinter_runtime()
         app = object.__new__(gui.StereoFineApp)
+        app.tk = None  # No Tk interpreter in this logic-only fixture.
         calls = []
         guarded = app._shortcut_handler(lambda event: calls.append(event))
         for kind in ('Entry', 'TEntry', 'TCombobox', 'Text', 'Spinbox'):
@@ -133,6 +134,7 @@ class OutputPreferencesTests(unittest.TestCase):
     def test_suffix_confirmation_and_selection_return_to_image_controls(self):
         gui = _import_gui_without_customtkinter_runtime()
         app = object.__new__(gui.StereoFineApp)
+        app.tk = None  # No Tk interpreter in this logic-only fixture.
         focus = []
         app.focus_set = lambda: focus.append('image')
         app._commit_sbs_suffix = lambda **kw: True
@@ -146,6 +148,7 @@ class OutputPreferencesTests(unittest.TestCase):
     def test_other_actions_release_editor_before_running_their_command(self):
         gui = _import_gui_without_customtkinter_runtime()
         app = object.__new__(gui.StereoFineApp)
+        app.tk = None  # No Tk interpreter in this logic-only fixture.
         entry, other = object(), object()
         app.sbs_suffix_menu = SimpleNamespace(_entry=entry)
         focused = [entry]
@@ -163,6 +166,7 @@ class OutputPreferencesTests(unittest.TestCase):
     def test_pointer_keeps_typing_only_inside_the_suffix_entry(self):
         gui = _import_gui_without_customtkinter_runtime()
         app = object.__new__(gui.StereoFineApp)
+        app.tk = None  # No Tk interpreter in this logic-only fixture.
         entry = object()
         app.sbs_suffix_menu = SimpleNamespace(_entry=entry)
         focused = [entry]

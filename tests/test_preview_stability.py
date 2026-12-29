@@ -39,6 +39,7 @@ class PreviewStabilityTests(unittest.TestCase):
     def app(self):
         gui = _import_gui_without_customtkinter_runtime()
         app = object.__new__(gui.StereoFineApp)
+        app.tk = None  # No Tk interpreter in this logic-only fixture.
         app._init_native_preview()
         app.current = SimpleNamespace(state=PairState(), source='source', source_stamp='stamp')
         app.busy_state = 'idle'

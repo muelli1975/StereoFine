@@ -35,6 +35,7 @@ class ManualDeviationTests(unittest.TestCase):
     def app(self, state):
         gui = _import_gui_without_customtkinter_runtime()
         app = object.__new__(gui.StereoFineApp)
+        app.tk = None  # No Tk interpreter in this logic-only fixture.
         app.current = types.SimpleNamespace(state=state)
         app.busy_state = 'idle'
         self.scheduled = []
