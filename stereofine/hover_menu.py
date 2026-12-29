@@ -85,8 +85,7 @@ class HoverOptionMenu(ui_widgets.CTkOptionMenu):
         y = (self.winfo_rooty()+self.winfo_height()+3 if below >= height
              else max(t+8, self.winfo_rooty()-height-3))
         tk.Toplevel.geometry(window, f'{width}x{max(80,height)}{x:+d}{y:+d}')
-        frame = ModalScrollableFrame(window, fg_color=SECONDARY_BG, corner_radius=0,
-            scrollbar_button_color=BORDER, scrollbar_button_hover_color=HOVER_BG)
+        frame = ModalScrollableFrame(window, fg_color=SECONDARY_BG, corner_radius=0)
         frame.pack(fill='both', expand=True, padx=1, pady=1)
         self._popup_frame = frame
         self._popup_buttons = []

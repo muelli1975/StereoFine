@@ -38,7 +38,7 @@ def _import_gui_without_customtkinter_runtime():
         if exc.name != "customtkinter":
             raise
         module = types.ModuleType("customtkinter")
-        for widget in ("CTk", "CTkButton", "CTkCheckBox", "CTkOptionMenu",
+        for widget in ("CTk", "CTkButton", "CTkCheckBox", "CTkOptionMenu", "CTkComboBox",
                        "CTkSlider", "CTkToplevel", "CTkScrollableFrame"):
             setattr(module, widget, type(widget, (object,), {}))
         sys.modules["customtkinter"] = module

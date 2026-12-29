@@ -105,6 +105,14 @@ class CTkCheckBox(_Control, ctk.CTkCheckBox):
         self._canvas.itemconfig("checkmark", fill=ui.TEXT)
 
 
+class CTkComboBox(ctk.CTkComboBox):
+    """Keep the editable text, arrow shape and bindings supplied by CTk."""
+    def _draw(self, *args, **kwargs):
+        super()._draw(*args, **kwargs)
+        ink = ui.MUTED if self._state == "disabled" else ui.LIGHT
+        self._canvas.itemconfig("dropdown_arrow", fill=ink)
+
+
 class CTkOptionMenu(_Control, ctk.CTkOptionMenu):
     def __init__(self, *args, lines=1, **kwargs):
         kwargs.update(corner_radius=0, dynamic_resizing=False)

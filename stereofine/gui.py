@@ -598,8 +598,6 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             width=SIDEBAR_WIDTH,
             corner_radius=0,
             fg_color=SECONDARY_BG,
-            scrollbar_button_color=BORDER,
-            scrollbar_button_hover_color=HOVER_BG,
         )
         self.sidebar.grid(row=1, column=0, sticky="nsew")
         self.sidebar.grid_columnconfigure(0, weight=1)
@@ -738,7 +736,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             self.sidebar, self._t("custom_sbs_suffix"), self.use_custom_sbs_suffix, self._on_export_options_changed,
         )
         self.custom_sbs_suffix_box.grid(row=row, column=0, sticky="w", padx=20, pady=(0, 4)); row += 1
-        self.sbs_suffix_menu = ctk.CTkComboBox(
+        self.sbs_suffix_menu = ui_widgets.CTkComboBox(
             self.sidebar, variable=self.sbs_suffix_display,
             values=suffix_labels(self.settings.language), command=self._on_sbs_suffix_selected,
             fg_color=SECONDARY_BG, border_color=BORDER,

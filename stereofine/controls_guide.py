@@ -10,7 +10,7 @@ from .app_window import AppWindow
 from .controls_help import HELP_TEXT_DE, HELP_TEXT_EN
 from .hover_menu import ModalScrollableFrame, work_area
 from .theme import (
-    APP_BG, PANEL_BG, SECONDARY_BG, BORDER, HOVER_BG, GOLD_LIGHT, TEXT_PRIMARY,
+    APP_BG, PANEL_BG, SECONDARY_BG, BORDER, GOLD_LIGHT, TEXT_PRIMARY,
     restore_dark_titlebar,
 )
 
@@ -63,8 +63,7 @@ class ControlsGuide(AppWindow):
         outer.pack(fill='both', expand=True, padx=18, pady=18)
         ctk.CTkLabel(outer, text=app._t('help_heading'), text_color=GOLD_LIGHT,
             font=app._font(22, 'bold'), anchor='w').pack(fill='x', padx=18, pady=(14, 10))
-        self.content = ModalScrollableFrame(outer, fg_color='transparent', corner_radius=0,
-            scrollbar_button_color=BORDER, scrollbar_button_hover_color=HOVER_BG)
+        self.content = ModalScrollableFrame(outer, fg_color='transparent', corner_radius=0)
         self.content.pack(fill='both', expand=True, padx=16, pady=(0, 16))
         l, t, r, b = work_area(app)
         available = (r-l-48)/self.scale
