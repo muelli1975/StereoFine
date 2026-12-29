@@ -1110,7 +1110,15 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         add_label("near_far", 9)
         add_label("warning", 10, height=STATUS_WARNING_HEIGHT, muted=True, bold=True,
                   two_lines=True)
-        self._status_line_widgets["warning"].configure(text_color=GOLD_LIGHT)
+        warning = self._status_line_widgets["warning"]
+        warning.configure(text_color=GOLD_LIGHT)
+        if self.tk.call("tk", "windowingsystem") == "x11":
+            # Tk 8.6 may measure the bitmap emoji fallback as zero or thousands
+            # of pixels. Keep the two reserved lines and use a text glyph.
+            face = warning._label.cget("font")
+            symbol = self.tk.call("font", "actual", face, "-family", "--", "⚠")
+            if "emoji" in symbol.lower() and "DejaVu Sans" in self.tk.call("font", "families"):
+                warning.configure(font=("DejaVu Sans", 12, "bold"))
         add_spacer(11)
         add_label("floating_title", 12, bold=True)
         add_label("floating_values", 13, muted=True)

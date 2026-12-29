@@ -109,6 +109,12 @@ def main():
                                     language, scale, case, name, 'height', inner.winfo_reqheight(), label.winfo_height())
                                 assert inner.winfo_reqwidth() <= label.winfo_width(), (
                                     language, scale, case, name, 'width', inner.winfo_reqwidth(), label.winfo_width())
+                            if case == 'warning':
+                                warning = app._status_line_widgets['warning']
+                                face = warning._label.cget('font')
+                                width = app.tk.call('font', 'measure', face, '⚠')
+                                assert 0 < width <= 24 * scale, (language, scale, 'warning glyph', width)
+                                assert warning.cget('font')[1:] == (12, 'bold')
                             if case == 'long-input':
                                 assert '…' in app._status_line_widgets['input'].cget('text')
                                 assert len(app._status_line_widgets['input'].cget('text').splitlines()) == 2
