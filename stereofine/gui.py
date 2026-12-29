@@ -233,7 +233,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         # No CustomTkinter color theme is used as a design source. Every visible
         # color below is explicitly defined by the shared Stereo-Tool standard.
         super().__init__()
-        ui.install(self)
+        ui.install(self, ctk_theme=ctk.ThemeManager.theme)
         ui_sidebar.install(self)
         _bind_entry_focus(self)
         self.withdraw()
