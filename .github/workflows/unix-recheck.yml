@@ -43,6 +43,14 @@ jobs:
         line='  check_panel(images,sizes[-1][2],ImageGrab.grab().size)'
         assert s.count(line)==1
         s=s.replace(line,'  screen=ImageGrab.grab().size').replace('  assert all(max',line.replace('ImageGrab.grab().size','screen')+'\n  assert all(max')
+        # Ignore only a fully uniform root desktop before the compositor paints any window.
+        # Keep the raw contact sheet, geometry and every non-uniform sample, including empty window frames.
+        s=s.replace('  check_panel(images,sizes[-1][2],screen)', '''  visible=list(images)
+          while visible and all(low==high for low,high in visible[0][1].getextrema()):
+           print('Uniform pre-window desktop',visible[0][0],flush=True)
+           visible.pop(0)
+          assert len(visible)>=2 and visible[0][0]<=150
+          check_panel(visible,sizes[-1][2],screen)''')
         p.write_text(s)
         PYTHON
       shell: bash
