@@ -1,0 +1,16 @@
+{
+  "app": "StereoFine",
+  "run": 52816665858,
+  "exe_sha256": "9342e9f8c697f71149884a2d0bb648a242f0cce2c556848f845c01f38de2e3d1",
+  "archive_sha256": "f232acabacfc092d6bfc2889373e33bbb957105a215649f56790645a87ff9a8b",
+  "seconds": [
+    2.031,
+    1.328,
+    1.515,
+    1.453,
+    1.516,
+    1.484
+  ],
+  "mode": "probe",
+  "workflow_commit": "82616ceff6555a3dafe910196c1c26fe233800e4"
+}
