@@ -76,11 +76,5 @@ try:
             print('OBSERVED',r,flush=True)
             (out/'normal.json').write_text(json.dumps(records,ensure_ascii=False,indent=2),encoding='utf-8')
 finally:scale(96)
-assert all(r.get('monitor')==r['target'] and r.get('responsive') and r.get('exit')==0 for r in records)
-
-for row in records:
-    if row["iteration"] == 1:
-        assert len(row.get("help", [])) == 2, row
-        left, top, right, bottom = row["work"]
-        for title, (x, y, x2, y2), closed, returned in row["help"]:
-            assert closed and returned and left <= x < x2 <= right and top <= y < y2 <= bottom, row
+from ui_results import validate
+validate(records, APP, sha, launch=True)
