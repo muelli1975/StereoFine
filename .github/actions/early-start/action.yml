@@ -1,0 +1,32 @@
+name: Repeat Windows startup with immediate keyboard input
+description: Exercise the exact regular package in two DPI orders on an isolated desktop
+inputs:
+  token:
+    required: true
+    description: Read access to the caller's test artifact
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: 3.12.10
+    - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      shell: powershell
+    - run: python -m pip install Pillow==11.3.0
+      shell: pwsh
+    - name: Match repository, branch, regular build, run and supplied ZIP digest
+      shell: pwsh
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        NOTE: ${{ github.event.head_commit.message }}
+      run: python "$env:GITHUB_ACTION_PATH/../../../tests/package_sources.py" --startup
+    - name: Measure the first complete frame and first visible keyboard response
+      shell: pwsh
+      run: python "$env:GITHUB_ACTION_PATH/../../../tests/early_start.py"
+    - uses: actions/upload-artifact@v4
+      if: always() && hashFiles('ui-results/early-start.json') != ''
+      with:
+        name: ${{ github.event.repository.name }}-Windows-startup
+        path: ui-results/early-start.json
+        retention-days: 7
+        if-no-files-found: error

@@ -37,6 +37,12 @@ Die Prüfung `tests/startup_profile.py` verwendet ein separates Diagnosepaket. S
 
 Mit `[identity-test]` und der Nummer des ursprünglichen Paketlaufs lassen sich die drei nativen Inventare im Entwicklungszweig erneut prüfen. Die Prüfung verknüpft Archiv, Startdatei und Quellstand mit dem jeweiligen erfolgreichen Paketauftrag. Separate Bedienprüfungen behalten ihr eigenes Ergebnis.
 
+## Prüfung der Dialoge und Pakete
+
+Vor dem Einblenden müssen Dialogtasten dieselben Maße anfordern wie im sichtbaren Fenster. Die Tasten der Hauptanwendung verwenden die gemeinsame Tastatursteuerung. Eigenständig geöffnete Dialoge behalten die lokale Steuerung.
+
+Mit `[startup-test] LAUFNUMMER SHA256` lassen sich die ersten sichtbaren Bilder und die sofortige Tab-Reaktion getrennt mit wechselnder Skalierungsreihenfolge am selben regulären ZIP-Archiv prüfen.
+
 ## Wartung
 
 Die lokalen Module [ui_standard.py](stereofine/ui_standard.py), [ui_ctk.py](stereofine/ui_ctk.py), [ui_sidebar.py](stereofine/ui_sidebar.py) ermöglichen den Offline-Betrieb. [Die gemeinsamen Tests](tests/test_ui_standard.py) prüfen den festgelegten Quellstand und die Interaktion mit Tk. Für die grafischen Tests wird eine aktive Anzeige benötigt.

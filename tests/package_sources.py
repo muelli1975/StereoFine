@@ -1,9 +1,11 @@
 """Prepare an authenticated regular Windows artifact and its declared predecessor."""
+import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 
 def require(value):
@@ -19,10 +21,11 @@ if __name__=="__main__":
     repository=os.environ["GITHUB_REPOSITORY"]
     app=repository.split("/")[1]
     require(repository=="muelli1975/"+app)
-    m=re.search(r"\[(?:inventory|response)-test\] ([0-9]+) ([0-9a-f]{64})\b",os.environ["NOTE"])
+    startup=sys.argv[1:]==["--startup"]
+    tag="startup" if startup else "(?:inventory|response)"
+    m=re.search(r"\["+tag+r"-test\] ([0-9]+) ([0-9a-f]{64})\b",os.environ["NOTE"])
     require(m)
     run,expected=m.groups()
-    ref=json.loads(os.environ["PREDECESSOR"])
     info=json.loads(gh("api",f"repos/{repository}/actions/runs/{run}"))
     require(info["head_repository"]["full_name"]==repository and info["head_branch"]==os.environ["GITHUB_REF_NAME"])
     require(info["event"]=="push" and re.fullmatch("[0-9a-f]{40}",info["head_sha"]))
@@ -39,6 +42,13 @@ if __name__=="__main__":
         require(build[key]==value)
     package,=Path("current").glob("*.zip")
     require(package.name==build["archive"])
+    if startup:
+        with package.open("rb") as stream:
+            require(hashlib.file_digest(stream,"sha256").hexdigest()==expected)
+        Path("current").rename("ui-package")
+        print("VERIFIED",json.dumps(build))
+        sys.exit(0)
+    ref=json.loads(os.environ["PREDECESSOR"])
     base=[]
     if app=="DiaDoris":
         gh("run","download",ref["run"],"-R",repository,"-n","DiaDoris-Test-Windows","-D","prior")
