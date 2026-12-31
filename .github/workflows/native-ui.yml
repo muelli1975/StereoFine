@@ -137,7 +137,7 @@ jobs:
     if: github.event.repository.private == false && contains(github.event.head_commit.message, '[native-ui-test]')
 
   controls:
-    if: github.event.repository.private == false && contains(github.event.head_commit.message, '[control-test]')
+    if: github.event.repository.private == false && (contains(github.event.head_commit.message, '[control-test]') || contains(github.event.head_commit.message, '[pair-test]'))
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -154,19 +154,31 @@ jobs:
     - run: python scripts/restore_exiftool.py
       env:
         GH_TOKEN: ${{ github.token }}
+    - name: Compare both alignment methods with the source in the verified 1.5 ZIP
+      if: contains(github.event.head_commit.message, '[pair-test]')
+      run: |
+        curl -fsSL --retry 3 'https://github.com/muelli1975/StereoFine/releases/download/v1.5/StereoFine_1.5_Windows_x64.zip' -o reference.zip
+        echo '37db864a2a6d96db5c5cfe4b4f8216372f107e7cac8202e286956115cd6698c5  reference.zip' | sha256sum -c -
+        python -m zipfile -e reference.zip reference
+        python tests/compare_stereo.py 1.5
+        python tests/compare_stereo.py 1.6
+    - name: Exercise one-to-one inspection, TIFF and editable SBS suffix in both languages
+      if: always() && contains(github.event.head_commit.message, '[pair-test]')
+      run: xvfb-run -a -s '-screen 0 4096x2400x24' python -u -X faulthandler tests/gui_tiff_detail.py
     - name: Check controls, editing, long status text, geometry and cancellation in isolated desktops
+      if: contains(github.event.head_commit.message, '[control-test]')
       run: |
         failed=0
         check() {
           echo "::group::$*"
-          if ! xvfb-run -a -s '-screen 0 3000x2200x24' python -u -X faulthandler "$@"; then
+          if ! timeout 480 xvfb-run -a -s '-screen 0 4096x2400x24' python -u -X faulthandler "$@"; then
             failed=1
             echo "::error::Failed $*"
           fi
           echo "::endgroup::"
         }
         check -m unittest discover -s tests -p 'test_*.py'
-        for t in sidebar_navigation gui_status_compact gui_geometry_stability gui_keyboard_filename gui_layout_xvfb gui_controls_13 gui_save_detail gui_warning_xvfb gui_export_options gui_cross_measurement; do
+        for t in sidebar_navigation gui_status_compact gui_geometry_stability gui_keyboard_filename gui_layout_xvfb gui_controls_13 gui_save_detail gui_warning_xvfb gui_tiff_detail gui_cross_measurement; do
           check "tests/$t.py"
         done
         for lang in de en; do
