@@ -227,6 +227,13 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
 
     _show_calculation_status = False
 
+    def _set_scaling(self, new_widget_scaling, new_window_scaling):
+        previous = self._get_window_scaling()
+        super()._set_scaling(new_widget_scaling, new_window_scaling)
+        if sys.platform == 'win32' and previous != new_window_scaling:
+            from .window_fit import fit_after_scale
+            self.after_idle(fit_after_scale, self, new_window_scaling, (1100, 700))
+
     def __init__(self) -> None:
         ctk.set_appearance_mode("dark")
         # No CustomTkinter color theme is used as a design source. Every visible
