@@ -141,6 +141,37 @@ def check(dpi, lang):
                 settle(root,.3)
                 walk(mode)
         loaded = walk("loaded")
+        # A scroll command changes yview before Tk repaints the child window.
+        # Deliver Tab in that interval, as when wheel and key events queue up.
+        canvas = root.sidebar._parent_canvas
+        def rapid_scroll(label, path):
+            first, last = canvas.yview()
+            if last - first >= 1:
+                print("NO OVERFLOW",prefix,label,flush=True)
+                return
+            clipped = []
+            checked = 0
+            for shift in (False,True):
+                tk.Misc.focus_set(path[0])
+                settle(root,.1)
+                order = list(reversed(path)) if shift else path[1:] + path[:1]
+                for target in order:
+                    inside = str(target).startswith(str(root.sidebar)+".")
+                    if inside:
+                        height = canvas.bbox("all")[3]
+                        relative_y = target.winfo_rooty() - root.sidebar.winfo_rooty()
+                        canvas.yview_moveto(1 if relative_y < height/2 else 0)
+                    key(root,"Tab",shift)
+                    assert root.focus_get() is target, (prefix,target,root.focus_get())
+                    if inside:
+                        checked += 1
+                        try:
+                            visible(target)
+                        except AssertionError:
+                            clipped.append((str(target),shift,target.winfo_rooty()-canvas.winfo_rooty()))
+            print("SCROLL TAB",prefix,label,checked,"clipped",len(clipped),clipped[:4],flush=True)
+            assert checked and not clipped, (prefix,label,checked,len(clipped))
+        rapid_scroll("loaded",loaded)
         def lock(busy):
             if app=="StereoFine":
                 root.busy_state = "processing" if busy else "idle"
