@@ -72,10 +72,19 @@ def check(folder, dpi, lang):
                     xx,dx = (x+w-1,-1) if right else (x,1)
                     yy,dy = (y+h-1,-1) if lower else (y,1)
                     assert view.winfo_rooty() <= yy < view.winfo_rooty()+view.winfo_height()
+                    # CTk draws an even-sized rectangle, leaving a background
+                    # pixel on the trailing edge of an odd-sized allocation.
+                    pad_x, pad_y = (w % 2 if right else 0), (h % 2 if lower else 0)
+                    for j in range(7+pad_y):
+                        for i in range(7+pad_x):
+                            if i < pad_x or j < pad_y:
+                                assert screen.getpixel((xx+i*dx,yy+j*dy)) == (17,17,17), (prefix,w,h,i,j)
+                    xx += pad_x*dx
+                    yy += pad_y*dy
                     colors = [screen.getpixel((xx+i*dx,yy+j*dy)) for j in range(7) for i in range(7)]
                     thickness = next((m for m in (1,2) if colors==[
                         (51,51,51) if min(i,j)<m else (32,32,32) for j in range(7) for i in range(7)]),None)
-                    assert thickness is not None, (prefix,x,y,w,h,right,lower,colors)
+                    assert thickness == (2 if dpi==144 else 1), (prefix,x,y,w,h,right,lower,colors)
                     measures.append(thickness)
             print("PANEL EDGES",prefix,"bottom" if lower else "top",measures,flush=True)
         view.yview_moveto(before_scroll)
