@@ -14,7 +14,8 @@ build = json.loads(Path("ui-package/build.json").read_text(encoding="utf-8-sig")
 sys.argv[1:] = [build["app"],build["version"]]
 sys.path.insert(0,str(Path("tests").resolve()))
 from ui_windows import APP, archive, exe, sha, info, monitor, out, scale, u, windows
-from ui_actions import check_menu_targets, inside
+from ui_actions import check_actions, check_menu_targets, inside
+from layout_targets import menu_plan, popup_status
 from ui_review import box
 from ui_ready import sample
 from ui_evidence import digest
@@ -79,7 +80,7 @@ def extra_windows(pid,h):
 
 
 def observe_choices(h,pid,row,source):
-    check_menu_targets(source)
+    plan = menu_plan(APP, source, check_actions, check_menu_targets)
     x,y,w,t = client(h)
     ox,oy,ow,ot = source["client"]
     row["matches"] = [w,t] == [ow,ot]
@@ -91,21 +92,26 @@ def observe_choices(h,pid,row,source):
     # Do not translate coordinates across different client sizes. Even if
     # scaling is linear, scroll offsets and dynamic layouts can differ.
     if not row["unscaled"]:
+        row["needs_live_hit"] = [i for i, *_ in plan]
+        if any(state is not None for _,_,state,_ in plan):
+            raise AssertionError(("different client dimensions", row["source_sizes"], [w,t]))
         return
-    for i,_,_ in source["menus"]:
+    for i,current,enabled,reason in plan:
         assert active(h) and client(h)==(x,y,w,t)
-        path=source["probe"]["fields"][i][0]
-        if "ctkscrollableframe" in path.lower():
-            # Re-locate using live widget hit tests in visible_choices.py.
+        if reason:
             row.setdefault("needs_live_hit",[]).append(i)
+            row.setdefault("reason",{})[i] = reason
             continue
-        bx,by,bw,bh=source["probe"]["fields"][i][-1]
+        bx,by,bw,bh=current[-1]
         region=(x+bx-px,y+by-py,x+bx-px+bw,y+by-py+bh)
         assert inside(region,(x,y,x+w,y+t)) and inside(region,area())
         before=extra_windows(pid,h)
         assert u.SetCursorPos(region[2]-10,(region[1]+region[3])//2)
         time.sleep(.12)
-        assert active(h)
+        assert active(h) and client(h)==(x,y,w,t)
+        pt = W.POINT()
+        assert u.GetCursorPos(c.byref(pt)) and region[0] <= pt.x < region[2] and region[1] <= pt.y < region[3]
+        assert u.GetAncestor(u.WindowFromPoint(pt), 2) == h
         start=time.monotonic()
         u.mouse_event(2,0,0,0,0)
         time.sleep(.055)
@@ -124,9 +130,8 @@ def observe_choices(h,pid,row,source):
         # Record the observed window class. A click alone is not proof of a popup.
         limits=area()
         fits=bool(visible) and all(inside((l,b,l+cw,b+ch),limits) for _,(l,b,cw,ch) in visible)
-        current=source["probe"]["fields"][i]
         detail=dict(index=i,kind=current[1],dimensions=current[3:5],popup=visible,
-                    fits=fits,open_ms=elapsed if seen else None)
+                    enabled=enabled,region=region,fits=fits,open_ms=elapsed if seen else None)
         row["menus"].append(detail)
         u.SetCursorPos(4,4)
         if visible or seen:
@@ -138,6 +143,10 @@ def observe_choices(h,pid,row,source):
             detail["return_ms"]=round((time.monotonic()-start)*1000,1)
         time.sleep(.14)
         assert active(h)
+        if enabled is not None:
+            assert popup_status(region,visible,limits,enabled), detail
+            assert bool(seen) == enabled, detail
+    assert len(row["menus"]) + len(row.get("needs_live_hit", [])) == row["expected"]
 
 
 def record(row):
@@ -208,8 +217,8 @@ def run(source):
         time.sleep(3 if APP in ("SplatTricia","DepthTricia") else 1.4)
         assert title == source["title"], (title,source["title"])
         assess(h,proc.pid,row,source)
-        if row.get("same_after_dpi",True):
-            observe_choices(h,proc.pid,row,source)
+        assert row.get("same_after_dpi", True), "normal bounds changed after DPI cycle"
+        observe_choices(h,proc.pid,row,source)
     except Exception:
         row["error"]=traceback.format_exc()
     finally:
@@ -237,5 +246,8 @@ if __name__=="__main__":
               if not v["late_inside"] or not v["late_active"]]
     print("LATE VIOLATIONS",failures,flush=True)
     assert not failures, "window still outside work area or inactive after four seconds"
-    print("POPUP COVERAGE",sum(bool(m["popup"]) for r in results for m in r["menus"]),
-          "OF",sum(r["expected"] for r in results),flush=True)
+    observed=[m for r in results for m in r["menus"]]
+    print("POPUP COVERAGE",sum(bool(m["popup"]) and m["fits"] for m in observed),
+          "OF",sum(r["expected"] for r in results),
+          "EXPECTED INACTIVE",sum(m["enabled"] is False for m in observed),
+          "REQUIRE LIVE HIT",sum(len(r.get("needs_live_hit",[])) for r in results),flush=True)
