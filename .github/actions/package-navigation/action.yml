@@ -54,6 +54,8 @@ runs:
           python -m pip install PyInstaller==6.22.3 customtkinter==5.2.2 Pillow==11.3.0
           if ($LASTEXITCODE) { throw 'Missing UI dependencies' }
           python -u "$env:NAVIGATION_SUPPORT/tricia_navigation.py"
+        } elseif ($build.app -in 'StereoFine','Freeda','AnaChroma') {
+          python -u "$env:NAVIGATION_SUPPORT/sidebar_package_navigation.py"
         } elseif ($build.app -in 'TransCora','Wigglinde') {
           python -u tests/package_navigation.py
         } else {

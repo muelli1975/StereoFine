@@ -3,23 +3,18 @@ import ctypes
 from importlib import import_module
 from importlib.resources.abc import TraversableResources
 import json
-import os
 from pathlib import Path
 import shutil
-import subprocess
-import sys
 from tempfile import TemporaryDirectory
 from time import monotonic
 import traceback
 
 from packaged_modules import load_shipped
-from ui_display import info, scale, u
+from ui_display import u
 from keyboard_navigation import controls, cycle, key, settle, visible
 
-build = json.loads(Path("ui-package/build.json").read_text(encoding="utf-8-sig"))
-app = build["app"]
+from navigation_scales import app, exe, run
 name = app.lower()
-exe = Path("ui-unpacked",build["executable"]).resolve()
 
 
 def check(folder, dpi, lang):
@@ -138,23 +133,11 @@ def check(folder, dpi, lang):
         root.destroy()
 
 
+def test_panel(dpi, lang):
+    with TemporaryDirectory() as folder:
+        check(Path(folder),dpi,lang)
+
+
 if __name__=="__main__":
-    assert __debug__ and not os.getenv("GH_TOKEN")
-    assert app in ("DepthTricia","SplatTricia") and build["mode"]=="regular"
-    if len(sys.argv)==3:
-        with TemporaryDirectory() as folder:
-            check(Path(folder),int(sys.argv[1]),sys.argv[2])
-        print("NAVIGATION OK",*sys.argv[1:],build["exe_sha256"],flush=True)
-    else:
-        failures = []
-        try:
-            for dpi in (96,120,144):
-                scale(dpi)
-                assert info()[:2]==(1920,1080)
-                for lang in ("de","en"):
-                    result=subprocess.run([sys.executable,"-B",__file__,str(dpi),lang],timeout=70)
-                    if result.returncode:
-                        failures.append((dpi,lang))
-        finally:
-            scale(96)
-        assert not failures, failures
+    assert app in ("DepthTricia","SplatTricia")
+    run(test_panel)
