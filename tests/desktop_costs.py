@@ -75,6 +75,25 @@ def elapsed(start):
     return round(1000 * (clock() - start))
 
 
+def input_button(hwnd):
+    """Find the upper file picker in the first column, not the folder below it."""
+    x0, y0 = win32gui.ClientToScreen(hwnd, (0,0))
+    boxes = set()
+
+    def add(child, _):
+        if win32gui.IsWindowVisible(child):
+            x, y, right, bottom = win32gui.GetWindowRect(child)
+            if 108 <= right-x <= 112 and 26 <= bottom-y <= 30:
+                boxes.add((x-x0, y-y0, right-x, bottom-y))
+        return True
+    win32gui.EnumChildWindows(hwnd, add, None)
+    print("PICKERS", sorted(boxes), flush=True)
+    first = [(x+w//2,y+h//2) for x,y,w,h in boxes
+             if 170 <= x <= 360 and 128 <= y <= 245]
+    assert first, "no input button in first column"
+    return min(first, key=lambda pair: pair[1])
+
+
 def exercise(proc, app, row):
     pid = proc.pid
     def main():
@@ -91,13 +110,23 @@ def exercise(proc, app, row):
     print("DESKTOP", row["title"], row["client"], flush=True)
     orig = win32gui.GetWindowRect(h)
 
+    gui_thread = win32process.GetWindowThreadProcessId(h)[0]
+    row["thread_ms"] = []
     def idle():
+        before = {t.id:t.user_time+t.system_time for t in process.threads()}
         row["idle_percent"].append(process.cpu_percent(interval=2))
+        used = {t.id:round(1000*(t.user_time+t.system_time-before.get(t.id,0)))
+                for t in process.threads()}
+        row["thread_ms"].append(dict(gui=used.pop(gui_thread, None),
+                                     others=sorted((v for v in used.values() if v),reverse=True)))
         row["rss"].append(process.memory_info().rss)
     idle()
     for i in range(6):
         assert ready(h) and len(windows(pid)) == 1
         point, title = TARGETS[app]
+        if app in ("DepthTricia", "SplatTricia"):
+            point = input_button(h)
+            row.setdefault("targets", []).append(point)
         assert 0 < point[0] < row["client"][2] and 0 < point[1] < row["client"][3]
         x, y = win32gui.ClientToScreen(h, point)
         region = (x-42, y-17, x+42, y+17)
@@ -140,7 +169,14 @@ def exercise(proc, app, row):
                  (win32gui.GetWindowRect(h) == orig) == (cmd == 9) and ready(h), "maximize or restore")
         row["resize_ms"].append(elapsed(start))
         time.sleep(.45)
-    row["median_max_ms"] = {k: [statistics.median(v),max(v)] for k,v in row.items() if k.endswith("_ms")}
+    if app in ("Wigglinde", "DepthTricia", "SplatTricia"):
+        # Isolate short-lived work after a native file picker from sustained idle cost.
+        for delay in (5, 15):
+            time.sleep(delay)
+            assert ready(h) and len(windows(pid)) == 1
+            idle()
+    row["median_max_ms"] = {k: [statistics.median(row[k]),max(row[k])]
+                            for k in ("hover_ms","open_ms","escape_ms","resize_ms")}
     row["rss_growth"] = row["rss"][-1] - row["rss"][0]
 
 
