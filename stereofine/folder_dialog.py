@@ -13,7 +13,7 @@ from .folder_settings import FolderChoices, FolderProgress, apply_folder_prefere
 from .i18n import aspect_label, format_exposure
 from .looks import builtin_looks, look_label
 from .sources import discover_pair_sources, discover_stereo_file_sources
-from .theme import APP_BG, SECONDARY_BG, BORDER, HOVER_BG, TEXT_PRIMARY, TEXT_SECONDARY, GOLD_DARK, GOLD_LIGHT
+from .theme import APP_BG, PANEL_RADIUS, SECONDARY_BG, BORDER, HOVER_BG, TEXT_PRIMARY, TEXT_SECONDARY, GOLD_DARK, GOLD_LIGHT
 from .hover_menu import work_area
 
 
@@ -32,7 +32,7 @@ class FolderSettingsDialog(AppWindow):
         self.look = deepcopy(app._current_look_option())
         self.color_enabled = bool(app.color_match_enabled.get())
         self.exposure = app.current.state.exposure
-        frame = ctk.CTkFrame(self, fg_color=SECONDARY_BG, corner_radius=8)
+        frame = ctk.CTkFrame(self, fg_color=SECONDARY_BG, corner_radius=PANEL_RADIUS)
         frame.pack(fill='both', expand=True, padx=18, pady=18)
         frame.grid_columnconfigure(1, weight=1)
         ctk.CTkLabel(frame, text=str(sources[0].input_root), font=app._font(13),

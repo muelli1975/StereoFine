@@ -91,7 +91,6 @@ from .theme import (
     GOLD_LIGHT,
     HOVER_BG,
     PANEL_BG,
-    PANEL_RADIUS,
     PREVIEW_BG,
     SECONDARY_BG,
     SPACE_1,
@@ -528,7 +527,6 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             checkmark_color=TEXT_PRIMARY,
             text_color=TEXT_PRIMARY,
             text_color_disabled=TEXT_DISABLED,
-            corner_radius=4,
             font=self._font(13),
         )
         self._lock_widgets.append(box)

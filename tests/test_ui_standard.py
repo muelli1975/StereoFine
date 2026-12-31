@@ -10,7 +10,7 @@ ADAPTER = ROOT / "stereofine"
 
 class StandardTests(unittest.TestCase):
     def test_pinned_adapters(self):
-        for name, digest in {'ui_sidebar.py': '81e351477d53bed23dc7c1379a61d05b2541f48256c5de4b902b26dec760babc', 'ui_standard.py': '5aeaf97b04792eaa8c488896a72ed0bf83e30b5fb949f42875e19babbf65548b', 'ui_ctk.py': 'bad5ad2ebb93e4b219666e2e838b181ccc99ec1b23d000ab3a86678215cfed6f'}.items():
+        for name, digest in {'ui_sidebar.py': '81e351477d53bed23dc7c1379a61d05b2541f48256c5de4b902b26dec760babc', 'ui_standard.py': '5aeaf97b04792eaa8c488896a72ed0bf83e30b5fb949f42875e19babbf65548b', 'ui_ctk.py': 'b62ed0b5fc0698a1d22e749541680ea3206c7dd5b5c4dd446311c61aa9fb3ca1'}.items():
             data = (ADAPTER / name).read_bytes().replace(b"\r\n", b"\n")
             self.assertEqual(sha256(data).hexdigest(), digest, name)
 
@@ -331,8 +331,28 @@ class StandardTests(unittest.TestCase):
         self.assertEqual(first.winfo_geometry(), size)
         self.tk.Misc.focus_force(check)
         root.update()
+        check._canvas.event_generate("<Leave>")
+        root.update()
+        self.assertEqual(check.cget("corner_radius"), 2)
+        self.assertEqual(len(check._canvas.find_withtag("check_focus")), 1)
+        self.assertTrue(check._canvas.itemcget("check_focus", "dash"))
+        for surface in (check._canvas, check._text_label):
+            surface.event_generate("<Enter>")
+            root.update()
+            self.assertEqual(check._canvas.itemcget("border_parts", "fill").lower(), "#c6a95e")
+            self.assertFalse(check._canvas.find_withtag("check_focus"))
+            surface.event_generate("<Leave>")
+            root.update()
+            self.assertEqual(len(check._canvas.find_withtag("check_focus")), 1)
         check.event_generate("<KeyPress-space>")
         check.event_generate("<KeyRelease-space>")
         root.update()
+        self.assertEqual(check.get(), 1)
+        check.configure(state="disabled")
+        check.invoke()
+        root.update()
+        self.assertEqual(check.get(), 1)
+        self.assertFalse(check._canvas.find_withtag("check_focus"))
+        check.configure(state="normal")
         self.assertEqual(check.get(), 1)
         self.assertFalse(errors, errors)

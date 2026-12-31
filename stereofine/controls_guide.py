@@ -10,7 +10,7 @@ from .app_window import AppWindow
 from .controls_help import HELP_TEXT_DE, HELP_TEXT_EN
 from .hover_menu import ModalScrollableFrame, work_area
 from .theme import (
-    APP_BG, PANEL_BG, SECONDARY_BG, BORDER, GOLD_LIGHT, TEXT_PRIMARY,
+    APP_BG, PANEL_BG, PANEL_RADIUS, SECONDARY_BG, BORDER, GOLD_LIGHT, TEXT_PRIMARY,
     restore_dark_titlebar,
 )
 
@@ -59,7 +59,7 @@ class ControlsGuide(AppWindow):
         self.groups = help_groups(app.settings.language)
         self.panels, self.actions, self._layout_key = [], [], None
         self._resize_job = None
-        outer = ctk.CTkFrame(self, fg_color=PANEL_BG, corner_radius=8)
+        outer = ctk.CTkFrame(self, fg_color=PANEL_BG, corner_radius=PANEL_RADIUS)
         outer.pack(fill='both', expand=True, padx=18, pady=18)
         ctk.CTkLabel(outer, text=app._t('help_heading'), text_color=GOLD_LIGHT,
             font=app._font(22, 'bold'), anchor='w').pack(fill='x', padx=18, pady=(14, 10))
@@ -127,7 +127,7 @@ class ControlsGuide(AppWindow):
                 panel.destroy()
             self.panels, self.actions = [], []
             for index, groups in enumerate(column_groups(self.groups, columns)):
-                panel = ctk.CTkFrame(self.content, fg_color=SECONDARY_BG, corner_radius=5)
+                panel = ctk.CTkFrame(self.content, fg_color=SECONDARY_BG, corner_radius=PANEL_RADIUS)
                 panel.grid(row=0, column=index, sticky='nsew', padx=(0, 5) if index == 0 else (5, 0))
                 panel.grid_columnconfigure(0, minsize=140)
                 panel.grid_columnconfigure(1, weight=1)

@@ -84,6 +84,21 @@ def _ui04_probe(root):
         hwnd=user.GetAncestor(root.winfo_id(),2)
         data['dpi']=user.GetDpiForWindow(hwnd)
         data['root']=rect(root)
+        data['corners'] = []
+        for item in walk(root):
+            kind = type(item).__name__
+            if kind not in ('CTkCheckBox', 'CTkEntry', 'CTkComboBox'):
+                continue
+            area = item._canvas if kind == 'CTkCheckBox' else item
+            radius = item.cget('corner_radius')
+            bounds = rect(area)
+            data['corners'].append([str(item), kind, bounds, radius])
+            if radius != (2 if kind == 'CTkCheckBox' else 0):
+                data['problems'].append(['radius', str(item), radius])
+            if kind == 'CTkCheckBox' and bounds[2:] != [round(data['dpi']/4)] * 2:
+                data['problems'].append(['checkbox size', str(item), bounds])
+        if not any(kind == 'CTkCheckBox' for _, kind, _, _ in data['corners']):
+            data['problems'].append(['missing checkbox measurements'])
         style=ttk.Style(root)
         # Record effective fonts, including inner CTk labels, before moving focus.
         data['typography'] = []

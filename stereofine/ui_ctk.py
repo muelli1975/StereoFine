@@ -1,4 +1,4 @@
-"""CustomTkinter adapter for Gestaltungs- und Bedienstandard 0.4."""
+"""StereoFine controls with the 0.10 checkbox states."""
 import tkinter as tk
 from tkinter import font
 import customtkinter as ctk
@@ -102,7 +102,7 @@ class CTkButton(_Control, ctk.CTkButton):
 
 class CTkCheckBox(_Control, ctk.CTkCheckBox):
     def __init__(self, *args, **kwargs):
-        kwargs.update(checkbox_width=24, checkbox_height=24, corner_radius=0, border_width=1)
+        kwargs.update(checkbox_width=24, checkbox_height=24, corner_radius=2, border_width=1)
         super().__init__(*args, **kwargs)
         self._navigation()
 
@@ -113,10 +113,21 @@ class CTkCheckBox(_Control, ctk.CTkCheckBox):
     def _paint(self):
         disabled = self._state == "disabled"
         fill = ("#444444" if disabled else ui.GOLD) if self._check_state else "#202020"
-        edge = ui.EDGE if disabled else ui.TEXT if self._over else ui.LIGHT if self._focused else "#757575"
+        edge = ui.EDGE if disabled else ui.LIGHT if self._over else "#757575"
         for tag, color in (("inner_parts", fill), ("border_parts", edge)):
             self._canvas.itemconfig(tag, fill=color, outline=color)
         self._canvas.itemconfig("checkmark", fill=ui.TEXT)
+        # Draw one dashed edge on the existing perimeter. Never resize the
+        # checkbox or display a second ring while the pointer is over it.
+        canvas = self._canvas
+        canvas.delete("check_focus")
+        if self._focused and not (disabled or self._over):
+            x, y = canvas.winfo_width() - 1, canvas.winfo_height() - 1
+            r = round(self._apply_widget_scaling(self._corner_radius))
+            if min(x, y) > 2 * r:
+                canvas.create_line(r, 0, x-r, 0, x, r, x, y-r, x-r, y, r, y,
+                                   0, y-r, 0, r, r, 0, fill=ui.LIGHT, width=1,
+                                   dash=(3, 2), tags="check_focus")
 
 
 class CTkComboBox(ctk.CTkComboBox):
