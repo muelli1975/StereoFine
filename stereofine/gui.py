@@ -369,7 +369,6 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         self._center_window()
         self.after(20, self._poll_worker_messages)
-        self.after(120, self._load_start_image)
         self._refresh_output_state()
         self._refresh_control_states()
 
@@ -384,7 +383,13 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             self.wait_variable(painted)
             self.update_idletasks()
         if self.tk.call("info", "commands", str(self)):
+            # Render once against the settled viewport. A timer can fire inside
+            # update() while the initial Configure event is still outstanding,
+            # causing a second decode and resize as the window becomes visible.
             self.update_idletasks()
+            if self.current is None and self._preview_pil is None:
+                self._load_start_image()
+                self.update_idletasks()
             self.attributes("-alpha", 1.0)
 
     # ------------------------------------------------------------------
