@@ -137,6 +137,7 @@ jobs:
       run: xvfb-run -a python -u -m unittest discover -s tests -p test_ui_standard.py -v
     - name: Check standalone dialogs with their own keyboard handling
       run: xvfb-run -a python -u tests/test_app_dialogs.py -v
+    - run: xvfb-run -a python -u tests/button_tiles.py stereofine/ui_standard.py
     - run: python3 tests/test_package_manifest.py -v
     - run: python3 -m py_compile tests/package_build_inventory.py tests/package_sources.py
     - run: python3 -m py_compile tests/ui_review.py tests/ui_probe.py tests/wheel_timing.py tests/packaged_modules.py tests/modal_focus.py tests/keyboard_navigation.py tests/navigation_host.py tests/tricia_navigation.py tests/sidebar_package_navigation.py tests/navigation_scales.py tests/prompt_navigation.py tests/resize_comparison.py tests/interaction_timing.py
@@ -277,6 +278,20 @@ jobs:
         path: ui-results/repeat.json
         retention-days: 7
         if-no-files-found: error
+
+  button-pixels:
+    if: github.event.repository.private == false && contains(github.event.head_commit.message, '[button-test]')
+    runs-on: windows-2022
+    timeout-minutes: 5
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: actions/setup-python@v5
+      with:
+        python-version: 3.12.10
+    - run: python -m pip install Pillow==11.3.0
+    - run: python -u tests/button_tiles.py stereofine/ui_standard.py
 
   profile-start:
     if: github.event.repository.private == false && contains(github.event.head_commit.message, '[profile-start]')
