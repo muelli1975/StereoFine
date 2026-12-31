@@ -69,6 +69,12 @@ def check(folder, dpi, lang):
         settle(root,.12)
         assert walk("defaults")==normal
         start_button = root.start_button
+        visible(start_button)
+        layout = dict(client=[root.winfo_width(), root.winfo_height()],
+                      button=[start_button.winfo_rootx()-root.winfo_rootx(),
+                              start_button.winfo_rooty()-root.winfo_rooty(),
+                              start_button.winfo_width(), start_button.winfo_height()])
+        Path(prefix+"-layout.json").write_text(json.dumps(layout), encoding="utf8")
         mapped = []
         def record(event):
             if isinstance(event.widget,ActionDialog):
