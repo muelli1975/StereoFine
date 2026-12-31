@@ -151,7 +151,20 @@ def measure(lang, rows):
             u.mouse_event(4, 0, 0, 0, 0)
             dialog = wait_for(opened, 5)
             record(row, "click", start)
+            # A stationary pointer may now be over a model hint (550 ms).
+            # Verify it cannot take focus and disappears on pointer leave.
             sleep(.6)
+            if not sidebar:
+                assert focused(dialog)
+                extra = [(hw, name, rect) for hw, name, rect in windows(proc.pid)
+                         if hw not in (main, dialog)]
+                for hw, name, rect in extra:
+                    style = u.GetWindowLongW(hw, -16) & 0xffffffff
+                    print("POINTER POPUP", hw, name, rect, hex(style), flush=True)
+                    assert style & 0x80000000 and not style & 0x00c00000, extra
+                assert len(extra) <= 1, extra
+                assert u.SetCursorPos(4, 4)
+                wait_for(lambda: all(not u.IsWindow(hw) for hw, _, _ in extra), 1)
             assert opened() == dialog
             if not sidebar:
                 scroll(dialog, False, row)
