@@ -238,6 +238,8 @@ def check(dpi, lang):
         assert walk("unlocked")==loaded
         assert not errors, errors
     finally:
+        if errors:
+            print("PACKAGE CALLBACK ERRORS", *errors, sep="\n", flush=True)
         root.destroy()
 
 

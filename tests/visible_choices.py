@@ -52,6 +52,11 @@ def verify_long_value(root, prefix, menu_type, work):
     old = root.focus_get()
     assert old is not None and u.SetCursorPos(4, 4)
     field = menu_type(root, width=96, values=[value])
+    changes = []
+    def record(event):
+        changes.append((event.type.name, str(event.widget), root.tk.call("focus")))
+    for seq in ("<FocusIn>", "<FocusOut>", "<Unmap>", "<Destroy>"):
+        tk.Misc.bind(field, seq, record, add="+")
     try:
         field.place(relx=.5, rely=.5, anchor="center")
         settle(root, .12)
@@ -65,7 +70,11 @@ def verify_long_value(root, prefix, menu_type, work):
             assert hint.window is None
             settle(root, .45)
             window = hint.window
-            assert window is not None and window.winfo_viewable()
+            if window is None or not window.winfo_viewable():
+                print("HINT FAILED", prefix, action, str(window), hint.timer, hint.bridge,
+                      str(root.focus_get()), changes, field._overflow_text(),
+                      str(getattr(root, "_displayed_hint", None)), flush=True)
+                raise AssertionError("long-value hint did not stay visible")
             assert root.focus_get() is field and hint.timer is None
             label, = window.winfo_children()
             assert label.cget("text") == value
