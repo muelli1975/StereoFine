@@ -43,6 +43,20 @@ def check(dpi, lang):
             title = (root.tr if app=="Freeda" else root.t)("Tastenkürzel")
         assert root.focus_displayof() is not None
         def walk(label, first=None):
+            # Traversing the controls must not change the selected picture,
+            # grid, export edge or slider values, even for a full round trip.
+            watched = (root.preview_mode, root.grid_mode) if app == "StereoFine" else (
+                (root.edge_var,) if app == "AnaChroma" else ())
+            sliders = [w for w in controls(root) if isinstance(w, ctk.CTkSlider)]
+            def values():
+                return tuple(v.get() for v in (*watched, *sliders))
+            initial = values()
+            changes = []
+            def changed(*_):
+                current = values()
+                if current != initial:
+                    changes.append(current)
+            traces = [(var, var.trace_add("write", changed)) for var in watched]
             expected = set()
             for w in controls(root):
                 if isinstance(w, (ctk.CTkEntry, ctk.CTkComboBox, ctk.CTkButton, ctk.CTkCheckBox, ctk.CTkOptionMenu)):
@@ -64,6 +78,10 @@ def check(dpi, lang):
                       and w.cget("state")!="disabled"]
             print("RADIO FOCUS",prefix,label,[(str(w),w in path) for w in radios],flush=True)
             assert expected and set(path)==expected, (label,expected-set(path),set(path)-expected)
+            for var, token in traces:
+                var.trace_remove("write", token)
+            assert not changes and values() == initial, (prefix, label, initial, changes, values())
+            print("TAB VALUES", prefix, label, len(watched), len(sliders), flush=True)
             return path
         normal = walk("initial")
         assert len(normal)>=3 and help_button in normal
