@@ -139,7 +139,9 @@ def check(dpi, lang):
                 root.mode_var.set(mode)
                 root._mode_changed(mode)
                 settle(root,.3)
-                walk(mode)
+                walked = walk(mode)
+                if mode == 'Web':
+                    web_path = walked
         loaded = walk("loaded")
         # A scroll command changes yview before Tk repaints the child window.
         # Deliver Tab in that interval, as when wheel and key events queue up.
@@ -172,6 +174,14 @@ def check(dpi, lang):
             print("SCROLL TAB",prefix,label,checked,"clipped",len(clipped),clipped[:4],flush=True)
             assert checked and not clipped, (prefix,label,checked,len(clipped))
         rapid_scroll("loaded",loaded)
+        if app=="Freeda":
+            root.mode_var.set("Web")
+            root._mode_changed("Web")
+            settle(root,.3)
+            rapid_scroll("Web",web_path)
+            root.mode_var.set("Print")
+            root._mode_changed("Print")
+            settle(root,.3)
         def lock(busy):
             if app=="StereoFine":
                 root.busy_state = "processing" if busy else "idle"
