@@ -68,7 +68,7 @@ def check(folder, dpi, lang):
         path.invoke()
         settle(root,.12)
         assert walk("defaults")==normal
-        first = root.start_button
+        start_button = root.start_button
         mapped = []
         def record(event):
             if isinstance(event.widget,ActionDialog):
@@ -78,11 +78,11 @@ def check(folder, dpi, lang):
         for index,symbol in enumerate(("Return","KP_Enter","space"),1):
             # CTkButton.focus_set redirects to its label. Traverse to the
             # frame bound to the real keyboard actions instead.
-            root.file_entry._entry.focus_set()
-            for _ in range(normal.index(first)):
+            normal[0].focus_set()
+            for _ in range(normal.index(start_button)):
                 key(root,"Tab")
             settle(root,.12)
-            assert root.focus_get() is first
+            assert root.focus_get() is start_button
             closed, elapsed = [], []
             def on_focus(event):
                 if closed and not elapsed:
@@ -101,18 +101,18 @@ def check(folder, dpi, lang):
                         if dialog.winfo_exists():
                             dialog.destroy()
             root.after(450,dismiss)
-            binding = tk.Misc.bind(first,"<FocusIn>",on_focus,add="+")
+            binding = tk.Misc.bind(start_button,"<FocusIn>",on_focus,add="+")
             try:
                 key(root,symbol)
                 settle(root,.55)
             finally:
-                tk.Misc.unbind(first,"<FocusIn>",binding)
+                tk.Misc.unbind(start_button,"<FocusIn>",binding)
             assert len(elapsed)==1, (symbol, closed, elapsed)
             print("FOCUS RETURN MS",prefix,symbol,elapsed[0],flush=True)
             assert not errors, errors
             assert len(mapped)==index and len(closed)==1 and not root.is_running
-            print("RETURN TARGET",prefix,symbol,root.focus_get(),first,flush=True)
-            returned.append(root.focus_get() is first)
+            print("RETURN TARGET",prefix,symbol,root.focus_get(),start_button,flush=True)
+            returned.append(root.focus_get() is start_button)
         root.is_running = True
         root._set_processing_controls(True)
         key(root,"Tab")
@@ -125,7 +125,6 @@ def check(folder, dpi, lang):
         key(root,"space")
         assert root.cancel_event.is_set() and root.cancel_button.cget("state")=="disabled"
         root._reset_running_state()
-        first = root.input_file_entry._entry
         assert walk("restored")==normal
         assert not errors, errors
         assert all(returned), returned
