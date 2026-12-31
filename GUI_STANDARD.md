@@ -43,6 +43,8 @@ Vor dem Einblenden müssen Dialogtasten dieselben Maße anfordern wie im sichtba
 
 Mit `[startup-test] LAUFNUMMER SHA256` lassen sich die ersten sichtbaren Bilder und die sofortige Tab-Reaktion getrennt mit wechselnder Skalierungsreihenfolge am selben regulären ZIP-Archiv prüfen.
 
+Beim erneuten Öffnen eines Dialogs darf eine weitere Taste den bereits eingerichteten Stil im selben Tk-Thema nicht neu konfigurieren. Die Maße, die Schriften und die sichtbaren Zustände müssen sich mit denen der ersten Taste decken.
+
 ## Wartung
 
 Die lokalen Module [ui_standard.py](stereofine/ui_standard.py), [ui_ctk.py](stereofine/ui_ctk.py), [ui_sidebar.py](stereofine/ui_sidebar.py) ermöglichen den Offline-Betrieb. [Die gemeinsamen Tests](tests/test_ui_standard.py) prüfen den festgelegten Quellstand und die Interaktion mit Tk. Für die grafischen Tests wird eine aktive Anzeige benötigt.
