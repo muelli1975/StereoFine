@@ -57,6 +57,17 @@ def check_states(widget, target, label, radius, *, configure=None):
                 assert u.SetCursorPos(x+width-5, y+height//2)
             if state == "focus":
                 u.SetCursorPos(2, 2)
+                # Tk on Windows may not deliver Leave synchronously when
+                # the pointer moves off the application. Confirm the state
+                # again over a separate control in the same dialog.
+                settle(top, .28)
+                if radius == 2:
+                    outside = widget._over
+                    neutral = top.cancel_button
+                    a, b, w, h = bounds(neutral)
+                    assert u.SetCursorPos(a+w//2, b+h//2)
+                    settle(top, .12)
+                    print("CHECKBOX LEAVE", label, outside, widget._over, flush=True)
                 tk.Misc.focus_set(target)
             if state == "disabled":
                 tk.Misc.focus_set(top)
@@ -68,6 +79,11 @@ def check_states(widget, target, label, radius, *, configure=None):
             assert widget.cget("corner_radius") == radius
             assert geometry(widget, canvas, target) == initial, (label, state, initial, geometry(widget, canvas, target))
             assert widget.get() == value, (label, state)
+            if radius == 2:
+                assert widget._over == (state == "hover"), (label, state, widget._over)
+                if state == "focus":
+                    assert widget._focused and (canvas.find_withtag("check_focus") or
+                                                canvas.find_withtag("key_edge")), label
             if state == "hover":
                 px, py = widget.winfo_pointerxy()
                 assert x <= px < x+width and y <= py < y+height, (label, px, py)
