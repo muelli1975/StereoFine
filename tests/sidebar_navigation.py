@@ -11,6 +11,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from stereofine import gui
+from tests.desktop_cleanup import close_ctk
 from stereofine.session import browse_source, source_from_selected_stereo_file
 from stereofine.settings import AppSettings
 
@@ -156,5 +157,5 @@ with tempfile.TemporaryDirectory() as folder:
                     app._close_shortcuts_help()
                     app.update()
             finally:
-                app.destroy()
+                close_ctk(app)
 assert not errors, errors

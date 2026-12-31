@@ -16,6 +16,7 @@ import customtkinter as ctk
 from PIL import Image, ImageGrab
 
 from stereofine import gui
+from tests.desktop_cleanup import close_ctk
 from stereofine.session import browse_source, source_from_selected_stereo_file
 from stereofine.settings import AppSettings
 from tests.gui_warning_xvfb import pump, geometry
@@ -157,7 +158,7 @@ def main():
                     app._measurement_job_id = None
                     app._state_save_error = None
                 finally:
-                    app.destroy()
+                    close_ctk(app)
     ctk.set_widget_scaling(1.); ctk.set_window_scaling(1.)
     (output/'checks.json').write_text(json.dumps(checks, indent=2)+'\n', encoding='utf-8')
 

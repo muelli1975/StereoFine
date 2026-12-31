@@ -4,22 +4,16 @@ from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 import unittest
 
+if __package__:
+    from .desktop_cleanup import close_ctk
+else:
+    from desktop_cleanup import close_ctk
+
 ROOT = Path(__file__).resolve().parents[1]
 ADAPTER = ROOT / "stereofine"
 
 
 class StandardTests(unittest.TestCase):
-    @staticmethod
-    def close_ctk(root):
-        # Each test owns a separate Tcl interpreter. Timers survive destruction
-        # of the widgets that registered their Python callback commands.
-        try:
-            for timer in root.tk.splitlist(root.tk.call("after", "info")):
-                root.tk.call("after", "cancel", timer)
-        finally:
-            root.destroy()
-
-
     def test_output_dialog_reopens_on_an_available_monitor(self):
         import sys
         from importlib import import_module
@@ -59,7 +53,7 @@ class StandardTests(unittest.TestCase):
             root = ctk.CTk()
         except self.tk.TclError as exc:
             self.skipTest(str(exc))
-        self.addCleanup(self.close_ctk, root)
+        self.addCleanup(close_ctk, root)
         sys.path.insert(0, str(ADAPTER.parent))
         try:
             mod = import_module(ADAPTER.name + ".photo_dialog")
@@ -115,7 +109,7 @@ class StandardTests(unittest.TestCase):
             root = ctk.CTk()
         except (ImportError, self.tk.TclError) as exc:
             self.skipTest(str(exc))
-        self.addCleanup(self.close_ctk, root)
+        self.addCleanup(close_ctk, root)
         sys.path.insert(0, str(ADAPTER.parent))
         try:
             navigation = import_module(ADAPTER.name + ".radio_navigation")
@@ -510,7 +504,7 @@ class StandardTests(unittest.TestCase):
             root = ctk.CTk()
         except self.tk.TclError as exc:
             self.skipTest(str(exc))
-        self.addCleanup(self.close_ctk, root)
+        self.addCleanup(close_ctk, root)
         self.ui.install(root)
         errors = []
         root.report_callback_exception = lambda *args: errors.append(args)

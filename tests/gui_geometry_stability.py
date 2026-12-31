@@ -10,6 +10,7 @@ from unittest.mock import patch
 import customtkinter as ctk
 
 from stereofine import gui
+from tests.desktop_cleanup import close_ctk
 from stereofine.settings import AppSettings
 from tests.gui_cross_measurement import pump
 from tests.gui_tiff_detail import native_ready
@@ -138,7 +139,7 @@ def main():
                         print(json.dumps(dict(language=language, scale=scale,
                             unstable=[r['action'] for r in rows if not r['stable']])), flush=True)
                     finally:
-                        app.destroy()
+                        close_ctk(app)
     ctk.set_widget_scaling(1.)
     ctk.set_window_scaling(1.)
     Path('build').mkdir(exist_ok=True)

@@ -16,6 +16,7 @@ import numpy as np
 from PIL import Image, ImageTk
 
 from stereofine import gui
+from tests.desktop_cleanup import close_ctk
 from stereofine.anaglyph import make_anaglyph
 from stereofine.session import browse_source
 from stereofine.settings import AppSettings
@@ -428,7 +429,7 @@ def main():
                     checks.append(dict(language=language, saves=saves, pans=pans,
                                        interactive_colour=colour, fullscreen_detail=fullscreen))
                 finally:
-                    app.destroy()
+                    close_ctk(app)
     Path('build').mkdir(exist_ok=True)
     output = Path('build')/f'gui-save-detail-{platform.system()}.json'
     output.write_text(json.dumps(dict(checks=checks), indent=2)+'\n', encoding='utf-8')

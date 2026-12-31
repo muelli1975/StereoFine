@@ -13,6 +13,7 @@ import numpy as np
 from PIL import Image, ImageGrab
 
 from stereofine import gui
+from tests.desktop_cleanup import close_ctk
 from stereofine.inputs import LoadedStereoPair
 from stereofine.native_preview import detail_box, native_key, native_geometry_key
 from stereofine.render import render_final_pair
@@ -283,7 +284,8 @@ def main():
                     completed_analysis_preview_checks(app, checks, language)
                 finally:
                     app._native_worker.cancel_all()
-                    app._cancel_disparity_refresh();app.destroy()
+                    app._cancel_disparity_refresh()
+                    close_ctk(app)
         # Exercise real Save, including its worker and persisted colour state.
         process_source(source)
         with patch.object(gui,'load_settings',return_value=AppSettings()), patch.object(gui,'save_settings'), \
@@ -319,7 +321,8 @@ def main():
                     assert (folder/'sbs'/f'{source.base_name}{suffix}.{extension}').is_file()
                     assert (folder/'anaglyph').exists() == anaglyph
                 checks.append(dict(real_jpeg_and_tiff_save=True,preview_pixels_unchanged=True,detail_position_preserved=True))
-            finally:app.destroy()
+            finally:
+                close_ctk(app)
         ctk.set_widget_scaling(1.);ctk.set_window_scaling(1.)
     output=Path('build')/f'gui-tiff-detail-{platform.system()}.json'
     output.write_text(json.dumps(dict(ok=True,checks=checks),indent=2),encoding='utf-8')

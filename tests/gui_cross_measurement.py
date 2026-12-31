@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 import customtkinter as ctk
 from stereofine import gui
+from tests.desktop_cleanup import close_ctk
 from stereofine.processing import BatchProgress, ProcessingOptions, process_source
 from stereofine.session import browse_source
 from stereofine.settings import AppSettings
@@ -169,7 +170,7 @@ def main():
                 checks.append(dict(language=language, calculating_hint_cleared_on_error_and_cancel=True))
             finally:
                 app._cancel_disparity_refresh()
-                app.destroy()
+                close_ctk(app)
         ctk.set_widget_scaling(1.); ctk.set_window_scaling(1.)
     output = Path('build')/('gui-cross-measurement-'+platform.system()+'.json')
     output.parent.mkdir(parents=True, exist_ok=True)

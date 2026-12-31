@@ -199,12 +199,17 @@ jobs:
     - name: Check controls, editing, long status text, geometry and cancellation in isolated desktops
       if: contains(github.event.head_commit.message, '[control-test]')
       run: |
+        set -o pipefail
         failed=0
         check() {
           echo "::group::$*"
-          if ! timeout 480 xvfb-run -a -s '-screen 0 4096x2400x24' python -u -X faulthandler "$@"; then
+          if ! timeout 480 xvfb-run -a -s '-screen 0 4096x2400x24' python -u -X faulthandler "$@" 2>&1 | tee "$RUNNER_TEMP/desktop-test.log"; then
             failed=1
             echo "::error::Failed $*"
+          fi
+          if grep -Eq '^(invalid command name "[0-9]|Exception in Tkinter callback)' "$RUNNER_TEMP/desktop-test.log"; then
+            failed=1
+            echo "::error::Unexpected Tk callback in $*"
           fi
           echo "::endgroup::"
         }
