@@ -40,6 +40,33 @@ def from_package():
     return main
 
 
+def profile_resize(root, lang):
+    """Attribute the existing external resize measurements to Tk callbacks."""
+    import cProfile
+    import pstats
+    from time import perf_counter
+    assert root.state()=="normal"
+    initial = root.geometry()
+    for target in ("zoomed","normal"):
+        profiler = cProfile.Profile()
+        profiler.enable()
+        start = perf_counter()
+        root.state(target)
+        root.update()
+        elapsed = round((perf_counter()-start)*1000,2)
+        settle(root,.45)
+        profiler.disable()
+        assert root.state()==target
+        stats = pstats.Stats(profiler).stats
+        rows = []
+        for (path, line, function), (_, calls, own, total, _) in stats.items():
+            if total>=.0006 and function not in ("<built-in method time.sleep>", "settle"):
+                rows.append((round(total*1000,2),round(own*1000,2),calls,
+                             Path(path).name,line,function))
+        print("RESIZE PROFILE",app,lang,target,elapsed,json.dumps(sorted(rows,reverse=True)[:32]),flush=True)
+    assert root.geometry()==initial,(initial,root.geometry())
+
+
 def check(dpi, lang):
     import ctypes
     import tkinter as tk
@@ -70,6 +97,8 @@ def check(dpi, lang):
         prefix = f"{app}-{dpi}-{lang}"
         assert u.GetDpiForWindow(ctypes.c_void_p(root.winfo_id()))==dpi
         assert gui.language==lang and not errors, errors
+        if dpi==96 and app=="RestoRenate":
+            profile_resize(root,lang)
         prompt = gui.prompt
         before = prompt.get("1.0","end-1c")
         normal = cycle(root,gui.language_button,prefix+"-normal")
