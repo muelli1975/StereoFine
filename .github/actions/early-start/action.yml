@@ -30,6 +30,18 @@ runs:
       if: contains(fromJSON('["StereoFine","AnaChroma","Freeda","Dreamhild","RestoRenate","DepthTricia","SplatTricia"]'), github.event.repository.name)
       shell: pwsh
       run: python "$env:GITHUB_ACTION_PATH/../../../tests/interaction_timing.py"
+    - name: Read the dialog module from the verified Wigglinde executable
+      if: github.event.repository.name == 'Wigglinde'
+      shell: pwsh
+      run: python -m pip install pyinstaller==6.19.0
+    - name: Use the same modules as the four-track project test
+      if: github.event.repository.name == 'DiaDoris'
+      shell: pwsh
+      run: python -m pip install -r requirements-build.txt
+    - name: Time actual wheel input in the packaged table or long message
+      if: contains(fromJSON('["Scalerina","Wigglinde","DiaDoris"]'), github.event.repository.name)
+      shell: pwsh
+      run: python "$env:GITHUB_ACTION_PATH/../../../tests/wheel_timing.py"
     - uses: actions/upload-artifact@v4
       if: always() && hashFiles('ui-results/early-start.json') != ''
       with:
