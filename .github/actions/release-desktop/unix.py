@@ -13,6 +13,18 @@ if mac:
 else:
  from Xlib import display,error
  D=display.Display();root=D.screen().root
+ title_atom=D.intern_atom('_NET_WM_NAME')
+ utf8_atom=D.intern_atom('UTF8_STRING')
+ def window_title(win):
+  # ICCCM WM_NAME can expose a UTF-8 Tk title as Latin-1. Use the
+  # window manager's UTF-8 property, keeping WM_NAME for older clients.
+  title=win.get_full_property(title_atom,utf8_atom)
+  if title is not None and title.property_type==utf8_atom and title.format==8:
+   try:
+    return bytes(title.value).decode('utf-8')
+   except UnicodeDecodeError:
+    pass
+  return str(win.get_wm_name() or '')
  def windows():
   prop=root.get_full_property(D.intern_atom('_NET_CLIENT_LIST'),0)
   found=[]
@@ -24,7 +36,7 @@ else:
     pid=win.get_full_property(D.intern_atom('_NET_WM_PID'),0)
     if win.get_attributes().map_state!=2:continue
     geo=win.get_geometry();coords=root.translate_coords(win,0,0)
-    found.append((int(pid.value[0]) if pid else 0,str(win.get_wm_name() or ''),' '.join(win.get_wm_class() or ()),(coords.x,coords.y,geo.width,geo.height)))
+    found.append((int(pid.value[0]) if pid else 0,window_title(win),' '.join(win.get_wm_class() or ()),(coords.x,coords.y,geo.width,geo.height)))
    except error.XError:pass
   return found
 import psutil
