@@ -103,6 +103,35 @@ def model_rows(root, gui, main, prefix):
     active = [w for w in checks if w.cget("state")!="disabled"]
     assert len(active) >= 2
     measured = []
+    from control_states import check_states, bounds
+    # Measure both ends in a clean dialog, before synthesising any clicks.
+    for item, suffix in ((active[0], "-model"), (active[-1], "-model-last")):
+        y = canvas.canvasy(0) + item.winfo_rooty() - canvas.winfo_rooty()
+        canvas.yview_moveto(max(0,(y+(item.winfo_height()-canvas.winfo_height())/2)/canvas.bbox("all")[3]))
+        settle(root,.18)
+        print("MODEL TARGET",prefix+suffix,bounds(win),bounds(canvas),bounds(item._canvas),flush=True)
+        # Cross real controls in this dialog before capturing all four states.
+        def point_at(child):
+            x,y,w,h = bounds(child)
+            pos = x+w//2, y+h//2
+            assert u.SetCursorPos(*pos)
+            settle(root,.16)
+            actual = win.winfo_pointerxy()
+            owner = win.winfo_containing(*actual)
+            print("MODEL POINTER",prefix+suffix,pos,actual,owner,item._over,flush=True)
+            assert pos==actual and (owner is child or str(owner).startswith(str(child)+"."))
+        point_at(win.submit)
+        assert not item._over
+        point_at(item._text_label)
+        assert item._over, (prefix,suffix,"caption")
+        point_at(item._canvas)
+        assert item._over, (prefix,suffix,"indicator")
+        point_at(win.submit)
+        assert not item._over
+        check_states(item, item._text_label, prefix+suffix, 2, configure=theme.set_control_state,
+                     neutral=win.submit)
+        measured.append(item)
+        assert not starts and getattr(win,"result",None) is None
 
     def click(child):
         x,y = child.winfo_width()//2,child.winfo_height()//2
@@ -136,13 +165,6 @@ def model_rows(root, gui, main, prefix):
         assert edge == 24 or (app == "Dreamhild" and edge == 17), (prefix, name, edge)
         assert all(abs(v-check._apply_widget_scaling(edge))<=1
                    for v in (box.winfo_width(),box.winfo_height())), (prefix,name,edge,sizes)
-        if check in (active[0],active[-1]):
-            from control_states import check_states
-            label = "-model" if check is active[0] else "-model-last"
-            check_states(check, field, prefix+label, 2, configure=theme.set_control_state,
-                         neutral=win.submit)
-            measured.append(check)
-            assert not starts and getattr(win,"result",None) is None
         before = bool(var.get())
         changes = []
         trace = var.trace_add("write",lambda *_:changes.append(bool(var.get())))
