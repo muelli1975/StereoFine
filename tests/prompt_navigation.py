@@ -100,6 +100,9 @@ def model_rows(root, gui, main, prefix):
     state = [bool(w._variable.get()) for w in checks]
     clicks = locked = 0
     sizes = set()
+    active = [w for w in checks if w.cget("state")!="disabled"]
+    assert len(active) >= 2
+    measured = []
 
     def click(child):
         x,y = child.winfo_width()//2,child.winfo_height()//2
@@ -126,10 +129,20 @@ def model_rows(root, gui, main, prefix):
             x = child.winfo_rootx()-canvas.winfo_rootx()
             assert 0<=x and x+child.winfo_width()<=canvas.winfo_width(), (prefix,name,x)
         disabled = check.cget("state")=="disabled"
-        if app == "RestoRenate" and not disabled and not clicks:
+        # Include both ends of the scrolled list and the compact Dreamhild
+        # layout. No state change may move the caption or its click target.
+        edge = check.cget("checkbox_width")
+        assert edge == check.cget("checkbox_height") and check.cget("corner_radius")==2
+        assert edge == 24 or (app == "Dreamhild" and edge == 17), (prefix, name, edge)
+        assert all(abs(v-check._apply_widget_scaling(edge))<=1
+                   for v in (box.winfo_width(),box.winfo_height())), (prefix,name,edge,sizes)
+        if check in (active[0],active[-1]):
             from control_states import check_states
-            check_states(check, field, prefix+"-model", 2, configure=theme.set_control_state,
+            label = "-model" if check is active[0] else "-model-last"
+            check_states(check, field, prefix+label, 2, configure=theme.set_control_state,
                          neutral=win.submit)
+            measured.append(check)
+            assert not starts and getattr(win,"result",None) is None
         before = bool(var.get())
         changes = []
         trace = var.trace_add("write",lambda *_:changes.append(bool(var.get())))
@@ -163,6 +176,7 @@ def model_rows(root, gui, main, prefix):
             assert bool(var.get())==before
         finally:
             var.trace_remove("write",trace)
+    assert measured == [active[0],active[-1]]
     assert clicks>5 and locked==len(checks)
     print("MODEL LAYOUT",prefix,initial,geometry(),flush=True)
     win.select_all(False)
