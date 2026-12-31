@@ -78,6 +78,9 @@ jobs:
         persist-credentials: false
     - run: python3 tests/test_ui_actions.py -v
     - run: python3 tests/test_package_sources.py -v
+    - name: Parse shared package test actions before pinning them
+      run: |
+        ruby -ryaml -e 'ARGV.each { |p| abort p unless YAML.load_file(p).dig("runs","steps").is_a?(Array) }' .github/actions/*/action.yml
     - uses: actions/setup-python@v5
       with:
         python-version: 3.12.10
