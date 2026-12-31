@@ -1,0 +1,111 @@
+"""Read completed package inventories without unpacking or running any app."""
+from collections import Counter
+import gzip
+import hashlib
+import io
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import subprocess
+import zipfile
+
+from package_manifest import compare
+
+
+def fetch(app, number):
+    base = f"repos/muelli1975/{app}/actions/artifacts/{number}"
+    def read(suffix):
+        return subprocess.check_output(["gh", "api", base + suffix])
+    info = json.loads(read(""))
+    assert str(info["id"]) == number and not info["expired"]
+    data = read("/zip")
+    assert "sha256:" + hashlib.sha256(data).hexdigest() == info["digest"]
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        assert z.namelist() == ["inventory.json.gz"]
+        with z.open("inventory.json.gz") as member, gzip.open(member) as stream:
+            report = json.load(stream)
+    assert report["spec"]["app"] == app
+    print("ORIGIN", app, number, info["workflow_run"]["id"], info["digest"], flush=True)
+    return report
+
+
+def summarize(section):
+    files = section["files"]
+    assert files and not section["totals"]["duplicate_paths"]
+    assert not section["consumers"]["parse_errors"]
+    assert sum(r["size"] for r in files) == section["totals"]["bytes"]
+    assert len(files) == len({r["path"] for r in files}) == section["totals"]["files"]
+    sizes = Counter()
+    evidence = Counter()
+    for r in files:
+        sizes[r["role"]] += r["size"]
+        how = "import" if r["imports"] else "literal" if r["literal"] else "indirect-or-unresolved"
+        evidence[how] += 1
+    license_paths = {r["path"] for r in files if r["role"] == "notice"}
+    names = file_names(files)
+    packages = []
+    for path, meta in sorted(section["packages"].items()):
+        root = str(PurePosixPath(path).parent) + "/"
+        notices = sorted(p[len(root):] for p in license_paths if p.startswith(root))
+        packages.append([meta["Name"], meta["Version"], meta["License-Expression"] or meta["License"][:60],
+                         len(notices), root + "INSTALLER" in names])
+    return dict(sizes=sizes, evidence=evidence, packages=packages,
+                dynamic_calls=len(section["consumers"]["dynamic"]), notices=len(license_paths))
+
+
+def file_names(files):
+    return {f["path"] for f in files}
+
+
+def inspect(app, number, report):
+    a, b = report["previous"], report["candidate"]
+    diff = compare(a, b)
+    assert diff == report["difference"]
+    old, new = summarize(a), summarize(b)
+    prior, current = a["consumers"], b["consumers"]
+    before, after = (set(s["imports"]) for s in (prior, current))
+    print("PACKAGE", app, number, b["archives"], flush=True)
+    print("AUDIT", app, number, json.dumps(dict(
+        old=old, new=new, imports_added=sorted(after-before), imports_removed=sorted(before-after)
+    )), flush=True)
+    for kind, side in (("added", b), ("removed", a), ("changed", b)):
+        index = {r["path"]: r for r in side["files"]}
+        groups = Counter()
+        for name in diff[kind]:
+            row = index[name]
+            groups[(row["role"], PurePosixPath(name).suffix.lower()[:14])] += 1
+        print("GROUPS", app, number, kind, sorted(groups.items()), flush=True)
+    if diff["notices"]:
+        for part in (a,b):
+            for r in part["files"]:
+                if r["path"] in diff["notices"]:
+                    print("NOTICE", app, number, r["path"], r["size"], r["sha256"], flush=True)
+
+
+def main():
+    assert __debug__
+    allowed = json.loads(Path(__file__).with_name("package_references.json").read_text())
+    entries = re.findall(r"\b([A-Za-z]+)=([0-9]+(?:,[0-9]+)*)\b", os.environ["NOTE"])
+    assert entries and all(app in allowed for app, numbers in entries)
+    failures = []
+    checked = set()
+    for app, numbers in entries:
+        for number in numbers.split(","):
+            try:
+                report = fetch(app, number)
+                assert number not in checked
+                inspect(app, number, report)
+                checked.add(number)
+            except Exception as exc:
+                print("INCOMPLETE", app, number, repr(exc), flush=True)
+                failures.append((app, number))
+                if isinstance(exc, subprocess.CalledProcessError):
+                    break
+    print("CHECKED", len(checked), "INCOMPLETE", failures)
+    if failures:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()

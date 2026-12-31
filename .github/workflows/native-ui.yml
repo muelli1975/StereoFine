@@ -9,6 +9,30 @@ permissions:
 env:
   OPENBLAS_NUM_THREADS: '1'
 jobs:
+  inventory-review:
+    if: github.event.repository.private == false && contains(github.event.head_commit.message, '[inventory-review-test]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      actions: read
+      contents: read
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          /tests/review_inventory.py
+          /tests/package_manifest.py
+          /tests/package_references.json
+    - uses: actions/setup-python@v5
+      with:
+        python-version: 3.12.10
+    - name: Compare consumers, package metadata, sizes and notices
+      env:
+        GH_TOKEN: ${{ github.token }}
+        NOTE: ${{ github.event.head_commit.message }}
+      run: python tests/review_inventory.py
   identity:
     if: github.event.repository.private == false && contains(github.event.head_commit.message, '[identity-test]')
     runs-on: ubuntu-24.04
