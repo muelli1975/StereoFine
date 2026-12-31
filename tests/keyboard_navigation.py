@@ -112,6 +112,13 @@ def cycle(top, first, label):
                 required.append(item)
     missing = [str(w) for w in required if w not in path]
     assert not missing, (label, "missing", missing)
+    # A disappearing target must not turn a regression into an empty pass.
+    # Wigglinde's package test uses a DPI-language prefix without an app name.
+    app = os.environ.get("GITHUB_REPOSITORY", "").split("/")[-1]
+    required_state = {"StereoFine": "loaded", "AnaChroma": "custom", "Freeda": "initial",
+                      "SplatTricia": "initial", "Wigglinde": "empty"}.get(app)
+    if required_state and label.endswith("-"+required_state):
+        assert entries, (label, "no native text geometry measured")
     for expected in reversed(path):
         idle = entry_box(expected)
         key(top,"Tab",True)
