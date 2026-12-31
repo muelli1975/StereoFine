@@ -562,9 +562,9 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             text_color=TEXT_PRIMARY,
             font=self._font(16, "bold"),
             anchor="w",
-        ).grid(row=row, column=0, sticky="ew", padx=20, pady=(20, 8))
+        ).grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(ui.INSET, ui.GAP_CONTROL))
 
-    def _hint(self, parent, text: str, row: int, *, pady=(0, 10)) -> ctk.CTkLabel:
+    def _hint(self, parent, text: str, row: int, *, pady=(0, ui.GAP_CONTROL)) -> ctk.CTkLabel:
         label = ctk.CTkLabel(
             parent,
             text=text,
@@ -574,17 +574,17 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             justify="left",
             anchor="w",
         )
-        label.grid(row=row, column=0, sticky="ew", padx=20, pady=pady)
+        label.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=pady)
         return label
 
     def _two_button_row(self, parent, row: int, left_text: str, left_command, right_text: str, right_command):
         frame = ctk.CTkFrame(parent, fg_color="transparent")
-        frame.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 8))
+        frame.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_CONTROL))
         frame.grid_columnconfigure((0, 1), weight=1)
         left = self._secondary_button(frame, left_text, left_command)
         right = self._secondary_button(frame, right_text, right_command)
-        left.grid(row=0, column=0, sticky="ew", padx=(0, 4))
-        right.grid(row=0, column=1, sticky="ew", padx=(4, 0))
+        left.grid(row=0, column=0, sticky="ew", padx=(0, ui.HALF_CONTROL))
+        right.grid(row=0, column=1, sticky="ew", padx=(ui.HALF_CONTROL, 0))
         return left, right
 
     def _separator(self, parent, row: int):
@@ -592,7 +592,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         # a logical 1 px height on some scaling/rendering paths. This separator
         # must be visibly present, not merely exist in the widget tree.
         separator = tk.Frame(parent, height=1, bg=BORDER, bd=0, highlightthickness=0)
-        separator.grid(row=row, column=0, columnspan=2, sticky="ew", padx=20, pady=0)
+        separator.grid(row=row, column=0, columnspan=2, sticky="ew", padx=ui.INSET, pady=0)
         separator.grid_propagate(False)
         return separator
 
@@ -642,22 +642,22 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         # Keep both separators and at least one full input row on short desktops.
         _, top, _, bottom = ui.work_area(self)
         compact = (bottom - top) / self._get_window_scaling() < 740
-        title_gap = 8 if compact else 20
-        subtitle_gap = 4 if compact else 14
+        title_gap = ui.GAP_CONTROL if compact else ui.INSET
+        subtitle_gap = ui.GAP_LABEL if compact else ui.INSET
         ctk.CTkLabel(
             self.sidebar_header,
             text=APP_NAME,
             text_color=GOLD_LIGHT,
             font=self._font(26, "bold"),
             anchor="w",
-        ).grid(row=0, column=0, sticky="ew", padx=(20, 8), pady=(title_gap, 2))
+        ).grid(row=0, column=0, sticky="ew", padx=(ui.INSET, ui.GAP_CONTROL), pady=(title_gap, ui.GAP_LABEL))
         ctk.CTkLabel(
             self.sidebar_header,
             text=self._t("subtitle"),
             text_color=TEXT_SECONDARY,
             font=self._font(14),
             anchor="w",
-        ).grid(row=1, column=0, columnspan=2, sticky="ew", padx=20, pady=(0, subtitle_gap))
+        ).grid(row=1, column=0, columnspan=2, sticky="ew", padx=ui.INSET, pady=(0, subtitle_gap))
         self.language_menu = self._option_menu(
             self.sidebar_header,
             values=["Deutsch", "English"],
@@ -665,36 +665,36 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             command=self._on_language_changed,
         )
         self.language_menu.configure(width=96)
-        self.language_menu.grid(row=0, column=1, sticky="e", padx=(0, 20), pady=(title_gap, 2))
+        self.language_menu.grid(row=0, column=1, sticky="e", padx=(0, ui.INSET), pady=(title_gap, ui.GAP_LABEL))
         self.header_separator = self._separator(self.sidebar_header, 2)
 
     def _build_sidebar_controls(self) -> None:
         row = 0
         self.fullscreen_button = self._secondary_button(self.sidebar, self._t("fullscreen"), self.toggle_fullscreen)
-        self.fullscreen_button.grid(row=row, column=0, sticky="ew", padx=20, pady=(12, 8)); row += 1
+        self.fullscreen_button.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(ui.INSET, ui.GAP_CONTROL)); row += 1
 
         self._section_title(self.sidebar, self._t("input"), row); row += 1
-        self._hint(self.sidebar, self._t("single_edit"), row, pady=(0, 4)); row += 1
+        self._hint(self.sidebar, self._t("single_edit"), row, pady=(0, ui.GAP_LABEL)); row += 1
         self.single_pair_button, self.single_sbs_button = self._two_button_row(
             self.sidebar, row, self._t("left_right"), self.choose_single_pair, self._t("full_sbs_mpo"), self.choose_single_stereo
         ); row += 1
-        self._hint(self.sidebar, self._t("batch_processing"), row, pady=(4, 4)); row += 1
+        self._hint(self.sidebar, self._t("batch_processing"), row, pady=(ui.GAP_LABEL, ui.GAP_LABEL)); row += 1
         self.batch_pair_button, self.batch_sbs_button = self._two_button_row(
             self.sidebar, row, self._t("left_right"), self.choose_batch_pair, self._t("full_sbs_mpo"), self.choose_batch_stereo
         ); row += 1
         attach_tooltip(self.batch_pair_button, self._t("batch_pair_tooltip"))
 
         self.analysis_only_box = self._checkbox(self.sidebar, self._t("analysis_only"), self.analysis_only, self._on_batch_mode_option_changed)
-        self.analysis_only_box.grid(row=row, column=0, sticky="w", padx=20, pady=(2, 6)); row += 1
+        self.analysis_only_box.grid(row=row, column=0, sticky="w", padx=ui.INSET, pady=(0, ui.GAP_CONTROL)); row += 1
         self.favorites_only_box = self._checkbox(self.sidebar, self._t("favorites_only"), self.favorites_only, self._on_batch_mode_option_changed)
-        self.favorites_only_box.grid(row=row, column=0, sticky="w", padx=20, pady=(0, 10)); row += 1
+        self.favorites_only_box.grid(row=row, column=0, sticky="w", padx=ui.INSET, pady=(0, ui.GAP_CONTROL)); row += 1
 
         self._section_title(self.sidebar, self._t("alignment"), row); row += 1
         align = ctk.CTkFrame(self.sidebar, fg_color="transparent")
-        align.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 8)); row += 1
+        align.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_CONTROL)); row += 1
         align.grid_columnconfigure((0, 1), weight=1)
-        ctk.CTkLabel(align, text=self._t("left"), text_color=TEXT_SECONDARY, font=self._font(12), anchor="w").grid(row=0, column=0, sticky="ew", padx=(0, 4), pady=(0, 4))
-        ctk.CTkLabel(align, text=self._t("right"), text_color=TEXT_SECONDARY, font=self._font(12), anchor="w").grid(row=0, column=1, sticky="ew", padx=(4, 0), pady=(0, 4))
+        ctk.CTkLabel(align, text=self._t("left"), text_color=TEXT_SECONDARY, font=self._font(12), anchor="w").grid(row=0, column=0, sticky="ew", padx=(0, ui.HALF_CONTROL), pady=(0, ui.GAP_LABEL))
+        ctk.CTkLabel(align, text=self._t("right"), text_color=TEXT_SECONDARY, font=self._font(12), anchor="w").grid(row=0, column=1, sticky="ew", padx=(ui.HALF_CONTROL, 0), pady=(0, ui.GAP_LABEL))
         orientation_values = [orientation_label(value, self.settings.language) for value in ["0", "180", "90_cw", "90_ccw"]]
         self.left_orientation_menu = self._option_menu(
             align, values=orientation_values, variable=self.left_orientation_display, command=self._on_left_orientation_display_changed
@@ -702,58 +702,58 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         self.right_orientation_menu = self._option_menu(
             align, values=orientation_values, variable=self.right_orientation_display, command=self._on_right_orientation_display_changed
         )
-        self.left_orientation_menu.grid(row=1, column=0, sticky="ew", padx=(0, 4), pady=(0, 6))
-        self.right_orientation_menu.grid(row=1, column=1, sticky="ew", padx=(4, 0), pady=(0, 6))
+        self.left_orientation_menu.grid(row=1, column=0, sticky="ew", padx=(0, ui.HALF_CONTROL), pady=(0, ui.GAP_CONTROL))
+        self.right_orientation_menu.grid(row=1, column=1, sticky="ew", padx=(ui.HALF_CONTROL, 0), pady=(0, ui.GAP_CONTROL))
         self.left_mirror_box = self._checkbox(align, self._t("mirror"), self.left_mirror, self._on_input_transform_changed)
         self.right_mirror_box = self._checkbox(align, self._t("mirror"), self.right_mirror, self._on_input_transform_changed)
-        self.left_mirror_box.grid(row=2, column=0, sticky="w", padx=(0, 4))
-        self.right_mirror_box.grid(row=2, column=1, sticky="w", padx=(4, 0))
+        self.left_mirror_box.grid(row=2, column=0, sticky="w", padx=(0, ui.HALF_CONTROL))
+        self.right_mirror_box.grid(row=2, column=1, sticky="w", padx=(ui.HALF_CONTROL, 0))
         self.swap_eyes_box = self._checkbox(self.sidebar, self._t("swap_eyes"), self.swap_eyes, self._on_input_transform_changed)
-        self.swap_eyes_box.grid(row=row, column=0, sticky="w", padx=20, pady=(0, 8)); row += 1
+        self.swap_eyes_box.grid(row=row, column=0, sticky="w", padx=ui.INSET, pady=(0, ui.GAP_CONTROL)); row += 1
         self.save_series_input_button = self._secondary_button(
             self.sidebar, self._t('save_series_input'), self._save_series_input)
-        self.save_series_input_button.grid(row=row, column=0, sticky='ew', padx=20, pady=(0, 8)); row += 1
+        self.save_series_input_button.grid(row=row, column=0, sticky='ew', padx=ui.INSET, pady=(0, ui.GAP_CONTROL)); row += 1
         attach_tooltip(self.save_series_input_button, self._t('series_input_tooltip'))
 
         ctk.CTkLabel(self.sidebar, text=self._t("analysis_method"), text_color=TEXT_PRIMARY, font=self._font(13), anchor="w").grid(
-            row=row, column=0, sticky="ew", padx=20, pady=(4, 4)
+            row=row, column=0, sticky="ew", padx=ui.INSET, pady=(ui.GAP_LABEL, ui.GAP_LABEL)
         ); row += 1
         self.analysis_method_menu = self._option_menu(
             self.sidebar, values=["AKAZE", "SIFT"], variable=self.analysis_method, command=self._on_analysis_method_changed
         )
-        self.analysis_method_menu.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 8)); row += 1
+        self.analysis_method_menu.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_CONTROL)); row += 1
 
         self._section_title(self.sidebar, self._t("image_output"), row); row += 1
         ctk.CTkLabel(self.sidebar, text=self._t("aspect_ratio"), text_color=TEXT_PRIMARY, font=self._font(13), anchor="w").grid(
-            row=row, column=0, sticky="ew", padx=20, pady=(0, 4)
+            row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_LABEL)
         ); row += 1
         aspect_values = [aspect_label(value, self.settings.language) for value in ASPECT_RATIOS.keys()]
         self.aspect_menu = self._option_menu(
             self.sidebar, values=aspect_values, variable=self.output_aspect_display, command=self._on_aspect_display_changed
         )
-        self.aspect_menu.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 8)); row += 1
+        self.aspect_menu.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_CONTROL)); row += 1
 
         self.color_match_box = self._checkbox(self.sidebar, self._t("color_match"), self.color_match_enabled, self._on_color_match_changed)
-        self.color_match_box.grid(row=row, column=0, sticky="w", padx=20, pady=(0, 8)); row += 1
+        self.color_match_box.grid(row=row, column=0, sticky="w", padx=ui.INSET, pady=(0, ui.GAP_CONTROL)); row += 1
         row = self._build_exposure_controls(self.sidebar, row)
         row = self._build_look_controls(self.sidebar, row)
 
         self.tiff_sbs_box = self._checkbox(
             self.sidebar, self._t("tiff_sbs"), self.tiff_sbs, self._persist_settings,
         )
-        self.tiff_sbs_box.grid(row=row, column=0, sticky="w", padx=20, pady=(0, 8)); row += 1
+        self.tiff_sbs_box.grid(row=row, column=0, sticky="w", padx=ui.INSET, pady=(0, ui.GAP_CONTROL)); row += 1
         attach_tooltip(self.tiff_sbs_box, self._t("tiff_tooltip"))
 
         self.deviation_filename_box = self._checkbox(
             self.sidebar, self._t("deviation_filename"),
             self.append_deviation_to_filename, self._persist_settings,
         )
-        self.deviation_filename_box.grid(row=row, column=0, sticky="w", padx=20, pady=(0, 8)); row += 1
+        self.deviation_filename_box.grid(row=row, column=0, sticky="w", padx=ui.INSET, pady=(0, ui.GAP_CONTROL)); row += 1
 
         self.custom_sbs_suffix_box = self._checkbox(
             self.sidebar, self._t("custom_sbs_suffix"), self.use_custom_sbs_suffix, self._on_export_options_changed,
         )
-        self.custom_sbs_suffix_box.grid(row=row, column=0, sticky="w", padx=20, pady=(0, 4)); row += 1
+        self.custom_sbs_suffix_box.grid(row=row, column=0, sticky="w", padx=ui.INSET, pady=(0, ui.GAP_LABEL)); row += 1
         self.sbs_suffix_menu = ui_widgets.CTkComboBox(
             self.sidebar, variable=self.sbs_suffix_display,
             values=suffix_labels(self.settings.language), command=self._on_sbs_suffix_selected,
@@ -763,7 +763,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             text_color=TEXT_PRIMARY, text_color_disabled=TEXT_DISABLED, dropdown_text_color=TEXT_PRIMARY,
             corner_radius=CONTROL_RADIUS, font=self._font(13), dropdown_font=self._font(13),
         )
-        self.sbs_suffix_menu.grid(row=row, column=0, sticky="ew", padx=(42, 20), pady=(0, 8)); row += 1
+        self.sbs_suffix_menu.grid(row=row, column=0, sticky="ew", padx=(ui.INSET + 22, ui.INSET), pady=(0, ui.GAP_CONTROL)); row += 1
         self._lock_widgets.append(self.sbs_suffix_menu)
         self.sbs_suffix_menu.bind("<KeyRelease>", self._on_sbs_suffix_edited, add="+")
         self.sbs_suffix_menu.bind("<FocusOut>", self._on_sbs_suffix_edited, add="+")
@@ -777,15 +777,15 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         self.save_anaglyph_box = self._checkbox(
             self.sidebar, self._t("save_anaglyph"), self.save_anaglyph, self._on_export_options_changed,
         )
-        self.save_anaglyph_box.grid(row=row, column=0, sticky="w", padx=20, pady=(0, 8)); row += 1
+        self.save_anaglyph_box.grid(row=row, column=0, sticky="w", padx=ui.INSET, pady=(0, ui.GAP_CONTROL)); row += 1
         self.gray_anaglyph_box = self._checkbox(
             self.sidebar, self._t("gray_anaglyph"), self.gray_anaglyph, self._persist_settings,
         )
-        self.gray_anaglyph_box.grid(row=row, column=0, sticky="w", padx=(42, 20), pady=(0, 8)); row += 1
+        self.gray_anaglyph_box.grid(row=row, column=0, sticky="w", padx=(ui.INSET + 22, ui.INSET), pady=(0, ui.GAP_CONTROL)); row += 1
         self.save_cross_box = self._checkbox(
             self.sidebar, self._t("save_cross"), self.save_cross, self._persist_settings,
         )
-        self.save_cross_box.grid(row=row, column=0, sticky="w", padx=20, pady=(0, 8)); row += 1
+        self.save_cross_box.grid(row=row, column=0, sticky="w", padx=ui.INSET, pady=(0, ui.GAP_CONTROL)); row += 1
 
         self.use_input_subfolder_box = self._checkbox(
             self.sidebar,
@@ -793,7 +793,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             self.use_input_subfolder,
             self._on_output_folder_mode_changed,
         )
-        self.use_input_subfolder_box.grid(row=row, column=0, sticky="w", padx=20, pady=(0, 8)); row += 1
+        self.use_input_subfolder_box.grid(row=row, column=0, sticky="w", padx=ui.INSET, pady=(0, ui.GAP_CONTROL)); row += 1
         self.custom_output_label = ctk.CTkLabel(
             self.sidebar,
             text=self._t("custom_output_folder"),
@@ -801,9 +801,9 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             font=self._font(12),
             anchor="w",
         )
-        self.custom_output_label.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 3)); row += 1
+        self.custom_output_label.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_LABEL)); row += 1
         self.choose_output_button = self._secondary_button(self.sidebar, self._t("choose"), self.choose_output_folder)
-        self.choose_output_button.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 5)); row += 1
+        self.choose_output_button.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_LABEL)); row += 1
         self.output_path_label = ctk.CTkLabel(
             self.sidebar,
             text="–",
@@ -813,11 +813,11 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             justify="left",
             anchor="w",
         )
-        self.output_path_label.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 8)); row += 1
+        self.output_path_label.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_CONTROL)); row += 1
 
         self._section_title(self.sidebar, self._t("preview"), row); row += 1
         preview_modes = ctk.CTkFrame(self.sidebar, fg_color="transparent")
-        preview_modes.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 8)); row += 1
+        preview_modes.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_CONTROL)); row += 1
         preview_modes.grid_columnconfigure((0, 1, 2), weight=1)
         for col, (text, value) in enumerate(((self._t("preview_color"), "Farbig"), (self._t("preview_gray"), "Graustufen"), (self._t("preview_cross"), "Kreuzblick"))):
             radio = ctk.CTkRadioButton(
@@ -833,19 +833,19 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
                 text_color=TEXT_PRIMARY,
                 font=self._font(13),
             )
-            radio.grid(row=0, column=col, sticky="w", padx=(0 if col == 0 else 4, 4))
+            radio.grid(row=0, column=col, sticky="w", padx=(0 if col == 0 else ui.HALF_CONTROL, ui.HALF_CONTROL))
             self._lock_widgets.append(radio)
             self._radio_widgets.append(radio)
 
         self.deviation_points_box = self._checkbox(self.sidebar, self._t('show_deviation_points'),
             self.show_deviation_points, self._on_deviation_option_changed)
-        self.deviation_points_box.grid(row=row,column=0,sticky='w',padx=20,pady=(0,8)); row += 1
+        self.deviation_points_box.grid(row=row,column=0,sticky='w',padx=ui.INSET,pady=(0, ui.GAP_CONTROL)); row += 1
 
         ctk.CTkLabel(self.sidebar, text=self._t("grid"), text_color=TEXT_PRIMARY, font=self._font(13), anchor="w").grid(
-            row=row, column=0, sticky="ew", padx=20, pady=(2, 4)
+            row=row, column=0, sticky="ew", padx=ui.INSET, pady=(ui.GAP_LABEL, ui.GAP_LABEL)
         ); row += 1
         grid_modes = ctk.CTkFrame(self.sidebar, fg_color="transparent")
-        grid_modes.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 7)); row += 1
+        grid_modes.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_CONTROL)); row += 1
         grid_modes.grid_columnconfigure((0, 1, 2), weight=1)
         for col, (text, value) in enumerate((
             (self._t("grid_off"), "Aus"),
@@ -864,29 +864,29 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
                 text_color=TEXT_PRIMARY,
                 font=self._font(12),
             )
-            radio.grid(row=0, column=col, sticky="w", padx=(0 if col == 0 else 3, 3))
+            radio.grid(row=0, column=col, sticky="w", padx=(0 if col == 0 else ui.HALF_CONTROL, ui.HALF_CONTROL))
             self._lock_widgets.append(radio)
             self._radio_widgets.append(radio)
 
         self.grid_spacing_label = ctk.CTkLabel(
             self.sidebar, text=self._t("grid_spacing"), text_color=TEXT_DISABLED, font=self._font(12), anchor="w"
         )
-        self.grid_spacing_label.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 4)); row += 1
+        self.grid_spacing_label.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_LABEL)); row += 1
         grid_values = [grid_spacing_label(value, self.settings.language) for value in GRID_SPACING_OPTIONS]
         self.grid_spacing_menu = self._option_menu(
             self.sidebar, values=grid_values, variable=self.grid_spacing_display, command=self._on_grid_spacing_display_changed
         )
-        self.grid_spacing_menu.grid(row=row, column=0, sticky="ew", padx=20, pady=(0, 16)); row += 1
+        self.grid_spacing_menu.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_SECTION)); row += 1
         self._update_grid_control_state()
         self.defaults_button = self._secondary_button(self.sidebar, self._t('program_defaults'),
                                                        self.restore_program_defaults)
-        self.defaults_button.grid(row=row,column=0,sticky='ew',padx=20,pady=(0,16))
+        self.defaults_button.grid(row=row,column=0,sticky='ew',padx=ui.INSET,pady=(0, ui.GAP_SECTION))
 
     def _build_sidebar_bottom(self) -> None:
         self.status_separator = self._separator(self.sidebar_bottom, 0)
 
         self.status_frame = ctk.CTkFrame(self.sidebar_bottom, fg_color="transparent")
-        self.status_frame.grid(row=1, column=0, sticky="ew", padx=20, pady=(8, 3))
+        self.status_frame.grid(row=1, column=0, sticky="ew", padx=ui.INSET, pady=(ui.GAP_CONTROL, ui.GAP_LABEL))
         self.status_frame.grid_columnconfigure(0, weight=1)
         self.status_frame.grid_columnconfigure(1, minsize=STATUS_SYMBOL_COLUMN_WIDTH)
 
@@ -915,7 +915,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         self._render_status()
 
         footer = ctk.CTkFrame(self.sidebar_bottom, fg_color="transparent")
-        footer.grid(row=2, column=0, sticky="ew", padx=20, pady=(0, 2))
+        footer.grid(row=2, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_LABEL))
         footer.grid_columnconfigure(0, weight=1)
         footer.grid_columnconfigure(1, minsize=STATUS_SYMBOL_COLUMN_WIDTH)
         self.sidecar_status_label = ctk.CTkLabel(
@@ -925,7 +925,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             font=self._font(12),
             anchor="w",
         )
-        self.sidecar_status_label.grid(row=0, column=0, sticky="ew", padx=(0, 8))
+        self.sidecar_status_label.grid(row=0, column=0, sticky="ew", padx=(0, ui.GAP_CONTROL))
         self.favorite_label = ctk.CTkLabel(
             footer,
             text="★",
@@ -942,12 +942,12 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         self.favorite_label.bind("<Leave>", lambda _e: self._update_favorite_star(hover=False))
 
         nav = ctk.CTkFrame(self.sidebar_bottom, fg_color="transparent")
-        nav.grid(row=3, column=0, sticky="ew", padx=20, pady=(0, 6))
+        nav.grid(row=3, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_CONTROL))
         nav.grid_columnconfigure((0, 1), weight=1)
         self.previous_button = self._secondary_button(nav, self._t("previous"), self.previous_source)
         self.next_button = self._secondary_button(nav, self._t("next"), self.next_source)
-        self.previous_button.grid(row=0, column=0, sticky="ew", padx=(0, 4))
-        self.next_button.grid(row=0, column=1, sticky="ew", padx=(4, 0))
+        self.previous_button.grid(row=0, column=0, sticky="ew", padx=(0, ui.HALF_CONTROL))
+        self.next_button.grid(row=0, column=1, sticky="ew", padx=(ui.HALF_CONTROL, 0))
 
         # StereoFine intentionally uses one primary action slot. In idle state it
         # starts alignment/batch work; while a worker is active the very same
@@ -956,20 +956,20 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         self.start_button = self._primary_button(
             self.sidebar_bottom, self._t("start_single"), self._on_primary_action, height=42
         )
-        self.start_button.grid(row=4, column=0, sticky="ew", padx=20, pady=(0, 6))
+        self.start_button.grid(row=4, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_CONTROL))
 
         self.save_button = self._secondary_button(self.sidebar_bottom, self._t("save"), self.save_current_result, height=36)
-        self.save_button.grid(row=5, column=0, sticky="ew", padx=20, pady=(0, 4))
+        self.save_button.grid(row=5, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_LABEL))
 
         help_footer = ctk.CTkFrame(self.sidebar_bottom, fg_color="transparent")
-        help_footer.grid(row=6, column=0, sticky="ew", padx=20, pady=(1, 12))
+        help_footer.grid(row=6, column=0, sticky="ew", padx=ui.INSET, pady=(1, ui.INSET))
         help_footer.grid_columnconfigure(0, weight=1)
         footer_font = self._font(12, "bold")
         self.help_footer_label = ui_widgets.CTkButton(
             help_footer, text=self._t("help_footer"), command=self.show_shortcuts_help,
             font=self._font(13), width=112, height=28,
         )
-        self.help_footer_label.grid(row=0, column=0, sticky="w", padx=(0, 8))
+        self.help_footer_label.grid(row=0, column=0, sticky="w", padx=(0, ui.GAP_CONTROL))
         self.favorite_filter_label = ctk.CTkLabel(
             help_footer, text=self._t('favorite_filter'), text_color=TEXT_DISABLED,
             font=footer_font, anchor='e',
@@ -1084,7 +1084,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             if paired:
                 caption = ctk.CTkLabel(holder, text="", height=height, width=1,
                     text_color=TEXT_SECONDARY, font=self._font(13), anchor="w", justify="left")
-                caption.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
+                caption.grid(row=0, column=0, sticky="nsew", padx=(0, ui.GAP_CONTROL))
                 caption.grid_propagate(False)
                 self._status_caption_widgets[name] = caption
                 caption._status_full_text = ""

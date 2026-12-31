@@ -1,4 +1,5 @@
 """The themed, independently selectable folder-preference action."""
+from . import ui_standard as ui
 from . import ui_ctk as ui_widgets
 from .dialog_buttons import DialogButton
 from copy import deepcopy
@@ -33,14 +34,14 @@ class FolderSettingsDialog(AppWindow):
         self.color_enabled = bool(app.color_match_enabled.get())
         self.exposure = app.current.state.exposure
         frame = ctk.CTkFrame(self, fg_color=SECONDARY_BG, corner_radius=PANEL_RADIUS)
-        frame.pack(fill='both', expand=True, padx=18, pady=18)
+        frame.pack(fill='both', expand=True, padx=ui.INSET, pady=ui.INSET)
         frame.grid_columnconfigure(1, weight=1)
         ctk.CTkLabel(frame, text=str(sources[0].input_root), font=app._font(13),
             text_color=TEXT_PRIMARY, wraplength=520, justify='left', anchor='w').grid(
-                row=0, column=0, columnspan=2, sticky='ew', padx=16, pady=(14, 4))
+                row=0, column=0, columnspan=2, sticky='ew', padx=ui.INSET, pady=(ui.INSET, ui.GAP_LABEL))
         ctk.CTkLabel(frame, text=app._t('folder_count', count=len(sources)), font=app._font(12),
             text_color=TEXT_SECONDARY, anchor='w').grid(row=1, column=0, columnspan=2,
-                                                      sticky='ew', padx=16, pady=(0, 14))
+                                                      sticky='ew', padx=ui.INSET, pady=(0, ui.INSET))
         switch = lambda value: app._t('folder_on' if value else 'folder_off')
         look_value = switch(self.look.enabled)
         if self.look.enabled:
@@ -58,25 +59,25 @@ class FolderSettingsDialog(AppWindow):
             box = ui_widgets.CTkCheckBox(frame, text=title, variable=self.selection[key], command=self._changed,
                 fg_color=GOLD_DARK, hover_color=GOLD_LIGHT, border_color=BORDER,
                 text_color=TEXT_PRIMARY, font=app._font(13))
-            box.grid(row=row, column=0, sticky='w', padx=16, pady=9)
+            box.grid(row=row, column=0, sticky='w', padx=ui.INSET, pady=ui.GAP_CONTROL)
             self.checkboxes.append(box)
             ctk.CTkLabel(frame, text=value, text_color=TEXT_PRIMARY, font=app._font(13),
                 wraplength=280, justify='left', anchor='w').grid(row=row, column=1,
-                    sticky='ew', padx=(14, 16), pady=9)
+                    sticky='ew', padx=(ui.INSET, ui.INSET), pady=ui.GAP_CONTROL)
         ctk.CTkLabel(frame, text=app._t('folder_scope'), font=app._font(12),
             text_color=TEXT_SECONDARY, wraplength=520, justify='left', anchor='w').grid(
-                row=6, column=0, columnspan=2, sticky='ew', padx=16, pady=(12, 8))
+                row=6, column=0, columnspan=2, sticky='ew', padx=ui.INSET, pady=(ui.INSET, ui.GAP_CONTROL))
         self.progress_label = ctk.CTkLabel(frame, text='', font=app._font(12), text_color=TEXT_PRIMARY,
                                          anchor='w', wraplength=520)
-        self.progress_label.grid(row=7, column=0, columnspan=2, sticky='ew', padx=16)
+        self.progress_label.grid(row=7, column=0, columnspan=2, sticky='ew', padx=ui.INSET)
         # Reserve the row before the run so the buttons stay at the same height.
         self.progress = ctk.CTkProgressBar(frame, fg_color=SECONDARY_BG, progress_color=SECONDARY_BG)
         self.progress.set(0)
-        self.progress.grid(row=8, column=0, columnspan=2, sticky='ew', padx=16, pady=(0, 12))
+        self.progress.grid(row=8, column=0, columnspan=2, sticky='ew', padx=ui.INSET, pady=(0, ui.INSET))
         buttons = ctk.CTkFrame(frame, fg_color='transparent')
-        buttons.grid(row=9, column=0, columnspan=2, sticky='e', padx=16, pady=(4, 16))
+        buttons.grid(row=9, column=0, columnspan=2, sticky='e', padx=ui.INSET, pady=(ui.GAP_LABEL, ui.GAP_SECTION))
         self.cancel_button = DialogButton(buttons, text=app._t('cancel'), command=self.cancel, ink="#f2f2f2", disabled_ink="#727272")
-        self.cancel_button.pack(side='left', padx=(0, 8))
+        self.cancel_button.pack(side='left', padx=(0, ui.GAP_CONTROL))
         self.apply_button = DialogButton(buttons, text=app._t('folder_commit'), command=self.start, ink="#f2f2f2", disabled_ink="#727272")
         self.apply_button.pack(side='left')
         self.apply_button.configure(state='disabled')

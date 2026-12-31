@@ -1,6 +1,7 @@
 """Compact LUT controls and the program-defaults action."""
 from __future__ import annotations
 
+from . import ui_standard as ui
 import math
 from pathlib import Path
 from tkinter import filedialog
@@ -70,16 +71,16 @@ class LookControlsMixin:
 
         self.look_checkbox = self._checkbox(parent, self._t('look_apply'),
                                             self.look_enabled, self._on_look_enabled)
-        self.look_checkbox.grid(row=row, column=0, sticky='w', padx=20, pady=(0, 6)); row += 1
+        self.look_checkbox.grid(row=row, column=0, sticky='w', padx=ui.INSET, pady=(0, ui.GAP_LABEL)); row += 1
         self.look_menu = self._option_menu(parent, values=['Import (.cube, .png)'],
             variable=self.look_choice, command=self._on_look_selected, menu_class=HoverOptionMenu,
             before_open=self._begin_look_menu, on_hover=self._on_look_hover,
             on_cancel=self._cancel_look_hover, dismiss_checkbox=self.look_checkbox,
             text_color_disabled=TEXT_DISABLED)
-        self.look_menu.grid(row=row, column=0, sticky='ew', padx=(42,20), pady=(0,4)); row += 1
+        self.look_menu.grid(row=row, column=0, sticky='ew', padx=(ui.INSET + 22, ui.INSET), pady=(0, ui.GAP_LABEL)); row += 1
         self.look_strength_label = ctk.CTkLabel(parent, text='', text_color=TEXT_PRIMARY,
                                                font=self._font(13), anchor='w')
-        self.look_strength_label.grid(row=row,column=0,sticky='ew',padx=(42,20),pady=(2,3));row += 1
+        self.look_strength_label.grid(row=row,column=0,sticky='ew',padx=(ui.INSET + 22, ui.INSET),pady=(ui.GAP_LABEL, ui.GAP_LABEL));row += 1
         self.look_slider = ctk.CTkSlider(parent, from_=0, to=100, number_of_steps=100,
             variable=self.look_strength, command=self._on_look_strength,
             fg_color=BORDER, progress_color=GOLD_DARK, button_color=GOLD_LIGHT,
@@ -88,13 +89,13 @@ class LookControlsMixin:
                           self._image_control_command(self._step_look_strength))
         bind_slider_reset(self.look_slider, self._can_step_look_strength,
                           lambda: self._on_look_strength(100))
-        self.look_slider.grid(row=row,column=0,sticky='ew',padx=(42,20),pady=(0,12));row += 1
+        self.look_slider.grid(row=row,column=0,sticky='ew',padx=(ui.INSET + 22, ui.INSET),pady=(0, ui.INSET));row += 1
         self._lock_widgets.append(self.look_slider)
         self._look_tooltip_hides = [attach_tooltip(widget, lambda: self._t('look_tooltip'),
             enabled=lambda: self.look_menu.popup is None) for widget in (self.look_checkbox, self.look_menu)]
         self.folder_settings_button = self._secondary_button(parent, self._t('folder_apply'),
                                                              self.show_folder_settings)
-        self.folder_settings_button.grid(row=row, column=0, sticky='ew', padx=(42,20), pady=(0,12)); row += 1
+        self.folder_settings_button.grid(row=row, column=0, sticky='ew', padx=(ui.INSET + 22, ui.INSET), pady=(0, ui.INSET)); row += 1
         self._lock_widgets.append(self.folder_settings_button)
         attach_tooltip(self.folder_settings_button, self._t('folder_apply_tooltip'))
         self._sync_look_display()
@@ -103,7 +104,7 @@ class LookControlsMixin:
 
     def _build_exposure_controls(self, parent, row):
         frame = ctk.CTkFrame(parent, fg_color='transparent')
-        frame.grid(row=row, column=0, sticky='ew', padx=20, pady=(0, 4))
+        frame.grid(row=row, column=0, sticky='ew', padx=ui.INSET, pady=(0, ui.GAP_LABEL))
         frame.grid_columnconfigure(1, weight=1)
         label = ctk.CTkLabel(frame, text=self._t('exposure'), anchor='w',
                              text_color=TEXT_PRIMARY, font=self._font(13), width=82)
@@ -112,7 +113,7 @@ class LookControlsMixin:
             frame, from_=-2, to=2, width=90, number_of_steps=400, command=self._set_exposure,
             fg_color=BORDER, progress_color=BORDER, button_color=GOLD_LIGHT,
             button_hover_color=GOLD_LIGHT)
-        self._exposure_slider.grid(row=0, column=1, sticky='ew', padx=(4, 7), pady=2)
+        self._exposure_slider.grid(row=0, column=1, sticky='ew', padx=(ui.GAP_LABEL, ui.GAP_CONTROL), pady=2)
         self._exposure_text = ctk.StringVar(master=self)
         self._exposure_entry = ctk.CTkEntry(
             frame, width=60, height=28, textvariable=self._exposure_text, justify='right',

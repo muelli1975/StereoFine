@@ -1,6 +1,7 @@
 """Content-sized input guide with intact groups and a small-screen fallback."""
 from __future__ import annotations
 
+from . import ui_standard as ui
 import re
 import tkinter as tk
 
@@ -60,11 +61,11 @@ class ControlsGuide(AppWindow):
         self.panels, self.actions, self._layout_key = [], [], None
         self._resize_job = None
         outer = ctk.CTkFrame(self, fg_color=PANEL_BG, corner_radius=PANEL_RADIUS)
-        outer.pack(fill='both', expand=True, padx=18, pady=18)
+        outer.pack(fill='both', expand=True, padx=ui.INSET, pady=ui.INSET)
         ctk.CTkLabel(outer, text=app._t('help_heading'), text_color=GOLD_LIGHT,
-            font=app._font(22, 'bold'), anchor='w').pack(fill='x', padx=18, pady=(14, 10))
+            font=app._font(22, 'bold'), anchor='w').pack(fill='x', padx=ui.INSET, pady=(ui.INSET, ui.GAP_CONTROL))
         self.content = ModalScrollableFrame(outer, fg_color='transparent', corner_radius=0)
-        self.content.pack(fill='both', expand=True, padx=16, pady=(0, 16))
+        self.content.pack(fill='both', expand=True, padx=ui.INSET, pady=(0, ui.GAP_SECTION))
         l, t, r, b = work_area(app)
         available = (r-l-48)/self.scale
         columns = 3 if available >= 1250 else 2 if available >= 820 else 1
@@ -128,7 +129,7 @@ class ControlsGuide(AppWindow):
             self.panels, self.actions = [], []
             for index, groups in enumerate(column_groups(self.groups, columns)):
                 panel = ctk.CTkFrame(self.content, fg_color=SECONDARY_BG, corner_radius=PANEL_RADIUS)
-                panel.grid(row=0, column=index, sticky='nsew', padx=(0, 5) if index == 0 else (5, 0))
+                panel.grid(row=0, column=index, sticky='nsew', padx=(0, ui.HALF_CONTROL) if index == 0 else (ui.HALF_CONTROL, 0))
                 panel.grid_columnconfigure(0, minsize=140)
                 panel.grid_columnconfigure(1, weight=1)
                 self.panels.append(panel)
@@ -137,21 +138,21 @@ class ControlsGuide(AppWindow):
                     title_top = 8 if row == 0 else 1
                     if row > 0:
                         ctk.CTkFrame(panel, height=1, fg_color=BORDER, corner_radius=0).grid(
-                            row=row, column=0, columnspan=2, sticky='ew', padx=10, pady=(7, 6))
+                            row=row, column=0, columnspan=2, sticky='ew', padx=ui.INSET, pady=(7, 6))
                         row += 1
                     ctk.CTkLabel(panel, text=title, text_color=TEXT_PRIMARY,
                         font=self.app._font(13, 'bold'), wraplength=column_width-24,
                         justify='left', anchor='w').grid(row=row, column=0, columnspan=2,
-                                                        sticky='ew', padx=10, pady=(title_top, 5))
+                                                        sticky='ew', padx=ui.INSET, pady=(title_top, ui.GAP_LABEL))
                     row += 1
                     for key, action in entries:
                         ctk.CTkLabel(panel, text=key, text_color=GOLD_LIGHT,
                             font=self.app._font(12, 'bold'), wraplength=130, anchor='e', justify='right').grid(
-                                row=row, column=0, sticky='ne', padx=(10, 9), pady=1)
+                                row=row, column=0, sticky='ne', padx=(ui.GAP_CONTROL, ui.GAP_CONTROL), pady=1)
                         label = ctk.CTkLabel(panel, text=action, text_color=TEXT_PRIMARY,
                             font=self.app._font(12), anchor='w', justify='left',
                             wraplength=max(120, column_width-175))
-                        label.grid(row=row, column=1, sticky='nw', padx=(9, 10), pady=1)
+                        label.grid(row=row, column=1, sticky='nw', padx=(ui.GAP_CONTROL, ui.GAP_CONTROL), pady=1)
                         self.actions.append(label)
                         row += 1
             for i in range(3):
