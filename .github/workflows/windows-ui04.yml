@@ -92,3 +92,44 @@ jobs:
         retention-days: 14
         compression-level: 0
       if: always()
+
+  repeat:
+    if: github.event.repository.private == false && contains(github.event.head_commit.message, '[compare-test]')
+    permissions:
+      contents: read
+      actions: read
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: actions/setup-python@v5
+      with:
+        python-version: 3.12.10
+    - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      shell: powershell
+    - run: python -m pip install Pillow psutil==7.0.0
+    - name: Fetch and authenticate the exact earlier regular archive
+      env:
+        GH_TOKEN: ${{ github.token }}
+        NOTE: ${{ github.event.head_commit.message }}
+      shell: pwsh
+      run: |
+        if ($env:NOTE -notmatch '\[compare-test\] ([0-9]+) ([a-f0-9]{64})\b') { throw 'Required run and SHA-256 missing' }
+        $run = $Matches[1]
+        $sha = $Matches[2]
+        gh run download $run --name "StereoFine-1.6-Windows-Test-regular" --dir ui-package
+        if ($LASTEXITCODE) { throw 'Package unavailable' }
+        $items = @(Get-ChildItem ui-package -Filter *.zip)
+        if ($items.Count -ne 1 -or (Get-FileHash $items[0].FullName).Hash -ne $sha) { throw 'Wrong archive' }
+        curl.exe -fsSL --retry 3 "https://github.com/muelli1975/StereoFine/releases/download/v1.5/StereoFine_1.5_Windows_x64.zip" -o reference.zip
+        if ($LASTEXITCODE) { throw 'Reference unavailable' }
+        python tests/ui_resources.py StereoFine 1.6 --repeat $run $sha
+    - if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: StereoFine-repeat-measurements
+        path: ui-results/repeat.json
+        retention-days: 7
+        if-no-files-found: error
