@@ -43,6 +43,51 @@ def dismiss(observed):
     u.keybd_event(27,0,2,0)
 
 
+def verify_long_value(root, prefix, menu_type, work):
+    # Use an independent instance of the shipped class. Never replace a
+    # selected language, preset or user setting to force an overflow.
+    value = ("Benutzerdefinierte Vorlage für eine besonders lange Bildserie"
+             if "-de-" in prefix else
+             "Custom preset for a series with a particularly long description")
+    old = root.focus_get()
+    assert old is not None and u.SetCursorPos(4, 4)
+    field = menu_type(root, width=96, values=[value])
+    try:
+        field.place(relx=.5, rely=.5, anchor="center")
+        settle(root, .12)
+        visible(field)
+        hint = field._full_choice
+        assert field.get() == value and field._overflow_text() == value
+        for action in ("Escape", "Tab"):
+            tk.Misc.focus_set(field)
+            settle(root, .18)
+            assert root.focus_get() is field and hint.timer is not None
+            assert hint.window is None
+            settle(root, .45)
+            window = hint.window
+            assert window is not None and window.winfo_viewable()
+            assert root.focus_get() is field and hint.timer is None
+            label, = window.winfo_children()
+            assert label.cget("text") == value
+            left, top = window.winfo_rootx(), window.winfo_rooty()
+            right = left + window.winfo_width()
+            bottom = top + window.winfo_height()
+            assert work.left <= left < right <= work.right
+            assert work.top <= top < bottom <= work.bottom
+            gap = top - field.winfo_rooty() - field.winfo_height()
+            assert abs(gap - 4.5 * float(root.tk.call("tk", "scaling"))) <= 1, gap
+            key(root, action)
+            assert hint.window is None and hint.timer is None and not window.winfo_exists()
+            assert (root.focus_get() is field) == (action == "Escape")
+            assert field.get() == value
+            print("OVERFLOW", prefix, action, gap, [left, top, right, bottom], flush=True)
+            tk.Misc.focus_set(old)
+            settle(root, .08)
+    finally:
+        field.destroy()
+        settle(root, .08)
+
+
 def verify_choices(root, path, prefix):
     work = W.RECT()
     assert u.SystemParametersInfoW(48,0,c.byref(work),0)
@@ -113,4 +158,6 @@ def verify_choices(root, path, prefix):
         assert not watcher.is_alive() and len(rects)==1 and all(entry[k] for k in ("unchanged","focus","closed","inside","anchored")),entry
         checked+=1
     assert total==checked
+    sample = next(w for w in path if hasattr(w, "_full_choice"))
+    verify_long_value(root, prefix, type(sample), work)
     print("CHOICES OK",prefix,total,flush=True)
