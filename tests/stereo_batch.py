@@ -68,8 +68,18 @@ def verify(folder):
                 picture.load()
                 assert picture.format=="JPEG" and picture.getexif()[315]=="Stereo test "+str(index)
                 sizes.append(picture.size)
-        assert sizes[0]==sizes[1] and sizes[2][1]==2160
         print("STEREO OUTPUT",source.base_name,sizes,flush=True)
+        # The documented 2160 px limit only downsizes. Each small anaglyph
+        # must retain the complete dimensions of one view.
+        w,h = sizes[2]
+        assert sizes[0]==sizes[1]==(2*w,h) and 0<h<2160
+    from stereofine.export import save_pair_outputs
+    tall = np.full((2400,160,3),128,dtype=np.uint8)
+    large = save_pair_outputs(tall,tall,folder/"limit","tall",output_mode="anaglyph")
+    with Image.open(large.anaglyph_path) as image:
+        image.load()
+        assert image.size==(144,2160),image.size
+        print("ANAGLYPH LIMIT",image.size,flush=True)
     assert all(path.read_bytes()==before for path,before in original.items())
 
 
