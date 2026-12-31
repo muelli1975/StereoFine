@@ -89,7 +89,15 @@ def model_rows(root, gui, main, prefix):
     canvas = win.list_canvas
     checks = [w for w in controls(win) if isinstance(w,theme.ctk.CTkCheckBox)]
     assert len(checks)>5
-    initial = (win.winfo_width(), win.winfo_height(), canvas.winfo_width(), canvas.winfo_height())
+    def geometry():
+        return (win.winfo_width(),win.winfo_height(),canvas.winfo_width(),canvas.winfo_height(),
+                win.download_list.canvas.winfo_height(),win.submit.winfo_rooty())
+    # Extra models can select their parent as well. The catalogue yields space
+    # to the file list, so compare both views at the same selection.
+    win.select_all(False)
+    settle(root,.12)
+    initial = geometry()
+    state = [bool(w._variable.get()) for w in checks]
     clicks = locked = 0
     sizes = set()
 
@@ -99,6 +107,9 @@ def model_rows(root, gui, main, prefix):
         for sequence in ("<Enter>","<Button-1>","<ButtonRelease-1>","<Leave>"):
             child.event_generate(sequence, x=x, y=y)
         root.update()
+        current = geometry()
+        assert current[:2]==initial[:2] and current[-1]==initial[-1], (prefix,name,initial,current)
+        assert sum(current[3:5])==sum(initial[3:5]), (prefix,name,initial,current)
 
     for check in checks:
         field, box, var = check._text_label,check._canvas,check._variable
@@ -149,7 +160,11 @@ def model_rows(root, gui, main, prefix):
         finally:
             var.trace_remove("write",trace)
     assert clicks>5 and locked==len(checks)
-    assert initial==(win.winfo_width(),win.winfo_height(),canvas.winfo_width(),canvas.winfo_height())
+    print("MODEL LAYOUT",prefix,initial,geometry(),flush=True)
+    win.select_all(False)
+    settle(root,.12)
+    assert state==[bool(w._variable.get()) for w in checks]
+    assert initial==geometry(), (prefix,initial,geometry())
     assert not starts and getattr(win,"result",None) is None
     win.focus_set()
     settle(root)
