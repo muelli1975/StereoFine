@@ -363,6 +363,13 @@ class StandardTests(unittest.TestCase):
         root.update()
         self.assertIs(choice.tk_focusNext(), following)
         self.assertIs(following.tk_focusPrev(), choice)
+        if sys.platform == "win32":
+            # A popup previously left GetMonitorInfoW expecting its private
+            # pointer type, preventing later tooltips in this process.
+            from stereofine.hover_menu import work_area
+            x = choice.winfo_rootx() + choice.winfo_width() // 2
+            y = choice.winfo_rooty() + choice.winfo_height() // 2
+            self.assertEqual(work_area(choice), self.ui.hint_area(choice, x, y))
         # Check the delayed path on the actual selector, not only hint.show().
         value = "Long user-defined preset with additional explanatory text"
         choice.set(value)

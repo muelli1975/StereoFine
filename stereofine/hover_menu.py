@@ -22,7 +22,9 @@ def work_area(widget):
             class Info(ctypes.Structure):
                 _fields_ = [('size', wintypes.DWORD), ('monitor', wintypes.RECT),
                             ('work', wintypes.RECT), ('flags', wintypes.DWORD)]
-            user = ctypes.windll.user32
+            # Keep this local Info pointer type off the shared user32 functions.
+            # Tooltips use their own monitor structure after the menu closes.
+            user = ctypes.WinDLL("user32")
             user.MonitorFromWindow.argtypes = [wintypes.HWND, wintypes.DWORD]
             user.MonitorFromWindow.restype = wintypes.HANDLE
             user.GetMonitorInfoW.argtypes = [wintypes.HANDLE, ctypes.POINTER(Info)]
