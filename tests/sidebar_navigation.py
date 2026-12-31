@@ -19,7 +19,10 @@ def controls(root):
     for w in root.winfo_children():
         if not w.winfo_ismapped():
             continue
-        if isinstance(w, (ctk.CTkButton, ctk.CTkOptionMenu, ctk.CTkCheckBox, ctk.CTkEntry, ctk.CTkComboBox,
+        if isinstance(w, ctk.CTkRadioButton):
+            if w.cget("state") != "disabled" and w.cget("variable").get() == w.cget("value"):
+                yield w
+        elif isinstance(w, (ctk.CTkButton, ctk.CTkOptionMenu, ctk.CTkCheckBox, ctk.CTkEntry, ctk.CTkComboBox,
                           ctk.CTkSlider, ctk.CTkSegmentedButton)):
             state = (next(child.cget("state") for child in w.winfo_children()
                           if isinstance(child, ctk.CTkButton))

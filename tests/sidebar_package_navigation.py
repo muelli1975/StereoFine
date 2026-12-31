@@ -76,6 +76,7 @@ def check(dpi, lang):
                 path = cycle(root, first, prefix+"-"+label)
             radios = [w for w in controls(root) if isinstance(w,ctk.CTkRadioButton)
                       and w.cget("state")!="disabled"]
+            expected.update(w for w in radios if w.cget("variable").get() == w.cget("value"))
             print("RADIO FOCUS",prefix,label,[(str(w),w in path) for w in radios],flush=True)
             assert expected and set(path)==expected, (label,expected-set(path),set(path)-expected)
             for var, token in traces:

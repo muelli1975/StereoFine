@@ -66,6 +66,75 @@ class StandardTests(unittest.TestCase):
                 self.assertEqual(saved[-1][0], mod.Photos())
                 self.assertFalse(any(saved[-1][1].values()))
 
+    def test_radio_group_traversal_and_local_arrows(self):
+        import sys
+        from importlib import import_module
+        try:
+            import customtkinter as ctk
+            root = ctk.CTk()
+        except (ImportError, self.tk.TclError) as exc:
+            self.skipTest(str(exc))
+        self.addCleanup(root.destroy)
+        sys.path.insert(0, str(ADAPTER.parent))
+        try:
+            navigation = import_module(ADAPTER.name + ".radio_navigation")
+        finally:
+            sys.path.pop(0)
+        tk = self.tk
+        var = tk.StringVar(root, "b")
+        changes, leaked = [], []
+        before = tk.Button(root, text="Before", takefocus=True)
+        before.pack()
+        buttons = []
+        for value in "abc":
+            b = ctk.CTkRadioButton(root, variable=var, value=value,
+                                   command=lambda: changes.append(var.get()))
+            b.pack()
+            buttons.append(b)
+        navigation.bind_radio_group(buttons, var)
+        after = tk.Button(root, text="After", takefocus=True)
+        after.pack()
+        for seq in ("<KeyPress-Right>", "<KeyRelease-Right>", "<KeyPress-Left>",
+                    "<KeyRelease-Left>", "<KeyPress-space>", "<KeyPress-Return>"):
+            root.bind(seq, lambda e: leaked.append(e.keysym))
+        root.update()
+        self.assertIs(before.tk_focusNext(), buttons[1])
+        self.assertIs(after.tk_focusPrev(), buttons[1])
+        self.assertIs(buttons[1].tk_focusNext(), after)
+        tk.Misc.focus_force(buttons[1])
+        root.update()
+
+        def key(symbol, state=0):
+            for phase in ("Press", "Release"):
+                tk.Misc.event_generate(root.focus_get(), f"<Key{phase}-{symbol}>", state=state)
+                root.update()
+
+        for symbol, index in (("Right", 2), ("Down", 0), ("Left", 2), ("Up", 1)):
+            key(symbol)
+            self.assertIs(root.focus_get(), buttons[index])
+            self.assertTrue(buttons[index]._canvas.find_withtag("radio_focus"))
+            self.assertIs(before.tk_focusNext(), buttons[index])
+            self.assertIs(after.tk_focusPrev(), buttons[index])
+        key("Right", 4)
+        key("space")
+        key("Return")
+        self.assertEqual(changes, list("cacb"))
+        buttons[2].configure(state="disabled")
+        key("Right")
+        self.assertEqual(var.get(), "a")
+        self.assertEqual(leaked, [])
+        self.assertFalse(buttons[1]._canvas.find_withtag("radio_focus"))
+        buttons[0].pack_forget()
+        root.update()
+        self.assertIs(before.tk_focusNext(), buttons[1])
+        buttons[1].pack_forget()
+        root.update()
+        self.assertIs(before.tk_focusNext(), after)
+        tk.Misc.focus_force(after)
+        root.update()
+        key("Right")
+        self.assertEqual(leaked, ["Right", "Right"])
+
     def test_spacing_roles(self):
         ui = self.ui
         self.assertEqual((ui.GAP_LABEL, ui.GAP_CONTROL, ui.INSET, ui.GAP_SECTION), (4, 8, 12, 16))

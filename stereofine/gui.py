@@ -3,6 +3,7 @@ from __future__ import annotations
 from . import ui_standard as ui
 from . import ui_sidebar
 from . import ui_ctk as ui_widgets
+from .radio_navigation import bind_radio_group
 import math
 import queue
 from collections import OrderedDict
@@ -830,6 +831,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             radio.grid(row=0, column=col, sticky="w", padx=(0 if col == 0 else ui.HALF_CONTROL, ui.HALF_CONTROL))
             self._lock_widgets.append(radio)
             self._radio_widgets.append(radio)
+        bind_radio_group(preview_modes.winfo_children(), self.preview_mode)
 
         self.deviation_points_box = self._checkbox(self.sidebar, self._t('show_deviation_points'),
             self.show_deviation_points, self._on_deviation_option_changed)
@@ -861,6 +863,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             radio.grid(row=0, column=col, sticky="w", padx=(0 if col == 0 else ui.HALF_CONTROL, ui.HALF_CONTROL))
             self._lock_widgets.append(radio)
             self._radio_widgets.append(radio)
+        bind_radio_group(grid_modes.winfo_children(), self.grid_mode)
 
         self.grid_spacing_label = ctk.CTkLabel(
             self.sidebar, text=self._t("grid_spacing"), text_color=TEXT_DISABLED, font=self._font(12), anchor="w"
