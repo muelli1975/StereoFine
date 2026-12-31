@@ -65,6 +65,10 @@ def check_dialog(app,dialogs):
     button.pack(padx=50,pady=30)
     root.update()
     results = []
+    returned = []
+    def timing(event):
+        if opened and not returned:
+            returned.append(round(1000*(monotonic()-opened[0]),1))
     try:
         for symbol in ("Escape","Return"):
             button.focus_force()
@@ -84,13 +88,18 @@ def check_dialog(app,dialogs):
                     for window in windows:
                         if window.winfo_exists():
                             window.destroy()
+            returned.clear()
+            binding=button.bind("<FocusIn>",timing,add="+")
             root.after(450,dismiss)
             button.invoke()
             deadline = monotonic()+.5
             while monotonic() < deadline:
                 root.update()
                 sleep(.01)
+            button.unbind("<FocusIn>",binding)
             assert len(opened)==1 and not errors, (opened,errors)
+            assert len(returned)==1, (symbol, returned)
+            print("RETURN MS",app,symbol,returned[0],flush=True)
             results.append(root.focus_get() is button)
             print("MODAL",app,symbol,root.focus_get(),button,results[-1],flush=True)
         assert all(results), (app,results)
