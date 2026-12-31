@@ -88,6 +88,11 @@ def check(dpi, lang):
             assert dialog and dialog.winfo_viewable() and dialog.title()==title
             assert root.focus_get().winfo_toplevel() is dialog
             assert dialog in mapped and len(mapped)==index, (symbol,mapped)
+            if app == "StereoFine":
+                outer, = [w for w in dialog.winfo_children() if isinstance(w, ctk.CTkFrame)]
+                assert outer.cget("corner_radius") == 0
+                assert dialog.panels and all(panel.cget("corner_radius") == 0 for panel in dialog.panels)
+                print("GUIDE EDGES", prefix, symbol, len(dialog.panels), flush=True)
             elapsed = []
             def on_focus(event):
                 elapsed.append(round(1000*(monotonic()-start),1))
@@ -142,6 +147,22 @@ def check(dpi, lang):
                 walked = walk(mode)
                 if mode == 'Web':
                     web_path = walked
+        if app == "StereoFine":
+            folder = import_module("stereofine.folder_dialog")
+            assert folder.__loader__ is loader
+            before = source.read_bytes()
+            editor = folder.FolderSettingsDialog(root, [pair])
+            settle(root, .35)
+            assert editor.winfo_viewable() and not editor.running
+            assert len(editor.checkboxes) == 4
+            for box in editor.checkboxes:
+                assert box.master.cget("corner_radius") == 0 and box.cget("corner_radius") == 2
+                assert box._canvas.winfo_width() == box._canvas.winfo_height() == round(dpi/4)
+            assert editor.apply_button.instate(["disabled"])
+            key(root, "Escape")
+            settle(root, .3)
+            assert not editor.winfo_exists() and source.read_bytes() == before
+            print("FOLDER EDGES", prefix, "four boxes, Escape, input unchanged", flush=True)
         loaded = walk("loaded")
         if __import__("os").environ.get("VISIBLE_OPTIONS") == "true":
             from visible_choices import verify_choices
