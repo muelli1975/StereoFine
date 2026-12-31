@@ -86,6 +86,8 @@ def inspect(app, number, report):
 def main():
     assert __debug__
     allowed = json.loads(Path(__file__).with_name("package_references.json").read_text())
+    # The three Windows-only inventories come from their dedicated packaging jobs.
+    allowed = set(allowed) | {"SplatTricia", "DepthTricia", "DiaDoris"}
     entries = re.findall(r"\b([A-Za-z]+)=([0-9]+(?:,[0-9]+)*)\b", os.environ["NOTE"])
     assert entries and all(app in allowed for app, numbers in entries)
     failures = []
