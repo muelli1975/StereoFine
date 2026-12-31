@@ -64,6 +64,17 @@ def widget_parents(widget):
         yield widget
 
 
+def entry_box(target):
+    # The whole sidebar can legitimately scroll on Tab. Compare the native
+    # input relative to its CTkEntry, including the outer dimensions.
+    owner = target.master
+    if (not isinstance(target, tk.Entry) or type(owner).__name__ != "CTkEntry"
+            or getattr(owner, "_entry", None) is not target):
+        return None
+    return (target.winfo_x(), target.winfo_y(), target.winfo_width(), target.winfo_height(),
+            owner.winfo_width(), owner.winfo_height())
+
+
 def cycle(top, first, label):
     if os.getenv("CORNER_SAMPLE")=="true" and label.endswith(("-initial","-empty","-locked","-loaded","-single","-busy")):
         from control_edges import sample
@@ -74,6 +85,7 @@ def cycle(top, first, label):
     settle(top, .12)
     assert top.focus_get() is first, (label,first,top.focus_get())
     path = []
+    entries = {}
     while True:
         item = top.focus_get()
         assert item is not None and item.winfo_toplevel() is top
@@ -83,7 +95,10 @@ def cycle(top, first, label):
         assert not hasattr(item,"instate") or not item.instate(["disabled"]), item
         visible(item)
         path.append(item)
+        focused = entry_box(item)
         key(top,"Tab")
+        if focused is not None:
+            entries[item] = (focused, entry_box(item))
     assert len(path)>1
     required = []
     for item in controls(top):
@@ -98,8 +113,14 @@ def cycle(top, first, label):
     missing = [str(w) for w in required if w not in path]
     assert not missing, (label, "missing", missing)
     for expected in reversed(path):
+        idle = entry_box(expected)
         key(top,"Tab",True)
         assert top.focus_get() is expected, (label,expected,top.focus_get())
         visible(expected)
+        if expected in entries:
+            focused, blurred = entries[expected]
+            back = entry_box(expected)
+            print("ENTRY GEOMETRY", label, str(expected), focused, blurred, idle, back, flush=True)
+            assert focused == blurred == idle == back, (label, expected, focused, blurred, idle, back)
     print("TAB CYCLE",label,len(path),len(required),flush=True)
     return path
