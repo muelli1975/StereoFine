@@ -22,10 +22,13 @@ class PhotoImportTests(unittest.TestCase):
             result = loader.load_stereo_single_file(path).left
             size = result.size if isinstance(result, Image.Image) else result.shape[1::-1]
             self.assertEqual(size, (16, 16))
-            photo.save(path, save_all=True, duration=[33, 34],
-                       append_images=[Image.new('RGB', photo.size, 'red')])
-            with self.assertRaises((ValueError, RuntimeError)):
-                loader.load_stereo_single_file(path).left
+            for suffix in ('.AVIF', '.WEBP', '.PNG'):
+                with self.subTest(suffix=suffix):
+                    animation = path.with_suffix(suffix)
+                    photo.save(animation, save_all=True, duration=[33, 34],
+                               append_images=[Image.new('RGB', photo.size, 'red')])
+                    with self.assertRaisesRegex(loader.InputError, 'Animierte Bilder'):
+                        loader.load_stereo_single_file(animation)
 
 
 if __name__ == '__main__':

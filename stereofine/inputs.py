@@ -90,9 +90,13 @@ def _read_exif_orientation(path: Path) -> int:
     """
     try:
         with Image.open(path) as image:
+            if image.format == "PNG" and getattr(image, "n_frames", 1) != 1:
+                raise InputError("Animierte Bilder werden nicht als Stereofoto unterstützt.")
             if image.format == "TIFF":
                 return 1
             return int(image.getexif().get(274, 1) or 1)
+    except InputError:
+        raise
     except Exception:
         return 1
 

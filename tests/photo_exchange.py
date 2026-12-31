@@ -8,6 +8,7 @@ from pathlib import Path
 import ast
 import sys
 from types import SimpleNamespace
+from tempfile import TemporaryDirectory
 import numpy as np
 from PIL import Image, ImageCms
 app = sys.argv[1]
@@ -49,7 +50,8 @@ elif app == 'AnaChroma':
     def read(p):
         a, b = m.load_pair(p)
         assert a.shape == b.shape == (128, 256, 3)
-        export.export_image(p, photos / 'ana.png', matrices.BUILTINS[0], export.SizeSpec())
+        with TemporaryDirectory() as output:
+            export.export_image(p, Path(output) / 'ana.png', matrices.BUILTINS[0], export.SizeSpec())
         return hp.read_rgb(p)[0]
 elif app == 'Freeda':
     from freeda import batch, render, inputs as m
@@ -65,7 +67,7 @@ elif app == 'TransCora':
     from transcora.core import images as m
 
     def ok(p):
-        return p.suffix in m.EXTENSIONS
+        return p.suffix.lower() in m.EXTENSIONS
 
     def read(p):
         m.inspect(p)
@@ -75,7 +77,7 @@ elif app == 'Dreamhild':
     filt = next((l for l in (base / 'app.py').read_text(encoding='utf-8').splitlines() if 'Bilddateien' in l and 'filetypes' in l))
 
     def ok(p):
-        return '*' + p.suffix in filt
+        return '*' + p.suffix.lower() in filt
 
     def read(p):
         return m.open_image(p).image
@@ -92,7 +94,7 @@ elif app == 'DiaDoris':
     EXT = extensions(base / 'diadoris/app.py', 'IMAGE_EXTENSIONS')
 
     def ok(p):
-        return p.suffix in EXT
+        return p.suffix.lower() in EXT
 
     def read(p):
         project = model.Project()
