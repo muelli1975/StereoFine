@@ -1,5 +1,6 @@
 """Exercise focus traversal and normal exit in an already measured desktop window."""
 import json
+import os
 import sys
 import time
 
@@ -87,6 +88,22 @@ def exercise(proc, pid, bounds, windows, out):
         return np.max(np.abs(a-b), axis=2) > 28
 
     assert visible()
+    if os.getenv("APP") == "AnaChroma":
+        # The example anaglyph is computed asynchronously. Measure readiness
+        # separately so its appearance cannot count as a Tab highlight.
+        start = time.monotonic()
+        previous = None
+        while True:
+            current = frame("preview-before-tab")
+            panel = current[height//4:height*4//5, width//2:width*9//10]
+            lit = float(np.mean(np.max(panel,axis=2)>28))
+            fraction = float(np.mean(diff(previous,current))) if previous is not None else 1.
+            elapsed = time.monotonic()-start
+            print("PREVIEW BEFORE TAB", round(elapsed,3), round(lit,4), round(fraction,5), flush=True)
+            if lit > .20 and fraction < .001:
+                break
+            assert elapsed < 8, "Example image remained blank or unstable"
+            previous = current
     tab(False)
     first = frame("first-control")
     tab(False)
