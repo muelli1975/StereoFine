@@ -56,7 +56,7 @@ def measure(row, active):
         row["visible"] = [[round(monotonic() - start, 3), title, bounds]]
         row["first"] = sample(hwnd, start)
         row["first_cpu_ms"] = cpu_ms(process)
-        assert len(visible == 1 and title and row["first"]["foreground"]
+        assert len(visible) == 1 and title and row["first"]["foreground"]
         assert monitor(hwnd) == u.GetDpiForWindow(hwnd) == row["target"]
         assert bounds[2] - bounds[0] > 300 and bounds[3] - bounds[1] > 200
         capture = perf_counter()
