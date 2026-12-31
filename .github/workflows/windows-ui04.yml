@@ -201,3 +201,22 @@ jobs:
         path: ui-results/repeat.json
         retention-days: 7
         if-no-files-found: error
+
+  profile-start:
+    if: github.event.repository.private == false && contains(github.event.head_commit.message, '[profile-start]')
+    runs-on: windows-2022
+    timeout-minutes: 12
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      PYTHONUTF8: '1'
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: actions/setup-python@v5
+      with:
+        python-version: 3.12.10
+    - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      shell: powershell
+    - run: python -m pip install -r requirements-build.txt
+    - run: python -u tests/startup_profile.py
