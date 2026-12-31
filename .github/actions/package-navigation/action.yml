@@ -28,6 +28,7 @@ runs:
       shell: pwsh
       env:
         PYTHONUTF8: '1'
+        CORNER_SAMPLE: ${{ contains(github.event.head_commit.message, '[corner-sample]') }}
         RESIZE_TRIAL: ${{ contains(github.event.head_commit.message, '[size-trial]') }}
         RESIZE_PROFILE: ${{ contains(github.event.head_commit.message, '[resize-profile]') }}
       run: |

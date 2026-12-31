@@ -1,5 +1,6 @@
 """Common Windows key dispatch, focus visibility and reversible Tk traversal."""
 import ctypes
+import os
 import time
 import tkinter as tk
 
@@ -64,6 +65,9 @@ def widget_parents(widget):
 
 
 def cycle(top, first, label):
+    if os.getenv("CORNER_SAMPLE")=="true" and label.endswith(("-initial","-empty","-locked","-loaded","-single","-busy")):
+        from control_edges import sample
+        sample(top,controls(top),label)
     # CTk menus and buttons delegate focus_set() to a non-interactive label.
     # Start on the same widget that the Tab traversal itself will target.
     tk.Misc.focus_set(first)
