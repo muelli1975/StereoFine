@@ -1,4 +1,4 @@
-name: StereoFine · Inspect sidebar on Windows
+name: Historical 52304866767 · StereoFine · Inspect sidebar on Windows
 'on':
   push:
     branches:
@@ -8,12 +8,14 @@ permissions:
   actions: read
 jobs:
   windows-test:
-    if: contains(github.event.head_commit.message, '[ui05-sidebar]')
+    if: github.event.repository.private == false && contains(github.event.head_commit.message, '[ui05-sidebar]')
     runs-on: windows-2022
     timeout-minutes: 65
     env:
       OPENBLAS_NUM_THREADS: '1'
       PYTHONUTF8: '1'
+      REVIEW_ARCHIVE_SHA: ff13d22b70bd77634226b642bcd816bcefb92e016b612cb147f37936551ef780
+      REVIEW_SOURCE: 0c7612498e0376f4cfcfce50d621430dedf83610
       REVIEW_SHA: 8e77ed061644ad69c7f93afbec48263fbb4a0c4f0a581a268267de4596eb35e1
     steps:
     - uses: actions/checkout@v4
@@ -30,12 +32,20 @@ jobs:
         github-token: ${{ github.token }}
         run-id: 52304866767
         path: ui-package
+    - name: Verify the original archive before extraction
+      shell: pwsh
+      run: |
+        $zip = @(Get-ChildItem ui-package -File -Filter '*.zip')
+        if ($zip.Count -ne 1 -or $zip[0].Name -cne 'StereoFine_1.6_Test_Windows_x64.zip') { throw 'Unexpected historical package' }
+        $sha = (Get-FileHash -LiteralPath $zip[0].FullName -Algorithm SHA256).Hash
+        if ($sha -ne $env:REVIEW_ARCHIVE_SHA) { throw 'Historical ZIP mismatch' }
+        "Historical replay only · run 52304866767 · source $env:REVIEW_SOURCE · ZIP $sha · expected EXE $env:REVIEW_SHA" >> $env:GITHUB_STEP_SUMMARY
     - run: python -m pip install Pillow
     - run: python tests/ui_sidebar.py StereoFine 1.6
     - uses: actions/upload-artifact@v4
       if: always()
       with:
-        name: StereoFine-1.6-Windows-Sidebar
+        name: Historical-52304866767-StereoFine-1.6-Windows-Sidebar
         path: ui-results/
         retention-days: 14
         if-no-files-found: error
