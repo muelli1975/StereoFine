@@ -6,6 +6,9 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import shutil
+import tempfile
+import zipfile
 
 
 def require(value):
@@ -15,6 +18,33 @@ def require(value):
 
 def gh(*args):
     return subprocess.check_output(["gh",*args],text=True)
+
+
+def select_artifact(items, run, commit, name, requested=None):
+    matches = [item for item in items if item["name"] == name and not item["expired"]
+               and (not requested or str(item["id"]) == requested)]
+    require(len(matches) == 1)
+    item = matches[0]
+    require(str(item["workflow_run"]["id"]) == run and item["workflow_run"]["head_sha"] == commit)
+    return item["id"]
+
+
+def fetch_package(repository, run, commit, name, requested):
+    listing = json.loads(gh("api", f"repos/{repository}/actions/runs/{run}/artifacts?per_page=100"))
+    require(listing["total_count"] == len(listing["artifacts"]))
+    number = select_artifact(listing["artifacts"], run, commit, name, requested)
+    print("PACKAGE ARTIFACT", number, name, flush=True)
+    with tempfile.TemporaryFile() as stream:
+        subprocess.run(["gh", "api", f"repos/{repository}/actions/artifacts/{number}/zip"],
+                       check=True, stdout=stream)
+        stream.seek(0)
+        with zipfile.ZipFile(stream) as wrapper:
+            Path("current").mkdir()
+            for member in wrapper.infolist():
+                path = member.filename
+                require(path == "build.json" or re.fullmatch(r"[A-Za-z0-9_.-]+[.]zip", path))
+                with wrapper.open(member) as source, Path("current", path).open("xb") as dest:
+                    shutil.copyfileobj(source, dest, 1024 * 1024)
 
 
 if __name__=="__main__":
@@ -35,7 +65,9 @@ if __name__=="__main__":
         artifact=f"{app}-{version}-Windows-regular-{run}-{info['run_attempt']}"
     if app=="SplatTricia":
         artifact=f"{app}-{version}-Windows-Test"
-    gh("run","download",run,"-R",repository,"-n",artifact,"-D","current")
+    ids = re.findall(r"\[artifact-id\] ([0-9]+)\b", os.environ["NOTE"])
+    require(len(ids) <= 1)
+    fetch_package(repository, run, info["head_sha"], artifact, ids[0] if ids else None)
     build=json.loads(Path("current/build.json").read_text(encoding="utf-8-sig"))
     for key,value in dict(app=app,repository=repository,version=version,run=run,platform="Windows_x64",
                           commit=info["head_sha"],mode="regular",archive_sha256=expected).items():
