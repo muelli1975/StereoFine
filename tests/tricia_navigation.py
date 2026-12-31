@@ -46,6 +46,40 @@ def check(folder, dpi, lang):
         assert root.translator.locale == lang and root.tr("dialog.no_input") != "dialog.no_input"
         assert root.focus_displayof() is not None
         first = root.input_file_entry._entry
+        # The lower panel corners are below the initial viewport at 150%.
+        # Measure the actual desktop at both ends, with the footer fixed.
+        from PIL import ImageGrab
+        panels = sorted(root.main_area.grid_slaves(row=0),key=lambda item:item.winfo_rootx())
+        assert len(panels)==3 and all(panel.cget("corner_radius")==0 for panel in panels)
+        view = root.main_canvas
+        def footer():
+            w = root.start_button
+            return w.winfo_rootx(),w.winfo_rooty(),w.winfo_width(),w.winfo_height()
+        fixed = footer()
+        before_scroll = view.yview()[0]
+        u.SetCursorPos(3,3)
+        for lower in (False,True):
+            view.yview_moveto(int(lower))
+            settle(root,.25)
+            assert footer()==fixed
+            screen = ImageGrab.grab().convert("RGB")
+            measures = []
+            for panel in panels:
+                x,y = panel.winfo_rootx(),panel.winfo_rooty()
+                w,h = panel.winfo_width(),panel.winfo_height()
+                assert w>150 and h>150
+                for right in (False,True):
+                    xx,dx = (x+w-1,-1) if right else (x,1)
+                    yy,dy = (y+h-1,-1) if lower else (y,1)
+                    assert view.winfo_rooty() <= yy < view.winfo_rooty()+view.winfo_height()
+                    colors = [screen.getpixel((xx+i*dx,yy+j*dy)) for j in range(7) for i in range(7)]
+                    thickness = next((m for m in (1,2) if colors==[
+                        (51,51,51) if min(i,j)<m else (32,32,32) for j in range(7) for i in range(7)]),None)
+                    assert thickness is not None, (prefix,x,y,w,h,right,lower,colors)
+                    measures.append(thickness)
+            print("PANEL EDGES",prefix,"bottom" if lower else "top",measures,flush=True)
+        view.yview_moveto(before_scroll)
+        settle(root,.15)
         def walk(label):
             expected = set()
             for w in controls(root):
