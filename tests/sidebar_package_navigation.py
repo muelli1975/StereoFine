@@ -269,6 +269,8 @@ def check(dpi, lang):
             assert options.title() == ("Ausgabeoptionen" if lang == "de" else "Output options")
             print("OUTPUT OPEN", prefix, options.focus_get(), options.sbs, flush=True)
             assert options.focus_get() is options.sbs
+            assert options.sbs._focused and options.sbs._canvas.find_withtag("standard04")
+            assert "Standard04Keys" in options.sbs.bindtags()
             append, = [w for w in controls(options) if isinstance(w, ctk.CTkCheckBox)
                        and w not in (options.ana_box, options.cross_box)]
             common = [options.sbs, options.ana_box, options.cross_box, options.entries["sbs_suffix"]._entry,
