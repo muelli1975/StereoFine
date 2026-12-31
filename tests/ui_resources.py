@@ -45,13 +45,26 @@ def benchmark(binary, dpi=96, fresh=False):
     proc = subprocess.Popen([str(binary)],cwd=binary.parent)
     try:
         process = psutil.Process(proc.pid)
-        hwnd,title,_ = wait(lambda: next((w for w in windows(proc.pid) if APP in w[1]),None),40)
+        if replay:
+            from startup_timeline import LoadTimeline
+            timeline = LoadTimeline(proc,start)
+        def observe():
+            if proc.poll() is not None:
+                raise AssertionError(("early exit", proc.returncode))
+            if replay:
+                timeline.poll()
+            return next((w for w in windows(proc.pid) if APP in w[1]),None)
+        hwnd,title,_ = wait(observe,40)
         state = sample(hwnd,start)
         assert monitor(hwnd) == dpi and u.GetDpiForWindow(hwnd)==dpi
         assert all(state[field] for field in ("foreground","active","focus","enabled","responded")),state
+        if replay:
+            print("LOAD TIMELINE",binary.name,binary==exe,dpi,json.dumps(timeline.times),state,flush=True)
         time.sleep(3)
         assert u.GetForegroundWindow()==hwnd
         row = dict(dpi=dpi, fresh=fresh, title=title,exe=digest(binary),first=state,dialogs=[],close=[],rss=[],idle=[],resize=[])
+        if replay:
+            row["loaded_by"] = timeline.times
         def idle():
             row["idle"].append(process.cpu_percent(interval=2))
             row["rss"].append(process.memory_info().rss)
