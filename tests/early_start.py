@@ -1,10 +1,12 @@
 """Observe passive paint and immediate Tab in separate starts of a regular ZIP."""
+import ctypes as ct
+from ctypes import wintypes as wt
 import json
 import os
 from pathlib import Path
 import subprocess
 import sys
-from time import monotonic, sleep
+from time import monotonic, perf_counter, sleep
 import traceback
 
 from PIL import ImageChops, ImageGrab
@@ -29,11 +31,23 @@ if APP == "DiaDoris":
     settings.parent.mkdir(parents=True, exist_ok=True)
 
 
+def cpu_ms(process):
+    # GetProcessTimes returns kernel and user execution time in 100 ns units.
+    created, exited, kernel, user = (wt.FILETIME() for _ in range(4))
+    if not ct.windll.kernel32.GetProcessTimes(
+            wt.HANDLE(process._handle), ct.byref(created), ct.byref(exited),
+            ct.byref(kernel), ct.byref(user)):
+        raise ct.WinError()
+    ticks = sum((t.dwHighDateTime << 32) | t.dwLowDateTime for t in (kernel, user))
+    return round(ticks / 10_000, 2)
+
+
 def measure(row, active):
     u.SetCursorPos(4, 4)
     start = monotonic()
     process = subprocess.Popen([str(exe)], cwd=exe.parent)
     try:
+        row["spawn_ms"] = round(1000*(monotonic()-start), 2)
         while not (visible := windows(process.pid)):
             assert monotonic() - start < 20 and process.poll() is None, "No initial window"
             sleep(.01)
@@ -41,12 +55,18 @@ def measure(row, active):
         bounds = box(hwnd)
         row["visible"] = [[round(monotonic() - start, 3), title, bounds]]
         row["first"] = sample(hwnd, start)
-        assert len(visible) == 1 and title and row["first"]["foreground"]
+        row["first_cpu_ms"] = cpu_ms(process)
+        assert len(visible == 1 and title and row["first"]["foreground"]
         assert monitor(hwnd) == u.GetDpiForWindow(hwnd) == row["target"]
         assert bounds[2] - bounds[0] > 300 and bounds[3] - bounds[1] > 200
+        capture = perf_counter()
         base = ImageGrab.grab(bbox=tuple(bounds))
+        row["base_capture_ms"] = round(1000*(perf_counter()-capture), 2)
         if active:
             assert u.GetForegroundWindow() == hwnd
+            captures = row["captures_ms"] = []
+            prior = cpu_ms(process)
+            key_down = perf_counter()
             sent = monotonic()
             row["sent"] = round(sent - start, 3)
             u.keybd_event(9, 0, 0, 0)
@@ -54,12 +74,18 @@ def measure(row, active):
                 sleep(.025)
             finally:
                 u.keybd_event(9, 0, 2, 0)
+            row["key_release_ms"] = round(1000*(perf_counter()-key_down), 2)
             while monotonic() - sent < 1:
                 assert u.GetForegroundWindow() == hwnd and box(hwnd) == bounds
+                capture = perf_counter()
                 image = ImageGrab.grab(bbox=tuple(bounds))
                 seen = monotonic()
+                # Record both ends of the sampling interval. Keep the original
+                # key-down to visible-change measurement as the acceptance gate.
+                captures.append([round(1000*(t-key_down), 2) for t in (capture, perf_counter())])
                 diff = ImageChops.difference(base, image).getbbox()
                 if diff:
+                    row["tab_cpu_ms"] = round(cpu_ms(process)-prior, 2)
                     row.update(response=round(seen-start, 3), tab_seconds=round(seen-sent, 3),
                                changed=diff)
                     break
