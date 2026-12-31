@@ -45,7 +45,7 @@ def checked(path, app, version, binary):
     return record
 
 
-def check_speed(row, reference):
+def check_window(row, reference):
     """Previous comparable first/repeat run plus noise allowance and a hard ceiling."""
     index = (96, 120, 144).index(row['target']) * 2 + row['iteration']
     previous = reference['seconds'][index]
@@ -62,6 +62,10 @@ def check_speed(row, reference):
             raise ValueError(f'{key}: message processing blocked')
     if not visible <= row['first']['ready'] <= visible + .5:
         raise ValueError('No prompt response after showing the window')
+
+
+def check_speed(row, reference):
+    check_window(row, reference)
     if not row['tab_seconds'] or not 0 < row['tab_seconds'] <= .75:
         raise ValueError('No timely visible keyboard response')
 

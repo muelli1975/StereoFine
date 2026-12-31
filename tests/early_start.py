@@ -8,13 +8,13 @@ from time import monotonic, sleep
 import traceback
 
 from PIL import ImageChops, ImageGrab
+from ui_evidence import check_speed, check_window, digest
 
 # Use the tested program's own DPI and window helpers, also when called remotely.
 sys.path.insert(0, str(Path("tests").resolve()))
 build = json.loads(Path("ui-package/build.json").read_text(encoding="utf-8-sig"))
 sys.argv[1:] = [build["app"], build["version"]]
 from ui_windows import APP, exe, info, monitor, out, scale, sha, u, windows
-from ui_evidence import check_speed, digest
 from ui_ready import sample
 from ui_review import box
 
@@ -88,6 +88,8 @@ def measure(row, active):
                    for k in ("foreground", "focus", "active", "enabled", "responded"))
         if active:
             check_speed(row, reference)
+        else:
+            check_window(row, reference)
     finally:
         for win, _, _ in windows(process.pid):
             u.PostMessageW(win, 16, 0, 0)

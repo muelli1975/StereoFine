@@ -14,6 +14,9 @@ runs:
       shell: powershell
     - run: python -m pip install Pillow==11.3.0
       shell: pwsh
+    - name: Reject a slow passive launch even without any key events
+      shell: pwsh
+      run: python "$env:GITHUB_ACTION_PATH/../../../tests/test_ui_evidence.py"
     - name: Match repository, branch, regular build, run and supplied ZIP digest
       shell: pwsh
       env:

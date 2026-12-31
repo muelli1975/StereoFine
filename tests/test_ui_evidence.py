@@ -14,6 +14,21 @@ spec.loader.exec_module(qa)
 
 
 class EvidenceTests(unittest.TestCase):
+    def test_passive_launch_uses_the_same_limit_before_any_input(self):
+        ref = dict(seconds=[1, .937, 1.172, 1.046, 1.203, 1.11])
+        for seconds in (2, 2.328):
+            state = dict(foreground=True, active=True, focus=True, enabled=True,
+                         responded=True, delay=0, ready=seconds)
+            row = dict(first=state, settled=state, target=96, iteration=0,
+                       visible=[[seconds, 'Example', []]])
+            if seconds == 2:
+                qa.check_window(row, ref)
+            else:
+                with self.assertRaisesRegex(ValueError, "exceeds 2[.]000s"):
+                    qa.check_window(row, ref)
+            with self.assertRaises((KeyError, ValueError)):
+                qa.check_speed(row, ref)
+
     def test_bad_launches(self):
         state = dict(foreground=True, active=True, focus=True, enabled=True,
                      responded=True, delay=.01, ready=1.01)
