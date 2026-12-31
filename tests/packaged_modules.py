@@ -3,8 +3,8 @@ import importlib.util
 import sys
 
 
-def load_shipped(exe, names=("wigglinde", "diadoris", "transcora")):
-    dist = exe.parent
+def load_shipped(exe, names=("wigglinde", "diadoris", "transcora"), *, resource_dir=None):
+    dist = resource_dir or exe.parent
     from PyInstaller.archive.readers import CArchiveReader
     pyz = CArchiveReader(str(exe)).open_embedded_archive("PYZ.pyz")
 
