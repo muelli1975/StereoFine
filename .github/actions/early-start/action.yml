@@ -42,6 +42,19 @@ runs:
       if: contains(fromJSON('["Scalerina","Wigglinde","DiaDoris"]'), github.event.repository.name)
       shell: pwsh
       run: python "$env:GITHUB_ACTION_PATH/../../../tests/wheel_timing.py"
+    - name: Verify modal focus in the packaged dialog implementation
+      shell: pwsh
+      timeout-minutes: 4
+      run: |
+        $python = 'python'
+        if ($env:GITHUB_REPOSITORY -eq 'muelli1975/Scalerina') {
+          $python = (Resolve-Path 'ui-unpacked/Scalerina/_internal/runtime/python/python.exe').Path
+        } else {
+          python -m pip install PyInstaller==6.22.3
+          if ($LASTEXITCODE) { throw 'Missing executable reader' }
+        }
+        & $python -I -B "$env:GITHUB_ACTION_PATH/../../../tests/modal_focus.py" --package
+        if ($LASTEXITCODE) { throw 'Incorrect focus after a packaged error message' }
     - uses: actions/upload-artifact@v4
       if: always() && hashFiles('ui-results/early-start.json') != ''
       with:

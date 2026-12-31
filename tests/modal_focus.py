@@ -11,8 +11,6 @@ APPS = ("TransCora", "Scalerina", "Dreamhild", "RestoRenate", "StereoFine", "Ana
 
 
 def exercise(app):
-    import tkinter as tk
-    from tkinter import ttk
     root_dir = Path.cwd().resolve()
     base = root_dir
     if (base/"src"/app.lower()/"app_dialogs.py").is_file() or (base/"src/app_dialogs.py").is_file():
@@ -22,6 +20,44 @@ def exercise(app):
     dialogs = import_module(name)
     expected = base.joinpath(*name.split(".")).with_suffix(".py")
     assert expected.samefile(dialogs.__file__), (expected,dialogs.__file__)
+    check_dialog(app, dialogs)
+
+
+def packaged():
+    import hashlib
+    import json
+    import os
+    assert __debug__ and not os.getenv("GH_TOKEN")
+    build=json.loads(Path("ui-package/build.json").read_text(encoding="utf-8-sig"))
+    app=build["app"]
+    assert app in APPS and build["mode"]=="regular"
+    exe=Path("ui-unpacked",build["executable"]).resolve()
+    def verify():
+        with exe.open("rb") as f:
+            assert hashlib.file_digest(f,"sha256").hexdigest()==build["exe_sha256"]
+    verify()
+    if app=="Scalerina":
+        root=exe.parent/"_internal"
+        assert Path(sys.executable).resolve().is_relative_to(root)
+        sys.path.insert(0,str(root))
+        dialogs=import_module("app_dialogs")
+        assert (root/"app_dialogs.py").samefile(dialogs.__file__)
+    else:
+        sys.path.insert(0,str(Path(__file__).resolve().parent))
+        from packaged_modules import load_shipped
+        flat=app in ("Dreamhild","RestoRenate")
+        names=("app_dialogs","titlebar","dialog_buttons","ui_standard") if flat else (app.lower(),)
+        loader=load_shipped(exe,names)
+        dialogs=import_module("app_dialogs" if flat else app.lower()+".app_dialogs")
+        assert dialogs.__loader__ is loader
+    check_dialog(app, dialogs)
+    verify()
+    print("MODAL PACKAGE",app,build["run"],build["archive_sha256"],build["exe_sha256"],flush=True)
+
+
+def check_dialog(app,dialogs):
+    import tkinter as tk
+    from tkinter import ttk
     root = tk.Tk()
     errors = []
     root.report_callback_exception = lambda *exc: errors.append(repr(exc[1]))
@@ -63,6 +99,9 @@ def exercise(app):
 
 
 def run():
+    if sys.argv[1:]==["--package"]:
+        packaged()
+        return
     if len(sys.argv)==2:
         assert sys.argv[1] in APPS and __debug__
         exercise(sys.argv[1])
