@@ -268,3 +268,57 @@ def check(h,result,windows,proc,out,name,press,app):
         u.ShowWindow(h,9)
         time.sleep(.45)
         result['restored']=box(h)
+    if live:
+        # A control inside the client rectangle can still be behind a fixed
+        # footer. Verify ownership, live coordinates and the rendered gutter.
+        labels = ('Links/Rechts' if lang == 'de' else 'Left/Right', 'Full-SBS/MPO')
+        count = 2
+        paths = [[path for path, text, *_ in p['buttons'] if text == label]
+                 for label in labels]
+        if any(len(items) != count for items in paths):
+            raise AssertionError(f'Unexpected scrollable rows: {paths}')
+        pending = dict(enumerate(zip(*paths)))
+        evidence = result['row_gaps'] = []
+        u.SetCursorPos(2, 2)
+        for step in range(50):
+            if not focus(h) or (step and not press(h, 9)):
+                raise AssertionError('Lost focus while revealing button rows')
+            time.sleep(.12)
+            current = positions()['buttons']
+            for index, pair in list(pending.items()):
+                if not all(key in current and current[key][1] and seen(current[key][0]) for key in pair):
+                    continue
+                left, right = [rect(current[key][0]) for key in pair]
+                x, y, end, bottom = left
+                start, top, r, base_y = right
+                if y != top or bottom != base_y or start <= end:
+                    raise AssertionError(f'Invalid button geometry: {left}, {right}')
+                frame = snap(None)
+                latest = positions()['buttons']
+                if not focus(h) or any(current[key] != latest.get(key) for key in pair):
+                    continue
+                rows = _gap_lines(frame, end, start, top, bottom)
+                if rows < 2:
+                    continue
+                tag = f'{name}-row{index}.png'
+                frame.crop((x, y, r, bottom)).save(out / tag)
+                evidence.append(dict(paths=pair, left=left, right=right, pixels=start-end,
+                                     lines=rows, tabs=step, image=tag))
+                del pending[index]
+            if not pending:
+                break
+        if pending:
+            raise AssertionError(f'No visible gap between buttons: {pending}')
+
+
+def _gap_lines(image, end, start, top, bottom):
+    """Count uniform scanlines with a distinct button edge on each side."""
+    pixels = image.load()
+    count = 0
+    for y in range(top + 2, bottom - 2):
+        fill = pixels[end, y]
+        if pixels[end - 1, y] == fill or pixels[start, y] == fill:
+            continue
+        if all(pixels[x, y] == fill for x in range(end + 1, start)):
+            count += 1
+    return count
