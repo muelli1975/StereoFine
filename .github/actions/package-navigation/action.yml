@@ -74,4 +74,8 @@ runs:
           python -u "$env:NAVIGATION_SUPPORT/navigation_host.py"
         }
         if ($LASTEXITCODE) { throw 'Incomplete keyboard coverage' }
+        if ($build.app -in 'Freeda','AnaChroma') {
+          python -I -B -u "$env:NAVIGATION_SUPPORT/batch_export.py"
+          if ($LASTEXITCODE) { throw 'Packaged batch checks failed' }
+        }
         if ((Get-FileHash $program).Hash -ne $build.exe_sha256) { throw 'Changed EXE' }
