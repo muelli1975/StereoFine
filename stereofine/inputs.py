@@ -162,7 +162,7 @@ def load_master_image(path: Path) -> np.ndarray:
         if report['stereo']:
             raise InputError('Stereo-HEIF über Full-SBS/MPO/HEIF öffnen; es ist kein einzelnes Halbbild.')
         return images[0]
-    if suffix in {'.webp', '.bmp'}:
+    if suffix in {'.webp', '.avif', '.bmp'}:
         from PIL import ImageOps
         from .image_color import bmp_profile, sdr_rgb
         try:
@@ -189,7 +189,7 @@ def load_master_image(path: Path) -> np.ndarray:
 
 def master_profile(path: Path) -> bytes | None:
     # These readers have already normalized their pixels to sRGB.
-    if path.suffix.lower() in SUPPORTED_HEIF_EXTENSIONS | {'.webp', '.bmp'}:
+    if path.suffix.lower() in SUPPORTED_HEIF_EXTENSIONS | {'.webp', '.avif', '.bmp'}:
         return None
     try:
         with Image.open(path) as image:

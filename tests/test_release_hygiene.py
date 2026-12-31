@@ -187,11 +187,12 @@ class ReleaseHygieneTests(unittest.TestCase):
             'TEXT_DISABLED = "#727272"',
             'GOLD_DARK = "#9c7c38"',
             'GOLD_LIGHT = "#c6a95e"',
-            'DANGER = "#7f3939"',
-            'DANGER_HOVER = "#944545"',
         }
         for line in expected:
             self.assertIn(line, theme)
+        from stereofine import ui_standard
+        self.assertEqual(ui_standard.colors("danger")[1], "#7f3939")
+        self.assertEqual(ui_standard.colors("danger", hover=True)[:2], ("#944545", "#944545"))
 
 
 if __name__ == "__main__":

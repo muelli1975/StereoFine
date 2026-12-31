@@ -28,7 +28,7 @@ ANAGLYPH_JPEG_QUALITY = 90
 ANAGLYPH_TARGET_HEIGHT = 2160
 
 SUPPORTED_HEIF_EXTENSIONS = frozenset({".heic", ".heif"})
-SUPPORTED_IMAGE_EXTENSIONS = frozenset({".jpg", ".jpeg", ".jps", ".png", ".pns", ".tif", ".tiff", ".webp", ".bmp"}) | SUPPORTED_HEIF_EXTENSIONS
+SUPPORTED_IMAGE_EXTENSIONS = frozenset({".jpg", ".jpeg", ".jps", ".png", ".pns", ".tif", ".tiff", ".webp", ".avif", ".bmp"}) | SUPPORTED_HEIF_EXTENSIONS
 SUPPORTED_MPO_EXTENSIONS = frozenset({".mpo"})
 SUPPORTED_STEREO_SINGLE_EXTENSIONS = SUPPORTED_IMAGE_EXTENSIONS | SUPPORTED_MPO_EXTENSIONS
 

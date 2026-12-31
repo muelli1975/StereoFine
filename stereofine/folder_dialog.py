@@ -14,7 +14,7 @@ from .folder_settings import FolderChoices, FolderProgress, apply_folder_prefere
 from .i18n import aspect_label, format_exposure
 from .looks import builtin_looks, look_label
 from .sources import discover_pair_sources, discover_stereo_file_sources
-from .theme import APP_BG, PANEL_RADIUS, SECONDARY_BG, BORDER, HOVER_BG, TEXT_PRIMARY, TEXT_SECONDARY, GOLD_DARK, GOLD_LIGHT
+from .theme import APP_BG, PANEL_RADIUS, SECONDARY_BG, BORDER, TEXT_PRIMARY, TEXT_SECONDARY, GOLD_DARK, GOLD_LIGHT
 from .hover_menu import work_area
 
 
