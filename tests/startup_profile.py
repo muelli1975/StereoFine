@@ -34,6 +34,13 @@ def measure():
             assert visible and app._preview_bounds()==bounds, ("first frame",visible,bounds,app._preview_bounds())
             loads=sum(count for (_,_,name),(_,count,*_) in stats.stats.items() if name=="_load_start_image")
             assert loads==1, ("startup image renders",loads)
+            refreshes=sum(count for (_,_,name),(_,count,*_) in stats.stats.items() if name=="_refresh_control_states")
+            assert refreshes==1, ("startup control refreshes",refreshes)
+            # Confirm the concurrent decode has exactly the same image content
+            # as a synchronous reload at the identical viewport.
+            first=app._preview_pil
+            app._load_start_image()
+            assert first.size==app._preview_pil.size and first.tobytes()==app._preview_pil.tobytes()
             # Exercise a real resize after startup. The high quality result must
             # match a fresh rendering at the new size, not a stretched proxy.
             original=app._preview_pil

@@ -364,13 +364,15 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         except Exception:
             pass
 
+        # This worker has no Tk dependencies. Keep sizing, painting and
+        # installation of the preview on the main thread after Configure.
+        start_pair = self._prefetch_pool.submit(self._read_start_pair)
         self._build_layout()
         self._bind_shortcuts()
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         self._center_window()
         self.after(20, self._poll_worker_messages)
-        self._refresh_output_state()
-        self._refresh_control_states()
+        self._refresh_output_state()  # also refreshes the control states
 
         self.update_idletasks()
         self.deiconify()
@@ -388,7 +390,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             # causing a second decode and resize as the window becomes visible.
             self.update_idletasks()
             if self.current is None and self._preview_pil is None:
-                self._load_start_image()
+                self._load_start_image(start_pair)
                 self.update_idletasks()
             self.attributes("-alpha", 1.0)
 
@@ -2529,9 +2531,13 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         self._preview_left_current = None
         self._preview_right_current = None
 
-    def _load_start_image(self) -> None:
+    @staticmethod
+    def _read_start_pair() -> LoadedStereoPair:
+        return load_full_sbs(Path("stereofine.jpg"), jpeg_data=start_image_bytes())
+
+    def _load_start_image(self, prepared: Future | None = None) -> None:
         try:
-            loaded = load_full_sbs(Path("stereofine.jpg"), jpeg_data=start_image_bytes())
+            loaded = self._read_start_pair() if prepared is None else prepared.result()
             state = PairState()
             self._invalidate_preview_base()
             base = self._build_fitted_preview_base(loaded, state)
