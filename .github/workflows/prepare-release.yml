@@ -3,7 +3,7 @@ name: Prepare StereoFine 1.4 candidates
 on:
   workflow_dispatch:
   push:
-    branches: [development/1.4, main]
+    branches: [main]
 
 permissions:
   contents: read

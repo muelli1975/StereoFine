@@ -1,8 +1,6 @@
 name: StereoFine 1.4 Windows test build
 
 on:
-  push:
-    branches: [development/1.4]
   workflow_dispatch:
 
 permissions:
