@@ -93,8 +93,15 @@ class StandardTests(unittest.TestCase):
                 dlg.cancel_button.invoke()
                 self.assertFalse(saved)
                 dlg = show()
+                self.assertEqual(dlg.cross.get(), dlg.labels[opts.cross], (lang, scale))
                 dlg.apply_button.invoke()
-                self.assertEqual(saved[0][0], opts)
+                self.assertEqual(saved[0][0], opts, (lang, scale, saved))
+                # Round-trip all labels in both languages, including lossy and lossless WebP.
+                for key in mod.PROFILES:
+                    dlg = show()
+                    dlg.cross.set(dlg.labels[key])
+                    dlg.apply_button.invoke()
+                    self.assertEqual(saved[-1][0].cross, key, (lang, scale, key))
                 dlg = show()
                 dlg.reset_button.invoke()
                 dlg.apply_button.invoke()
