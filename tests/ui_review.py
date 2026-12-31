@@ -291,7 +291,8 @@ def check(h,result,windows,proc,out,name,press,app):
                 left, right = [rect(current[key][0]) for key in pair]
                 x, y, end, bottom = left
                 start, top, r, base_y = right
-                if y != top or bottom != base_y or start <= end:
+                expected_gap = round(8 * result['target'] / 96)
+                if y != top or bottom != base_y or start - end != expected_gap:
                     raise AssertionError(f'Invalid button geometry: {left}, {right}')
                 frame = snap(None)
                 latest = positions()['buttons']
