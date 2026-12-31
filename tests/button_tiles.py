@@ -37,7 +37,13 @@ def render(ui, size):
         for row,(role,menu) in enumerate((("normal",False),("start",False),("danger",False),("normal",True))):
             name = role + (".TMenubutton" if menu else ".TButton")
             root._ui_roles[name] = role
-            with patch.object(ui,"_tile",lambda w,spec:tile(w,spec,size)):
+            create = style.element_create
+            def element(name, *args, **options):
+                if size != 14:
+                    options.update(width=14,height=14)
+                return create(name,*args,**options)
+            with patch.object(ui,"_tile",lambda w,spec:tile(w,spec,size)), \
+                 patch.object(style,"element_create",element):
                 ui._button_style(root,style,name,menu)
             x = 10
             for width,height in dimensions:
