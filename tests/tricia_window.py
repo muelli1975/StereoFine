@@ -22,7 +22,7 @@ def check(dpi, lang):
     from ui_windows import windows, monitor, sha
     from ui_regular import focused, wait_for
     assert sha == build["exe_sha256"] and not os.getenv("UI04_TEST_EXE")
-    expected = {"de":"Kein Input", "en":"No input"}[lang]
+    expected = {"de":"Keine Eingabe", "en":"No input"}[lang]
     (exe.parent/"settings.json").write_text(json.dumps({"language":lang}),encoding="utf8")
     u.SetCursorPos(4,4)
     proc = subprocess.Popen([str(exe)],cwd=exe.parent)
