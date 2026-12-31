@@ -34,6 +34,8 @@ jobs:
     - uses: ./.github/actions/package-navigation
       with:
         token: ${{ github.token }}
+    - name: Check parallel analysis, interruption, sidecars and image exports in the same package
+      run: python -I -B -u tests/stereo_batch.py
   package-inventory:
     if: github.event.repository.private == false && contains(github.event.head_commit.message, '[inventory-test]')
     runs-on: ubuntu-24.04
@@ -140,7 +142,7 @@ jobs:
     - run: xvfb-run -a python -u tests/button_tiles.py stereofine/ui_standard.py
     - run: python3 tests/test_package_manifest.py -v
     - run: python3 -m py_compile tests/package_build_inventory.py tests/package_sources.py
-    - run: python3 -m py_compile tests/ui_review.py tests/ui_probe.py tests/wheel_timing.py tests/packaged_modules.py tests/modal_focus.py tests/keyboard_navigation.py tests/navigation_host.py tests/tricia_navigation.py tests/sidebar_package_navigation.py tests/navigation_scales.py tests/prompt_navigation.py tests/resize_comparison.py tests/interaction_timing.py tests/batch_export.py
+    - run: python3 -m py_compile tests/ui_review.py tests/ui_probe.py tests/wheel_timing.py tests/packaged_modules.py tests/modal_focus.py tests/keyboard_navigation.py tests/navigation_host.py tests/tricia_navigation.py tests/sidebar_package_navigation.py tests/navigation_scales.py tests/prompt_navigation.py tests/resize_comparison.py tests/interaction_timing.py tests/batch_export.py tests/stereo_batch.py
 
   windows-test:
     if: github.event.repository.private == false && (contains(github.event.head_commit.message, '[ui05-test]') || contains(github.event.head_commit.message, '[regular-test]'))
