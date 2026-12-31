@@ -504,7 +504,6 @@ def main():
     gui.messagebox.showerror=lambda _title,text: messages.append(str(text))
     gui.messagebox.showwarning=lambda _title,text: messages.append(str(text))
     gui.messagebox.showinfo=lambda _title,text: messages.append(str(text))
-    gui.StereoFineApp._load_start_image=lambda self: None
     root=Path(__file__).resolve().parents[1]
     output=root/'build/checks-13';output.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='sf13-controls-') as td:
@@ -533,6 +532,8 @@ def main():
         app.report_callback_exception=lambda *exc: errors.append(repr(exc))
         try:
             pump(app)
+            assert app.current is None
+            assert app._preview_pil is not None and app._preview_ctk_image is not None
             assert app.save_series_input_button.cget('state') == 'disabled'
             assert app.look_choice.get() == app.look_menu.cget('values')[0] == 'Analog sanft'
             assert not app.look_enabled.get()
