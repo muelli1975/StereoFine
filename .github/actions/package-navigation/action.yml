@@ -13,7 +13,7 @@ runs:
     - shell: powershell
       run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
     - name: Use the build dependencies for the packaged PyInstaller modules
-      if: github.event.repository.name != 'Scalerina' && github.event.repository.name != 'Wigglinde'
+      if: github.event.repository.name != 'Scalerina' && !contains(fromJSON('["Wigglinde","DepthTricia","SplatTricia"]'), github.event.repository.name)
       shell: pwsh
       run: python -m pip install -r requirements-build.txt
     - name: Verify the original archive and its source revision
@@ -50,7 +50,11 @@ runs:
           python -m pip install PyInstaller==6.19.0 @requirements
           if ($LASTEXITCODE) { throw 'Incomplete UI dependencies' }
         }
-        if ($build.app -in 'TransCora','Wigglinde') {
+        if ($build.app -in 'DepthTricia','SplatTricia') {
+          python -m pip install PyInstaller==6.22.3 customtkinter==5.2.2 Pillow==11.3.0
+          if ($LASTEXITCODE) { throw 'Missing UI dependencies' }
+          python -u "$env:NAVIGATION_SUPPORT/tricia_navigation.py"
+        } elseif ($build.app -in 'TransCora','Wigglinde') {
           python -u tests/package_navigation.py
         } else {
           python -u "$env:NAVIGATION_SUPPORT/navigation_host.py"
