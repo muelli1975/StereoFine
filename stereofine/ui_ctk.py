@@ -7,17 +7,26 @@ from . import ui_standard as ui
 
 
 def reveal(widget):
-    """Expose the current keyboard target in a scrollable frame."""
-    parent = widget.master
-    while parent is not None:
-        if isinstance(parent, tk.Canvas) and parent.bbox("all"):
-            top = widget.winfo_rooty() - parent.winfo_rooty()
-            bottom = top + widget.winfo_height() - parent.winfo_height()
-            extent = parent.bbox("all")[3] - parent.bbox("all")[1]
-            if extent and (top < 0 or bottom > 0):
-                parent.yview_moveto(parent.yview()[0] + (top if top < 0 else bottom) / extent)
-            break
-        parent = parent.master
+    """Expose a keyboard target even if Tk has yet to repaint a scroll."""
+    frame = widget.master
+    while frame is not None and not isinstance(frame, ctk.CTkScrollableFrame):
+        frame = frame.master
+    if frame is None:
+        return
+    canvas = frame.master
+    bounds = canvas.bbox("all")
+    if not bounds or bounds[3] <= bounds[1]:
+        return
+    # The frame and target move together. Canvas.yview() can already have
+    # changed while their screen coordinates still reflect the old scroll.
+    extent = bounds[3] - bounds[1]
+    top = widget.winfo_rooty() - frame.winfo_rooty()
+    bottom = top + widget.winfo_height()
+    first, last = canvas.yview()
+    if top < round(first * extent):
+        canvas.yview_moveto(top / extent)
+    elif bottom > round(last * extent):
+        canvas.yview_moveto(bottom / extent - (last - first))
 
 
 class _Control:
