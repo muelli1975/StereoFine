@@ -59,6 +59,11 @@ def file_names(files):
     return {f["path"] for f in files}
 
 
+def package_name(path):
+    # Specs written by a Windows build use backslashes even on the Linux reader.
+    return PurePosixPath(path.replace("\\", "/")).name
+
+
 def inspect(app, number, report):
     a, b = report["previous"], report["candidate"]
     diff = compare(a, b)
@@ -69,13 +74,13 @@ def inspect(app, number, report):
     spec = report["spec"]
     package, = b["archives"]
     archive, = spec["candidate"]["files"]
-    assert PurePosixPath(archive[0]).name == package["name"] and archive[1] == package["sha256"]
+    assert package_name(archive[0]) == package["name"], (archive[0], package["name"])
+    assert archive[1] == package["sha256"], "Archive checksum mismatch"
     names = {app, app+".exe", "Start.sh"}
     entries = {item["path"]: item["sha256"] for item in b["files"]
                if PurePosixPath(item["path"]).name in names and item["role"] != "link"
                and item["archive"] == package["name"] and item["size"] > 0}
-    if spec.get("platform", "").startswith(("macOS", "Linux")) or spec["candidate"].get("executable"):
-        assert entries and all(re.fullmatch(r"[a-f0-9]{64}", value) for value in entries.values())
+    assert entries and all(re.fullmatch(r"[a-f0-9]{64}", value) for value in entries.values())
     if spec["candidate"].get("executable"):
         assert entries[spec["candidate"]["executable"]] == spec["candidate"]["exe_sha256"]
     print("ENTRIES", app, number, json.dumps(dict(run=spec["candidate"]["run"],
@@ -104,6 +109,8 @@ def inspect(app, number, report):
 
 def main():
     assert __debug__
+    assert package_name(r"ui-package\app.zip") == package_name("dist/app.zip") == "app.zip"
+    assert package_name(r"ui-package\wrong.zip") != "app.zip"
     # Guard against treating an app-named archive root as an import of every file.
     imports = {"demo": ["main.py:1"], "numpy": ["main.py:2"]}
     for name in ("Demo/random.py", "Demo/Source/demo.py", "Demo/numpy.txt", "Demo/licenses/numpy.py"):
