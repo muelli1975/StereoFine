@@ -48,6 +48,14 @@ def packaged():
         flat=app in ("Dreamhild","RestoRenate")
         names=("app_dialogs","titlebar","dialog_buttons","ui_standard") if flat else (app.lower(),)
         loader=load_shipped(exe,names)
+        if app in ("Freeda","StereoFine","AnaChroma"):
+            # The onedir bootloader provides this resource root at runtime.
+            # The isolated test process reads the EXE without that bootloader.
+            bundle=exe.parent/"_internal"
+            icon=bundle/"assets"/(app+".ico")
+            assert icon.is_file(), icon
+            sys._MEIPASS=str(bundle)
+            sys.frozen=True
         dialogs=import_module("app_dialogs" if flat else app.lower()+".app_dialogs")
         assert dialogs.__loader__ is loader
     check_dialog(app, dialogs)
