@@ -149,7 +149,9 @@ def main():
                     app._sync_vars_from_current();app._refresh_preview();app._refresh_control_states()
                     app.tiff_sbs.set(True);app._persist_settings()
                     assert app.settings.tiff_sbs
-                    assert app.tiff_sbs_box.cget('text')==app._t('tiff_sbs')
+                    dialog = app._open_photos()
+                    assert dialog.sbs.get() == dialog.labels['tif16']
+                    dialog.cancel_button.invoke()
                     app.preview_mode.set('Kreuzblick');app._on_preview_mode_changed()
                     pump(app,lambda:native_ready(app))
                     before=deepcopy(app.current.state)

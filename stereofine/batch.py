@@ -15,6 +15,7 @@ from .anaglyph import make_anaglyph
 from .config import ANALYSIS_REPORT_FILENAME
 from .export import ExportResult, save_pair_outputs
 from .models import AnalysisRecord
+from .photo_profiles import Photos
 from .output_naming import validate_sbs_suffix
 from .output_paths import OutputPathGuard
 from .preferences import with_series_input
@@ -81,6 +82,7 @@ class BatchRunOptions:
     save_anaglyph: bool = True
     sbs_suffix: str = "_sbs"
     analysis_workers: int = 1
+    photos: Photos | None = None
 
 
 @dataclass
@@ -321,6 +323,7 @@ def _run_batch(source_list, options, cancellation, progress, activity, pool, wor
                 gray_anaglyph=options.gray_anaglyph,
                 save_cross=options.save_cross,
                 tiff_sbs=options.tiff_sbs,
+                photos=options.photos,
                 sbs_suffix=options.sbs_suffix,
                 icc_profile=getattr(_render_info, 'output_icc_profile', processed.loaded_pair.icc_profile),
                 metadata_source=source.metadata_source,

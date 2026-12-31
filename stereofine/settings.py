@@ -38,6 +38,7 @@ class AppSettings:
     look_strength: float = 1.0
     last_lut_location: str = ""
     show_deviation_points: bool = False
+    photos: dict | None = None
 
     def normalize(self) -> "AppSettings":
         self.schema_version = SETTINGS_SCHEMA_VERSION

@@ -31,21 +31,22 @@ def _validate_pair(left: np.ndarray, right: np.ndarray) -> None:
         raise ValueError(f"Linkes und rechtes Bild müssen gleich groß sein: {left.shape} != {right.shape}")
     if left.ndim != 3 or left.shape[2] != 3:
         raise ValueError(f"RGB-Bild mit Form HxWx3 erwartet, erhalten: {left.shape}")
-    if left.dtype != np.uint8 or right.dtype != np.uint8:
-        raise TypeError("Anaglyphen-Eingaben müssen uint8-RGB-Bilder sein.")
+    if left.dtype not in (np.uint8, np.uint16) or right.dtype != left.dtype:
+        raise TypeError("Anaglyphen-Eingaben müssen gleichartige RGB-Bilder mit 8 oder 16 Bit sein.")
 
 
 def _make_gray_anaglyph(left: np.ndarray, right: np.ndarray, block_rows: int) -> np.ndarray:
     height, width, _ = left.shape
-    output = np.empty((height, width, 3), dtype=np.uint8)
+    peak = np.iinfo(left.dtype).max
+    output = np.empty((height, width, 3), dtype=left.dtype)
     for y in range(0, height, block_rows):
         end = min(height, y + block_rows)
         left_block = left[y:end].astype(np.float32, copy=False)
         right_block = right[y:end].astype(np.float32, copy=False)
         left_luma = left_block @ LUMA
         right_luma = right_block @ LUMA
-        output[y:end, :, 0] = np.clip(np.rint(left_luma), 0, 255).astype(np.uint8)
-        right_gray = np.clip(np.rint(right_luma), 0, 255).astype(np.uint8)
+        output[y:end, :, 0] = np.clip(np.rint(left_luma), 0, peak).astype(left.dtype)
+        right_gray = np.clip(np.rint(right_luma), 0, peak).astype(left.dtype)
         output[y:end, :, 1] = right_gray
         output[y:end, :, 2] = right_gray
     return output
@@ -53,8 +54,9 @@ def _make_gray_anaglyph(left: np.ndarray, right: np.ndarray, block_rows: int) ->
 
 def _make_color_anaglyph(left: np.ndarray, right: np.ndarray, block_rows: int) -> np.ndarray:
     height, width, _ = left.shape
-    output = np.empty((height, width, 3), dtype=np.uint8)
-    scale = np.float32(1.0 / 255.0)
+    peak = np.iinfo(left.dtype).max
+    output = np.empty((height, width, 3), dtype=left.dtype)
+    scale = np.float32(1.0 / float(peak))
     for y in range(0, height, block_rows):
         end = min(height, y + block_rows)
         left_srgb = left[y:end].astype(np.float32) * scale
@@ -68,7 +70,7 @@ def _make_color_anaglyph(left: np.ndarray, right: np.ndarray, block_rows: int) -
         mixed += right_mixed
         srgb = linear_to_srgb(mixed)
         srgb[..., 0] = np.power(srgb[..., 0], RED_CHANNEL_POWER)
-        output[y:end] = np.clip(np.rint(srgb * 255.0), 0, 255).astype(np.uint8)
+        output[y:end] = np.clip(np.rint(srgb * float(peak)), 0, peak).astype(left.dtype)
     return output
 
 

@@ -9,6 +9,7 @@ import tempfile
 import numpy as np
 from PIL import Image
 
+from .photo_profiles import Photos, write_photo
 from .anaglyph import make_anaglyph
 from .color_profiles import promote_pair, transform_rgb
 from .config import ANAGLYPH_JPEG_QUALITY, ANAGLYPH_TARGET_HEIGHT, CROSS_JPEG_QUALITY, SBS_JPEG_QUALITY
@@ -45,6 +46,9 @@ def resize_array_to_height(image: np.ndarray, target_height: int) -> np.ndarray:
         return image
     ratio = target_height / image.shape[0]
     target_width = max(1, round(image.shape[1] * ratio))
+    if image.dtype == np.uint16:
+        import cv2
+        return cv2.resize(image, (target_width, target_height), interpolation=cv2.INTER_LANCZOS4)
     pil = Image.fromarray(image, "RGB")
     return np.asarray(pil.resize((target_width, target_height), Image.Resampling.LANCZOS), dtype=np.uint8)
 
@@ -114,6 +118,7 @@ def save_pair_outputs(
     path_guard=None,
     output_owner=None,
     cancellation=None,
+    photos: Photos | None = None,
 ) -> ExportResult:
     if left.shape != right.shape:
         raise ValueError(f"Halbbilder haben unterschiedliche Größen: {left.shape} != {right.shape}")
@@ -124,13 +129,15 @@ def save_pair_outputs(
     sbs_suffix = validate_sbs_suffix(sbs_suffix)
     result = ExportResult()
     output_stem = base_name + deviation_filename_suffix(filename_deviation_permille)
+    legacy_tiff = tiff_sbs and photos is None
+    if photos is None:
+        photos = Photos(sbs="tif" if tiff_sbs else "jpg95", sbs_suffix=sbs_suffix)
+    sbs, ana, cross = photos.paths(folder, output_stem, save_cross)
     if output_mode in {"both", "sbs"}:
-        extension = 'tif' if tiff_sbs else 'jpg'
-        result.sbs_path = folder / "sbs" / f"{output_stem}{sbs_suffix}.{extension}"
-    if save_cross:
-        result.cross_path = folder / "cross" / f"{output_stem}_cross.jpg"
+        result.sbs_path = sbs
+    result.cross_path = cross
     if output_mode in {"both", "anaglyph"}:
-        result.anaglyph_path = folder / "anaglyph" / f"{output_stem}_anaglyph.jpg"
+        result.anaglyph_path = ana
     if path_guard is not None:
         path_guard.claim((result.sbs_path, result.cross_path, result.anaglyph_path), output_owner)
 
@@ -140,41 +147,61 @@ def save_pair_outputs(
 
     check_cancelled()
     left, right = promote_pair(left, right)
-    left8 = to_uint8_output(transform_rgb(left, icc_profile))
-    right8 = to_uint8_output(transform_rgb(right, icc_profile))
-    if output_mode in {"both", "sbs"}:
-        check_cancelled()
-        if tiff_sbs:
-            _save_rgb_tiff(np.concatenate([left, right], axis=1), result.sbs_path, icc_profile)
-        else:
-            _save_rgb_jpeg(np.concatenate([left8, right8], axis=1), result.sbs_path, quality=SBS_JPEG_QUALITY)
+    def high(rgb):
+        if rgb.dtype == np.uint8:
+            return rgb.astype(np.uint16) * 257
+        if rgb.dtype != np.uint16:
+            raise ValueError("8/16 Bit RGB")
+        return rgb
+
+    def metadata(path, kind, *, srgb=True):
+        if path.suffix == ".png":
+            return
         meta = copy_metadata_without_preview_or_orientation(
-            metadata_source, result.sbs_path, preserve_output_profile=True,
-            output_srgb=not (tiff_sbs and icc_profile))
+            metadata_source, path, preserve_output_profile=True, output_srgb=srgb)
         result.metadata_results.append(meta)
         if meta.attempted and not meta.success:
-            result.warnings.append(f"Metadaten SBS: {meta.message}")
+            result.warnings.append(f"Metadaten {kind}: {meta.message}")
 
-    if save_cross:
-        check_cancelled()
-        _save_rgb_jpeg(np.concatenate([right8, left8], axis=1), result.cross_path, quality=CROSS_JPEG_QUALITY)
-        meta = copy_metadata_without_preview_or_orientation(metadata_source, result.cross_path,
-                                                               preserve_output_profile=True, output_srgb=True)
-        result.metadata_results.append(meta)
-        if meta.attempted and not meta.success:
-            result.warnings.append(f"Metadaten Kreuzblick: {meta.message}")
+    def save(image, target, key):
+        if key.startswith("jpg"):
+            _save_rgb_jpeg(image, target, quality=int(key[3:]))
+        else:
+            write_photo(target, image, key)
 
-    if output_mode in {"both", "anaglyph"}:
+    def stereo(first, second, path, key, kind):
         check_cancelled()
-        anaglyph = make_anaglyph(left8, right8, gray=gray_anaglyph)
+        if key in ("tif", "tif16", "png16"):
+            convert = high if key.endswith("16") else to_uint8_output
+            if not (legacy_tiff and kind == "SBS"):
+                first, second = convert(first), convert(second)
+            pair = np.concatenate((first, second), axis=1)
+            if key == "png16":
+                write_photo(path, pair, key, icc_profile)
+            else:
+                _save_rgb_tiff(pair, path, icc_profile)
+            metadata(path, kind, srgb=not bool(icc_profile))
+        else:
+            pair = np.concatenate([to_uint8_output(transform_rgb(eye, icc_profile))
+                                   for eye in (first, second)], axis=1)
+            save(pair, path, key)
+            metadata(path, kind)
+
+    if result.sbs_path is not None:
+        stereo(left, right, result.sbs_path, photos.sbs, "SBS")
+    if result.cross_path is not None:
+        stereo(right, left, result.cross_path, photos.cross, "Kreuzblick")
+    if result.anaglyph_path is not None:
+        check_cancelled()
+        def convert_eye(eye):
+            if photos.anaglyph.endswith("16"):
+                return transform_rgb(high(eye), icc_profile)
+            return to_uint8_output(transform_rgb(eye, icc_profile))
+        anaglyph = make_anaglyph(convert_eye(left), convert_eye(right), gray=gray_anaglyph)
         anaglyph = resize_array_to_height(anaglyph, ANAGLYPH_TARGET_HEIGHT)
         check_cancelled()
-        _save_rgb_jpeg(anaglyph, result.anaglyph_path, quality=ANAGLYPH_JPEG_QUALITY)
-        meta = copy_metadata_without_preview_or_orientation(metadata_source, result.anaglyph_path,
-                                                               preserve_output_profile=True, output_srgb=True)
-        result.metadata_results.append(meta)
-        if meta.attempted and not meta.success:
-            result.warnings.append(f"Metadaten Anaglyphe: {meta.message}")
+        save(anaglyph, result.anaglyph_path, photos.anaglyph)
+        metadata(result.anaglyph_path, "Anaglyph")
 
     return result
 

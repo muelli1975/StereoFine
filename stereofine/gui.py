@@ -53,6 +53,8 @@ from .notifications import play_ready_sound
 from .look_controls import LookControlsMixin
 from .looks import look_signature
 from .view_controls import ViewControlsMixin
+from .photo_dialog import PhotoDialog
+from .photo_profiles import Photos
 from .output_naming import suffix_label, suffix_labels, suffix_value, validate_sbs_suffix
 from .native_preview import (NativePreviewMixin, mask_preview_pair, native_key, prepare_native_preview,
     preview_image, pan_speed, MEASURE_REPEAT_MS,
@@ -744,11 +746,10 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         row = self._build_exposure_controls(self.sidebar, row)
         row = self._build_look_controls(self.sidebar, row)
 
-        self.tiff_sbs_box = self._checkbox(
-            self.sidebar, self._t("tiff_sbs"), self.tiff_sbs, self._persist_settings,
-        )
-        self.tiff_sbs_box.grid(row=row, column=0, sticky="w", padx=ui.INSET, pady=(0, ui.GAP_CONTROL)); row += 1
-        attach_tooltip(self.tiff_sbs_box, self._t("tiff_tooltip"))
+        self.photos_button = self._secondary_button(
+            self.sidebar, "Output options …" if self.settings.language == "en" else "Ausgabeoptionen …",
+            self._open_photos)
+        self.photos_button.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_CONTROL)); row += 1
 
         self.deviation_filename_box = self._checkbox(
             self.sidebar, self._t("deviation_filename"),
@@ -779,19 +780,6 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         self.sbs_suffix_menu.bind("<Escape>", self._on_sbs_suffix_escape, add="+")
         for sequence in ("<Tab>", "<Shift-Tab>", "<ISO_Left_Tab>"):
             self.sbs_suffix_menu.bind(sequence, self._on_sbs_suffix_tab, add="+")
-
-        self.save_anaglyph_box = self._checkbox(
-            self.sidebar, self._t("save_anaglyph"), self.save_anaglyph, self._on_export_options_changed,
-        )
-        self.save_anaglyph_box.grid(row=row, column=0, sticky="w", padx=ui.INSET, pady=(0, ui.GAP_CONTROL)); row += 1
-        self.gray_anaglyph_box = self._checkbox(
-            self.sidebar, self._t("gray_anaglyph"), self.gray_anaglyph, self._persist_settings,
-        )
-        self.gray_anaglyph_box.grid(row=row, column=0, sticky="w", padx=(ui.INSET + 22, ui.INSET), pady=(0, ui.GAP_CONTROL)); row += 1
-        self.save_cross_box = self._checkbox(
-            self.sidebar, self._t("save_cross"), self.save_cross, self._persist_settings,
-        )
-        self.save_cross_box.grid(row=row, column=0, sticky="w", padx=ui.INSET, pady=(0, ui.GAP_CONTROL)); row += 1
 
         self.use_input_subfolder_box = self._checkbox(
             self.sidebar,
@@ -1379,8 +1367,6 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             except Exception:
                 pass
 
-        if hasattr(self, "save_anaglyph"):
-            self._set_checkbox_enabled(self.gray_anaglyph_box, not busy and bool(self.save_anaglyph.get()))
         if hasattr(self, "sbs_suffix_menu"):
             enabled = not busy and bool(self.use_custom_sbs_suffix.get())
             if not enabled:
@@ -1648,6 +1634,32 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         self._commit_sbs_suffix()
         self._persist_settings()
         self._refresh_control_states()
+
+    def _photo_options(self):
+        photos = (Photos.load(self.settings.photos) if self.settings.photos
+                  else Photos(sbs="tif16" if self.tiff_sbs.get() else "jpg95"))
+        return replace(photos, enabled=bool(self.save_anaglyph.get()), sbs_suffix=self._effective_sbs_suffix())
+
+    def _open_photos(self):
+        if self.busy_state != "idle" or not self._commit_sbs_suffix(show_error=True):
+            return
+        variables = dict(cross=self.save_cross, gray=self.gray_anaglyph, append=self.append_deviation_to_filename)
+
+        def accept(photos, flags, wiggle):
+            self.settings.photos = photos.dump()
+            self.tiff_sbs.set(photos.sbs in {"tif", "tif16"})
+            self.save_anaglyph.set(photos.enabled)
+            for key, var in variables.items():
+                var.set(flags[key])
+            custom = photos.sbs_suffix != "_sbs"
+            self.use_custom_sbs_suffix.set(custom)
+            if custom:
+                self.settings.sbs_suffix = photos.sbs_suffix
+                self.sbs_suffix_display.set(suffix_label(photos.sbs_suffix, self.settings.language))
+            self._on_export_options_changed()
+
+        return PhotoDialog(self, self.settings.language, self._photo_options(),
+                           {k: v.get() for k, v in variables.items()}, accept)
 
     def _effective_sbs_suffix(self) -> str:
         return self.settings.sbs_suffix if self.use_custom_sbs_suffix.get() else "_sbs"
@@ -2917,6 +2929,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             gray_anaglyph=bool(self.gray_anaglyph.get()),
             save_cross=bool(self.save_cross.get()),
             tiff_sbs=bool(self.tiff_sbs.get()),
+            photos=self._photo_options() if self.settings.photos else None,
             save_anaglyph=bool(self.save_anaglyph.get()),
             sbs_suffix=self._effective_sbs_suffix(),
             preview_mode=self.preview_mode.get(),
@@ -2960,6 +2973,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             gray_anaglyph=bool(self.gray_anaglyph.get()),
             save_cross=bool(self.save_cross.get()),
             tiff_sbs=bool(self.tiff_sbs.get()),
+            photos=self._photo_options() if self.settings.photos else None,
             save_anaglyph=bool(self.save_anaglyph.get()),
             sbs_suffix=self._effective_sbs_suffix(),
             preview_mode=self.preview_mode.get(),

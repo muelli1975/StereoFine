@@ -15,12 +15,10 @@ from stereofine.theme import BORDER, GOLD_DARK, HOVER_BG, SECONDARY_BG, TEXT_DIS
 
 def check_export_options(app, checks, language):
     assert app.save_anaglyph.get()
-    assert app.save_anaglyph_box.cget('text') == app._t('save_anaglyph')
-    assert app.gray_anaglyph_box.cget('text') == app._t('gray_anaglyph')
-    def left_padding(widget):
-        padding = widget.grid_info()['padx']
-        return padding[0] if isinstance(padding, (tuple, list)) else padding
-    assert left_padding(app.gray_anaglyph_box) > left_padding(app.save_anaglyph_box)
+    dialog = app._open_photos()
+    assert dialog.ana_box.cget('text') == 'Anaglyph'
+    assert dialog.enabled.get() and not dialog.flags['cross'].get()
+    dialog.cancel_button.invoke()
     assert app.sbs_suffix_menu.cget('values') == suffix_labels(language)
     assert '_cs (COSIMA)' in app.sbs_suffix_menu.cget('values')
     assert app.sbs_suffix_display.get() == '_cs (COSIMA)'
@@ -31,10 +29,11 @@ def check_export_options(app, checks, language):
         app.save_anaglyph.set(save)
         app._on_export_options_changed()
         assert app.gray_anaglyph.get()
-        assert app.gray_anaglyph_box.cget('state') == ('normal' if save else 'disabled')
-        assert app.gray_anaglyph_box.cget('fg_color') == (GOLD_DARK if save else TEXT_DISABLED)
-        assert app.gray_anaglyph_box.cget('text_color_disabled') == TEXT_DISABLED
-        assert app.gray_anaglyph_box.cget('checkmark_color') == TEXT_PRIMARY
+        dialog = app._open_photos()
+        assert dialog.mode.cget('state') == ('normal' if save else 'disabled')
+        assert dialog.mode.get() == dialog.modes[1]
+        assert dialog.mode.cget('text_color_disabled') == TEXT_DISABLED
+        dialog.cancel_button.invoke()
     app.use_custom_sbs_suffix.set(True)
     app._on_export_options_changed()
     app.sbs_suffix_display.set('_cs (COSIMA)')
@@ -128,9 +127,19 @@ def check_export_options(app, checks, language):
         target.event_generate('<ButtonRelease-1>', x=5, y=5)
         assert_image_keys_work()
     edit()
-    app.save_anaglyph_box.toggle()
+    app.photos_button.invoke()
+    app.update()
+    dialog = app.grab_current()
+    dialog.ana_box.invoke()
+    dialog.apply_button.invoke()
+    app.update()
     assert_image_keys_work()
-    app.save_anaglyph_box.toggle()
+    app.photos_button.invoke()
+    app.update()
+    dialog = app.grab_current()
+    dialog.ana_box.invoke()
+    dialog.apply_button.invoke()
+    app.update()
     edit()
     app.custom_sbs_suffix_box.toggle()
     assert not app.use_custom_sbs_suffix.get()
@@ -167,14 +176,14 @@ def check_export_options(app, checks, language):
     for busy in ('save', 'batch', 'analysis', 'idle'):
         app.busy_state = busy
         app._refresh_control_states()
-        assert app.gray_anaglyph_box.cget('state') == ('normal' if busy == 'idle' else 'disabled')
+        assert app.photos_button.cget('state') == ('normal' if busy == 'idle' else 'disabled')
         assert app.sbs_suffix_menu.cget('state') == ('normal' if busy == 'idle' else 'disabled')
         assert app.settings.sbs_suffix == '_mein_sbs'
     for scale in (1., 1.5, 2.):
         ctk.set_widget_scaling(scale)
         ctk.set_window_scaling(scale)
         app.update()
-        assert app.gray_anaglyph_box.winfo_x()+app.gray_anaglyph_box.winfo_width() <= app.sidebar.winfo_width()+2
+        assert app.photos_button.winfo_x()+app.photos_button.winfo_width() <= app.sidebar.winfo_width()+2
         assert app.sbs_suffix_menu.winfo_x()+app.sbs_suffix_menu.winfo_width() <= app.sidebar.winfo_width()+2
     ctk.set_widget_scaling(1.)
     ctk.set_window_scaling(1.)
