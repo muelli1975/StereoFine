@@ -349,8 +349,18 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         self._radio_widgets: list[Any] = []
 
         self.title(f"{APP_NAME} – {APP_VERSION}")
-        self.geometry(f"{WINDOW_WIDTH}x{WINDOW_HEIGHT}")
-        self.minsize(1100, 700)
+        planned_bounds = None
+        if sys.platform == "win32":
+            # Fit the hidden window once. The sidebar has a fixed logical width.
+            scale = self._get_window_scaling()
+            width, height = ui.fit_window(self, WINDOW_WIDTH, WINDOW_HEIGHT, (1100, 700), scale=scale)
+            planned_bounds = self._image_bounds(
+                round(width * scale) - round(SIDEBAR_WIDTH * scale),
+                round(height * scale),
+            )
+        else:
+            self.geometry(f"{WINDOW_WIDTH}x{WINDOW_HEIGHT}")
+            self.minsize(1100, 700)
         self.configure(fg_color=APP_BG)
         try:
             icon = asset_path("stereofine.ico")
@@ -364,13 +374,13 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         except Exception:
             pass
 
-        # This worker has no Tk dependencies. Keep sizing, painting and
-        # installation of the preview on the main thread after Configure.
-        start_pair = self._prefetch_pool.submit(self._read_start_pair)
+        # Decode and, when the initial size is known, resample without Tk.
+        start_pair = self._prefetch_pool.submit(self._prepare_start_image, planned_bounds)
         self._build_layout()
         self._bind_shortcuts()
         self.protocol("WM_DELETE_WINDOW", self._on_close)
-        self._center_window()
+        if sys.platform != "win32":
+            self._center_window()
         self.after(20, self._poll_worker_messages)
         self._refresh_output_state()  # also refreshes the control states
 
@@ -2535,12 +2545,20 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
     def _read_start_pair() -> LoadedStereoPair:
         return load_full_sbs(Path("stereofine.jpg"), jpeg_data=start_image_bytes())
 
+    @classmethod
+    def _prepare_start_image(cls, bounds):
+        loaded = cls._read_start_pair()
+        base = cls._fit_preview_base(loaded, PairState(), bounds) if bounds else None
+        return loaded, bounds, base
+
     def _load_start_image(self, prepared: Future | None = None) -> None:
         try:
-            loaded = self._read_start_pair() if prepared is None else prepared.result()
+            loaded, bounds, base = self._prepare_start_image(None) if prepared is None else prepared.result()
             state = PairState()
             self._invalidate_preview_base()
-            base = self._build_fitted_preview_base(loaded, state)
+            # A DPI or size change during construction invalidates the early fit.
+            if base is None or bounds != self._preview_bounds():
+                base = self._build_fitted_preview_base(loaded, state)
             self._display_base_preview(base, state, apply_adjustments=False)
         except Exception as exc:
             self.preview_label.configure(text=self._t("start_image_error", text=self.tr.message(str(exc))), text_color=TEXT_PRIMARY, image=None)
@@ -2548,6 +2566,10 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
     def _preview_bounds(self) -> tuple[int, int]:
         width = self.preview_frame.winfo_width()
         height = self.preview_frame.winfo_height()
+        return self._image_bounds(width, height)
+
+    @staticmethod
+    def _image_bounds(width: int, height: int) -> tuple[int, int]:
         if width < 300 or height < 300:
             width = max(300, WINDOW_WIDTH - SIDEBAR_WIDTH)
             height = max(300, WINDOW_HEIGHT)
@@ -2565,7 +2587,11 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         )
 
     def _build_fitted_preview_base(self, loaded: LoadedStereoPair, state: PairState) -> PreviewBasePair:
-        bound_w, bound_h = self._preview_bounds()
+        return self._fit_preview_base(loaded, state, self._preview_bounds())
+
+    @staticmethod
+    def _fit_preview_base(loaded: LoadedStereoPair, state: PairState, bounds: tuple[int, int]) -> PreviewBasePair:
+        bound_w, bound_h = bounds
         return build_preview_base(
             loaded, state,
             max_width=min(PREVIEW_RENDER_MAX_WIDTH, max(320, int(bound_w))),
@@ -3760,10 +3786,6 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
 
     def _center_window(self) -> None:
         self.update_idletasks()
-        if sys.platform == "win32":
-            ui.fit_window(self, WINDOW_WIDTH, WINDOW_HEIGHT, (1100, 700),
-                          scale=self._get_window_scaling())
-            return
         screen_w = max(1, self.winfo_screenwidth())
         screen_h = max(1, self.winfo_screenheight())
         # Keep the established 1400x860 workspace where it fits, but never

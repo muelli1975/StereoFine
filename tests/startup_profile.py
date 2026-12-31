@@ -34,6 +34,8 @@ def measure():
             assert visible and app._preview_bounds()==bounds, ("first frame",visible,bounds,app._preview_bounds())
             loads=sum(count for (_,_,name),(_,count,*_) in stats.stats.items() if name=="_load_start_image")
             assert loads==1, ("startup image renders",loads)
+            fallbacks=sum(count for (_,_,name),(_,count,*_) in stats.stats.items() if name=="_build_fitted_preview_base")
+            assert fallbacks == 0, ("initial size did not match", bounds, fallbacks)
             refreshes=sum(count for (_,_,name),(_,count,*_) in stats.stats.items() if name=="_refresh_control_states")
             assert refreshes==1, ("startup control refreshes",refreshes)
             # Confirm the concurrent decode has exactly the same image content
