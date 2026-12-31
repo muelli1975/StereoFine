@@ -74,6 +74,13 @@ def check(folder, dpi, lang):
                       button=[start_button.winfo_rootx()-root.winfo_rootx(),
                               start_button.winfo_rooty()-root.winfo_rooty(),
                               start_button.winfo_width(), start_button.winfo_height()])
+        if app == "DepthTricia":
+            preset = root.preset_menu
+            visible(preset)
+            layout["preset"] = [preset.winfo_rootx()-root.winfo_rootx(),
+                                preset.winfo_rooty()-root.winfo_rooty(),
+                                preset.winfo_width(), preset.winfo_height()]
+            layout["titles"] = [root.tr("preset.create"),root.tr("preset.edit")]
         Path(prefix+"-layout.json").write_text(json.dumps(layout), encoding="utf8")
         mapped = []
         def record(event):

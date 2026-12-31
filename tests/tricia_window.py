@@ -77,6 +77,46 @@ def check(dpi, lang):
             print("EXE WARNING MS",prefix,index,title,round(opening*1000,1),
                   round(closing*1000,1),region,flush=True)
             assert opening <= 2 and closing <= 2
+        if app == "DepthTricia":
+            # Use the real native dropdown. The two final menu items create
+            # and edit profiles. Neither path should save on Escape.
+            x,y,w,t = layout["preset"]
+            assert 0 <= x < x+w <= size.right and 0 <= y < y+t <= size.bottom
+
+            def send(code):
+                pid = W.DWORD()
+                u.GetWindowThreadProcessId(u.GetForegroundWindow(),c.byref(pid))
+                assert pid.value==proc.pid
+                u.keybd_event(code,0,0,0)
+                u.keybd_event(code,0,2,0)
+                sleep(.09)
+
+            for title,keys in zip(layout["titles"], ((35,38,13),(35,13))):
+                for index in (1,2):
+                    assert focused(h) and not other()
+                    assert u.SetCursorPos(origin.x+x+w-t//2,origin.y+y+t//2)
+                    sleep(.18)
+                    assert focused(h)
+                    u.mouse_event(2,0,0,0,0)
+                    try:
+                        sleep(.065)
+                    finally:
+                        u.mouse_event(4,0,0,0,0)
+                    sleep(.25)
+                    for code in keys:
+                        send(code)
+                    dh,found,_ = wait_for(other,5)
+                    assert found == title and focused(dh), (title,found)
+                    sleep(.35)
+                    assert focused(dh)
+                    start = monotonic()
+                    u.keybd_event(27,0,0,0)
+                    u.keybd_event(27,0,2,0)
+                    wait_for(lambda: not u.IsWindowVisible(dh) and focused(h))
+                    elapsed = round((monotonic()-start)*1000,1)
+                    sleep(.22)
+                    assert not other() and focused(h) and windows(proc.pid)[0][2] == frame
+                    print("EXE PRESET ESCAPE MS",prefix,index,title,elapsed,flush=True)
         assert u.PostMessageW(h,0x0010,0,0)
         assert proc.wait(8)==0
     finally:
