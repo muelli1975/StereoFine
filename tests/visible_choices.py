@@ -59,6 +59,26 @@ def verify_choices(root, path, prefix):
             continue
         settle(root,.15)
         visible(widget)
+        hint = getattr(widget, "_full_choice", None)
+        hint_shown = None
+        if hint is not None:
+            # Run through the real focus timer before leaving the field.
+            # A canvas or label receiving Tab would strand the user here.
+            u.SetCursorPos(4,4)
+            settle(root,.58)
+            assert root.focus_get() is widget and hint.timer is None
+            hint_shown = hint.window is not None
+            if hint_shown:
+                assert hint.window.winfo_viewable()
+            expected = path[(i+1) % len(path)]
+            assert not str(expected).startswith(str(widget)+".")
+            key(root,"Tab")
+            assert root.focus_get() is expected, (prefix,widget,expected,root.focus_get())
+            assert hint.window is None and hint.timer is None
+            key(root,"Tab",True)
+            settle(root,.12)
+            assert root.focus_get() is widget, (prefix,widget,root.focus_get())
+            visible(widget)
         before = widget.get()
         x = widget.winfo_rootx()+widget.winfo_width()-12
         y = widget.winfo_rooty()+widget.winfo_height()//2
@@ -87,7 +107,7 @@ def verify_choices(root, path, prefix):
         anchored = len(rects) == 1 and all(l < right and left < r and
                        t <= bottom + 12 and top <= b + 12 for l,t,r,b in rects)
         entry=dict(case=prefix,index=i,at=[x,y],rect=rects,inside=inside,unchanged=after==before,
-                   bounds=[left,top,right,bottom],anchored=anchored,
+                   bounds=[left,top,right,bottom],anchored=anchored,hint_shown=hint_shown,
                    focus=root.focus_get() is widget,closed=not menu_windows())
         print("CHOICE",json.dumps(entry),flush=True)
         assert not watcher.is_alive() and len(rects)==1 and all(entry[k] for k in ("unchanged","focus","closed","inside","anchored")),entry
