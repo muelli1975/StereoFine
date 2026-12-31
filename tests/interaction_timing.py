@@ -80,8 +80,23 @@ def measure(lang, rows):
                                       if APP.lower() in name.lower() and focused(hw)), None), 30)
         sleep(1)
         left, top, w, h = origin(main)
-        assert [w,h] == size and u.GetDpiForWindow(main) == 144
+        work = W.RECT()
+        assert u.SystemParametersInfoW(48, 0, c.byref(work), 0)
+        dpi = u.GetDpiForWindow(main)
+        print("POINTER GEOMETRY", APP, lang, "dpi", dpi, "work", list((work.left, work.top,
+              work.right, work.bottom)), "client", [left, top, w, h], "reference", size, flush=True)
+        assert dpi == 144 and w == size[0]
+        assert work.left <= left and work.top <= top and left+w <= work.right and top+h <= work.bottom
+        # Both CTk controls are bottom anchored. The reference taskbar is
+        # 72 physical pixels. A different work area must account for the
+        # *entire* height difference; never translate by an arbitrary delta.
+        offset = 0
+        if APP in ("AnaChroma", "Freeda"):
+            offset = work.bottom - work.top - 1008
+        assert h == size[1] + offset, (h, size, offset)
+        initial = origin(main)
         x, y, w, h = buttons[label]
+        y += offset
         x, y = left+x, top+y
         region = (x, y, x+w, y+h)
         def opened():
@@ -116,6 +131,7 @@ def measure(lang, rows):
             wait_for(lambda: not u.IsWindowVisible(dialog) and focused(main))
             sleep(.2)
             assert len(windows(proc.pid)) == 1 and focused(main)
+            assert origin(main) == initial
             print("POINTER", json.dumps(row), flush=True)
             rows.append(row)
     finally:
