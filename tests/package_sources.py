@@ -19,7 +19,7 @@ if __name__=="__main__":
     repository=os.environ["GITHUB_REPOSITORY"]
     app=repository.split("/")[1]
     require(repository=="muelli1975/"+app)
-    m=re.search(r"\[inventory-test\] ([0-9]+) ([0-9a-f]{64})\b",os.environ["NOTE"])
+    m=re.search(r"\[(?:inventory|response)-test\] ([0-9]+) ([0-9a-f]{64})\b",os.environ["NOTE"])
     require(m)
     run,expected=m.groups()
     ref=json.loads(os.environ["PREDECESSOR"])

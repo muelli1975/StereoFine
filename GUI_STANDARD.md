@@ -16,6 +16,25 @@ Die zusätzliche Höhe kommt dem mittleren Bereich der Seitenleiste zugute. Beim
 
 Unter Linux kann Tk für das Warnzeichen eine Emoji-Schrift einsetzen und die Breite falsch messen. Nur in diesem Fall verwendet die Warnzeile nach Möglichkeit DejaVu Sans. Die Schrift bleibt 12 px fett und beide Zeilen zusammen bleiben 36 px hoch. Der Test `tests/gui_status_compact.py` prüft auch die Breite des Warnzeichens.
 
+## Zuständigkeiten bei der Bedienung
+
+Die Anwendung steuert die Verfügbarkeit und Beschriftung. Der Adapter in `ui_ctk.py` zeichnet die Zustände aus `ui_standard.colors`. Die Maße sind logische Pixel. `Standard04Keys` behandelt Leertaste, Eingabe und Eingabe am Nummernblock vor den Klassenbindungen. Gedrückthalten darf die Aktion nur einmal auslösen.
+
+| Element | Aufruf und Maße | Sperren und Ausnahmen |
+| --- | --- | --- |
+| Start oder Abbrechen | `_on_primary_action`, Höhe 42 | Ohne Quelle gesperrt. Bei Verarbeitung wechselt dieselbe Taste zur Rolle Gefahr. Während des Abbruchs bleibt sie gesperrt |
+| Speichern | `save_current_result`, Höhe 36 | Neutral. Nur für ein geladenes Einzelbild ohne laufenden Auftrag |
+| Bedienhilfe | F1 oder Taste mit 112 × 28 | Escape schließt die Hilfe und gibt den Fokus zurück |
+| Auswahlkästchen | 24 × 24 und anklickbare Beschriftung | Bei reiner Analyse entfällt die Favoritenoption. Graustufen benötigen die Anaglyphenausgabe |
+
+Status und Aktionszeile müssen auch bei geringer Höhe stehen bleiben. Nach Tab und Umschalt+Tab das Ziel in der scrollbaren Seitenleiste neu orten. Das Mausrad unter X11 darf nur den vorgesehenen Bereich bewegen.
+
+Die Prüfung `tests/startup_profile.py` verwendet ein separates Diagnosepaket. Sie prüft die Zahl der Startbildberechnungen und Zustandswechsel sowie die Pixel vor und nach dem Verkleinern. Die Startzeit der normalen EXE separat messen.
+
+## Gemeinsamer Windows-Paketvergleich
+
+`tests/desktop_costs.py` prüft ausgewählte Anwendungen ohne eigenen Vergleich der Dialogkosten. `tests/package_sources.py` ermittelt die zugehörigen Archive. Nur beide verifizierten Pakete desselben Auftrags bei 96 DPI auf demselben Desktop vergleichen. Jeder Dialog benötigt einen sichtbaren Hover, den erwarteten Titel, Escape und die Rückkehr zum Hauptfenster. Die Zeiten schließen den Messaufwand ein. Die Messung der Prozesslast und des Arbeitsspeichers bezieht sich auf den Hauptprozess. Für den Kaltstart und für die Verarbeitung gelten die eigenen Pakettests.
+
 ## Wartung
 
 Die lokalen Module [ui_standard.py](stereofine/ui_standard.py), [ui_ctk.py](stereofine/ui_ctk.py), [ui_sidebar.py](stereofine/ui_sidebar.py) ermöglichen den Offline-Betrieb. [Die gemeinsamen Tests](tests/test_ui_standard.py) prüfen den festgelegten Quellstand und die Interaktion mit Tk. Für die grafischen Tests wird eine aktive Anzeige benötigt.
