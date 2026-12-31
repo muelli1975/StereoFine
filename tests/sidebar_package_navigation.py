@@ -159,6 +159,17 @@ def check(dpi, lang):
                 assert box.master.cget("corner_radius") == 0 and box.cget("corner_radius") == 2
                 assert box._canvas.winfo_width() == box._canvas.winfo_height() == round(dpi/4)
             assert editor.apply_button.instate(["disabled"])
+            for box in editor.checkboxes:
+                initial = box.winfo_geometry()
+                tk.Misc.focus_set(box)
+                settle(root, .05)
+                assert root.focus_get() is box
+                for expected in (True, False):
+                    key(root, "space")
+                    settle(root, .05)
+                    assert bool(box.get()) == expected and box.winfo_geometry() == initial
+                    assert editor.apply_button.instate(["disabled"]) != expected
+                    assert not editor.running
             key(root, "Escape")
             settle(root, .3)
             assert not editor.winfo_exists() and source.read_bytes() == before
