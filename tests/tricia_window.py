@@ -83,15 +83,33 @@ def check(dpi, lang):
             x,y,w,t = layout["preset"]
             assert 0 <= x < x+w <= size.right and 0 <= y < y+t <= size.bottom
 
-            def send(code):
+            def menu_row(from_end):
+                # Read the real Win32 popup belonging to the test process.
+                # End is not a reliable way to select the last Tk menu item.
+                u.FindWindowW.restype = W.HWND
+                popup = u.FindWindowW("#32768",None)
                 pid = W.DWORD()
-                u.GetWindowThreadProcessId(u.GetForegroundWindow(),c.byref(pid))
-                assert pid.value==proc.pid
-                u.keybd_event(code,0,0,0)
-                u.keybd_event(code,0,2,0)
-                sleep(.09)
+                assert popup and u.GetWindowThreadProcessId(popup,c.byref(pid))
+                assert pid.value==proc.pid and u.IsWindowVisible(popup)
+                u.SendMessageW.restype = c.c_ssize_t
+                menu = W.HMENU(u.SendMessageW(W.HWND(popup),0x01E1,0,0))
+                count = u.GetMenuItemCount(menu)
+                assert count>=3, count
+                rect = W.RECT()
+                assert u.GetMenuItemRect(None,menu,count-from_end,c.byref(rect))
+                px,py = (rect.left+rect.right)//2,(rect.top+rect.bottom)//2
+                print("PRESET MENU",prefix,count,from_end,px,py,flush=True)
+                assert 0 < px < info()[0] and 0 < py < info()[1]
+                assert u.SetCursorPos(px,py)
+                sleep(.16)
+                assert u.IsWindowVisible(popup)
+                u.mouse_event(2,0,0,0,0)
+                try:
+                    sleep(.065)
+                finally:
+                    u.mouse_event(4,0,0,0,0)
 
-            for title,keys in zip(layout["titles"], ((35,38,13),(35,13))):
+            for title,from_end in zip(layout["titles"], (2,1)):
                 for index in (1,2):
                     assert focused(h) and not other()
                     assert u.SetCursorPos(origin.x+x+w-t//2,origin.y+y+t//2)
@@ -103,8 +121,7 @@ def check(dpi, lang):
                     finally:
                         u.mouse_event(4,0,0,0,0)
                     sleep(.25)
-                    for code in keys:
-                        send(code)
+                    menu_row(from_end)
                     dh,found,_ = wait_for(other,5)
                     assert found == title and focused(dh), (title,found)
                     sleep(.35)
