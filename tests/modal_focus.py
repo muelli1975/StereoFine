@@ -13,14 +13,15 @@ APPS = ("TransCora", "Scalerina", "Dreamhild", "RestoRenate", "StereoFine", "Ana
 def exercise(app):
     import tkinter as tk
     from tkinter import ttk
-    root_dir = Path.cwd()
+    root_dir = Path.cwd().resolve()
     base = root_dir
     if (base/"src"/app.lower()/"app_dialogs.py").is_file() or (base/"src/app_dialogs.py").is_file():
         base = base/"src"
     sys.path.insert(0,str(base))
     name = "app_dialogs" if (base/"app_dialogs.py").is_file() else app.lower()+".app_dialogs"
     dialogs = import_module(name)
-    assert Path(dialogs.__file__).resolve().is_relative_to(root_dir)
+    expected = base.joinpath(*name.split(".")).with_suffix(".py")
+    assert expected.samefile(dialogs.__file__), (expected,dialogs.__file__)
     root = tk.Tk()
     errors = []
     root.report_callback_exception = lambda *exc: errors.append(repr(exc[1]))
