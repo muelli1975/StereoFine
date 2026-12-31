@@ -31,10 +31,19 @@ def record(row, key, start):
     row[key] = round((monotonic()-start)*1000, 1)
 
 
+SETTINGS = APP in ("SplatTricia", "DepthTricia")
+
+
 def scroll(hwnd, sidebar, row):
     left, top, w, h = origin(hwnd)
     assert focused(hwnd)
-    if sidebar:
+    if SETTINGS:
+        target = (left+105, top+255)
+        region = (left+44, top+208, left+580, top+530)
+        anchors = [(left+20, top+10, left+w-20, top+90),
+                   (left+20, top+h-85, left+w-20, top+h-8)]
+        fixed = [ImageGrab.grab(area) for area in anchors]
+    elif sidebar:
         # Exclude the photo, fixed status, taskbar and the scrollbar itself.
         target = (left+142, top+188)
         region = (left+40, top+155, left+385, top+490)
@@ -53,6 +62,9 @@ def scroll(hwnd, sidebar, row):
     record(row, "down", start)
     sleep(.3)
     assert focused(hwnd) and changed(before, region, 40, 25), "no sustained list change"
+    if SETTINGS:
+        for area, image in zip(anchors, fixed):
+            assert not ImageChops.difference(image, ImageGrab.grab(area)).getbbox(), area
     start = monotonic()
     u.mouse_event(0x0800, 0, 0, 120, 0)
     wait_for(lambda: not ImageChops.difference(before, ImageGrab.grab(region)).getbbox(), 2)
@@ -63,7 +75,9 @@ def scroll(hwnd, sidebar, row):
 
 def measure(lang, rows):
     sidebar = APP in ("StereoFine", "AnaChroma", "Freeda")
-    if sidebar:
+    if SETTINGS:
+        title = "settings"
+    elif sidebar:
         index = ("de", "en").index(lang)
         label = ("F1 · Bedienhilfe", "F1 · Controls")[index]
         title = HELP[APP][index]
@@ -71,7 +85,8 @@ def measure(lang, rows):
         assert APP in ("Dreamhild", "RestoRenate")
         label = "Modelle vorab laden …" if lang == "de" else "Download models …"
         title = required_dialogs(APP, lang)[label]
-    size, buttons = CASES[144, lang]
+    if not SETTINGS:
+        size, buttons = CASES[144, lang]
     settings.write_text(json.dumps(dict(language=lang, schema_version=2)), encoding="utf-8")
     u.SetCursorPos(4, 4)
     proc = subprocess.Popen([str(exe)], cwd=exe.parent)
@@ -83,6 +98,19 @@ def measure(lang, rows):
         work = W.RECT()
         assert u.SystemParametersInfoW(48, 0, c.byref(work), 0)
         dpi = u.GetDpiForWindow(main)
+        if SETTINGS:
+            assert dpi == 144 and w > 600 and h > 700
+            assert work.left <= left and work.top <= top and left+w <= work.right and top+h <= work.bottom
+            # Let the background runtime and device checks finish before
+            # comparing the pinned header and footer pixel for pixel.
+            sleep(5)
+            for attempt in range(2):
+                row = dict(app=APP, language=lang, iteration=attempt, title=title, exe=sha)
+                scroll(main, False, row)
+                assert origin(main) == (left, top, w, h) and len(windows(proc.pid)) == 1
+                print("POINTER", json.dumps(row), flush=True)
+                rows.append(row)
+            return
         print("POINTER GEOMETRY", APP, lang, "dpi", dpi, "work", list((work.left, work.top,
               work.right, work.bottom)), "client", [left, top, w, h], "reference", size, flush=True)
         assert dpi == 144 and w == size[0]
@@ -156,6 +184,7 @@ if __name__ == "__main__":
     finally:
         scale(96)
     assert len(results) == 4 and digest(exe) == sha == build["exe_sha256"]
-    for key in ("down", "up", "hover", "click"):
+    keys = ("down", "up") if SETTINGS else ("down", "up", "hover", "click")
+    for key in keys:
         series = [row[key] for row in results]
         print("INPUT MS", key, statistics.median(series), max(series))
