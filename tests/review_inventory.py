@@ -10,7 +10,7 @@ import re
 import subprocess
 import zipfile
 
-from package_manifest import compare
+from package_manifest import compare, module_hints
 
 
 def fetch(app, number):
@@ -30,7 +30,7 @@ def fetch(app, number):
     return report
 
 
-def summarize(section):
+def summarize(section, app):
     files = section["files"]
     assert files and not section["totals"]["duplicate_paths"]
     assert not section["consumers"]["parse_errors"]
@@ -40,7 +40,8 @@ def summarize(section):
     evidence = Counter()
     for r in files:
         sizes[r["role"]] += r["size"]
-        how = "import" if r["imports"] else "literal" if r["literal"] else "indirect-or-unresolved"
+        modules = module_hints(PurePosixPath(r["path"]), app, section["consumers"]["imports"])
+        how = "import" if modules else "literal" if r["literal"] else "indirect-or-unresolved"
         evidence[how] += 1
     license_paths = {r["path"] for r in files if r["role"] == "notice"}
     names = file_names(files)
@@ -62,7 +63,7 @@ def inspect(app, number, report):
     a, b = report["previous"], report["candidate"]
     diff = compare(a, b)
     assert diff == report["difference"]
-    old, new = summarize(a), summarize(b)
+    old, new = summarize(a, app), summarize(b, app)
     prior, current = a["consumers"], b["consumers"]
     before, after = (set(s["imports"]) for s in (prior, current))
     print("PACKAGE", app, number, b["archives"], flush=True)
@@ -76,6 +77,9 @@ def inspect(app, number, report):
             row = index[name]
             groups[(row["role"], PurePosixPath(name).suffix.lower()[:14])] += 1
         print("GROUPS", app, number, kind, sorted(groups.items()), flush=True)
+    if app == "Freeda" and any(p.endswith("libuuid.so.1") for p in diff["removed"]):
+        for section in (a, b):
+            print("UUID", [r["path"] for r in section["files"] if "uuid" in r["path"].lower()])
     if diff["notices"]:
         for part in (a,b):
             for r in part["files"]:
@@ -85,6 +89,12 @@ def inspect(app, number, report):
 
 def main():
     assert __debug__
+    # Guard against treating an app-named archive root as an import of every file.
+    imports = {"demo": ["main.py:1"], "numpy": ["main.py:2"]}
+    for name in ("Demo/random.py", "Demo/Source/demo.py", "Demo/numpy.txt", "Demo/licenses/numpy.py"):
+        assert not module_hints(PurePosixPath(name), "Demo", imports)
+    assert module_hints(PurePosixPath("Demo/_internal/numpy/core.py"), "Demo", imports) == ["numpy"]
+    assert module_hints(PurePosixPath("Demo/demo.py"), "Demo", imports) == ["demo"]
     allowed = json.loads(Path(__file__).with_name("package_references.json").read_text())
     # The three Windows-only inventories come from their dedicated packaging jobs.
     allowed = set(allowed) | {"SplatTricia", "DepthTricia", "DiaDoris"}

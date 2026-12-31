@@ -82,6 +82,23 @@ def consumers(root):
                 dynamic=sorted(dynamic), parse_errors=failures)
 
 
+def module_hints(path, app, imports):
+    """Static hints only. The archive root must never count as a Python package."""
+    parts = list(path.parts)
+    if parts and parts[0].casefold() == app.casefold():
+        parts.pop(0)
+    if any(p.lower() in {"source", "licenses", "docs", ".github", "tests", "__pycache__"}
+           or p.endswith((".dist-info", ".egg-info")) for p in parts):
+        return []
+    if path.suffix.lower() not in {".pyd", ".py", ".pyc", ".pyw", ".so", ".dll", ".dylib"}:
+        return []
+    keys = {p.lower() for p in parts[:-1] if p.isidentifier() and p.lower() not in
+            {"_internal", "runtime", "lib", "python", "bin", "contents", "resources", "macos", "frameworks"}}
+    if parts:
+        keys.add(parts[-1].lower().split(".")[0])
+    return sorted(keys.intersection(imports))
+
+
 def inspect_entry(name, size, mode, stream, app, links, packages, archive, target=None):
     if target is not None:
         sha = hashlib.sha256(target.encode()).hexdigest()
@@ -95,8 +112,7 @@ def inspect_entry(name, size, mode, stream, app, links, packages, archive, targe
         meta = BytesParser().parsebytes(stream.read(), headersonly=True)
         packages[str(path)] = {k:str(meta.get(k,""))[:400] for k in ("Name","Version","License","License-Expression")}
         packages[str(path)]["License-File"] = meta.get_all("License-File",[])
-    keys = [x.lower().split(".")[0] for x in path.parts if x]
-    sources = sorted({key for key in keys if key and key in links["imports"]})
+    sources = module_hints(path, app, links["imports"])
     literal = path.name.lower() if path.name.lower() in links["literals"] else None
     item = dict(path=str(path), size=size, sha256=sha, mode=mode, archive=archive,
                 role="link" if target is not None else role(name,app), imports=sources, literal=literal)
