@@ -99,6 +99,9 @@ def check(root, window, dpi, lang):
     settle(root,.12)
     assert not start.instate(["disabled"])
     assert cycle(root,launch,prefix+"-restored") == normal
+    if dpi==96 and lang=="de" and os.getenv("RESIZE_PROFILE")=="true":
+        from resize_comparison import compare
+        compare(root,lang)
 
 
 if __name__=="__main__":
