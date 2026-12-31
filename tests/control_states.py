@@ -24,7 +24,9 @@ def tips(image):
 
 
 def geometry(widget, canvas, target):
-    visible(canvas)
+    # An editable combo places its native entry above the canvas. They
+    # share a parent, which must own all nine points, including the text.
+    visible(widget)
     x, y, width, height = bounds(canvas)
     hits = []
     for dx in (0, width//2, width-1):
