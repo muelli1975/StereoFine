@@ -28,7 +28,8 @@ jobs:
     - if: env.BUILD_MODE == 'probe'
       run: python tests/ui_prepare.py stereofine/ui_standard.py
       name: Include opt-in measurement in the test build
-    - name: Snapshot the instrumented source locally for the clean-tree packaging check
+    - if: env.BUILD_MODE == 'probe'
+      name: Snapshot the instrumented source locally for the clean-tree packaging check
       run: 'git add -- stereofine/gui.py
 
         git -c user.name="Windows test runner" -c user.email="test@localhost" commit -m "Local opt-in EXE probe for $env:GITHUB_SHA"
