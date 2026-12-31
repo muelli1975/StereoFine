@@ -15,7 +15,7 @@ sys.argv[1:] = [build["app"],build["version"]]
 sys.path.insert(0,str(Path("tests").resolve()))
 from ui_windows import APP, archive, exe, sha, info, monitor, out, scale, u, windows
 from ui_actions import check_actions, check_menu_targets, inside
-from layout_targets import menu_plan, popup_status
+from layout_targets import menu_plan, popup_status, prerequisite
 from ui_review import box
 from ui_ready import sample
 from ui_evidence import digest
@@ -96,6 +96,43 @@ def observe_choices(h,pid,row,source):
         if any(state is not None for _,_,state,_ in plan):
             raise AssertionError(("different client dimensions", row["source_sizes"], [w,t]))
         return
+    def click(rect):
+        assert active(h) and client(h)==(x,y,w,t)
+        assert u.SetCursorPos(rect[2]-10,(rect[1]+rect[3])//2)
+        time.sleep(.12)
+        assert active(h) and client(h)==(x,y,w,t)
+        pt = W.POINT()
+        assert u.GetCursorPos(c.byref(pt)) and rect[0]<=pt.x<rect[2] and rect[1]<=pt.y<rect[3]
+        assert u.GetAncestor(u.WindowFromPoint(pt), 2) == h
+        start=time.monotonic()
+        u.mouse_event(2,0,0,0,0)
+        time.sleep(.055)
+        u.mouse_event(4,0,0,0,0)
+        return start
+
+    def change_mode(mode, key):
+        before=extra_windows(pid,h)
+        click(mode)
+        time.sleep(.24)
+        shown=[v for handle,v in extra_windows(pid,h).items() if handle not in before]
+        assert popup_status(mode,shown,area(),True) and shown[0][0]=="TkTopLevel", shown
+        for code in (key,13):
+            owner=W.DWORD()
+            u.GetWindowThreadProcessId(u.GetForegroundWindow(),c.byref(owner))
+            assert owner.value==pid
+            u.keybd_event(code,0,0,0,0)
+            time.sleep(.04)
+            u.keybd_event(code,0,2,0)
+            time.sleep(.14)
+        wait(lambda: active(h) and not (set(extra_windows(pid,h))-set(before)))
+
+    def confirm_locked(rect):
+        before=extra_windows(pid,h)
+        click(rect)
+        for _ in range(12):
+            time.sleep(.025)
+            assert active(h) and not (set(extra_windows(pid,h))-set(before)), rect
+
     for i,current,enabled,reason in plan:
         assert active(h) and client(h)==(x,y,w,t)
         if reason:
@@ -105,17 +142,14 @@ def observe_choices(h,pid,row,source):
         bx,by,bw,bh=current[-1]
         region=(x+bx-px,y+by-py,x+bx-px+bw,y+by-py+bh)
         assert inside(region,(x,y,x+w,y+t)) and inside(region,area())
+        labels = prerequisite(APP,source,i) if enabled is True else None
+        if labels:
+            prior=row["menus"][-1]
+            assert prior["index"]==i-1 and prior["fits"] and prior["kind"]=="Combobox"
+            confirm_locked(region)
+            change_mode(prior["region"],40)
         before=extra_windows(pid,h)
-        assert u.SetCursorPos(region[2]-10,(region[1]+region[3])//2)
-        time.sleep(.12)
-        assert active(h) and client(h)==(x,y,w,t)
-        pt = W.POINT()
-        assert u.GetCursorPos(c.byref(pt)) and region[0] <= pt.x < region[2] and region[1] <= pt.y < region[3]
-        assert u.GetAncestor(u.WindowFromPoint(pt), 2) == h
-        start=time.monotonic()
-        u.mouse_event(2,0,0,0,0)
-        time.sleep(.055)
-        u.mouse_event(4,0,0,0,0)
+        start=click(region)
         seen=[]
         while time.monotonic()-start < .75:
             shown=extra_windows(pid,h)
@@ -146,6 +180,10 @@ def observe_choices(h,pid,row,source):
         if enabled is not None:
             assert popup_status(region,visible,limits,enabled), detail
             assert bool(seen) == enabled, detail
+        if labels:
+            change_mode(prior["region"],38)
+            confirm_locked(region)
+            detail["mode_cycle"]=[labels[0],labels[1],labels[0]]
     assert len(row["menus"]) + len(row.get("needs_live_hit", [])) == row["expected"]
 
 

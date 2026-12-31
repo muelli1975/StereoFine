@@ -27,7 +27,7 @@ def menu_plan(app, source, check_actions, check_menu_targets):
         state = item.get("enabled", True)
         if type(state) is not bool or bool(item["popup"]) != state:
             raise ValueError("invalid menu state")
-        why = _defer(app, probe, i, field)
+        why = _defer(app, probe, i, field, live=True)
         x, y, w, h = field[-1]
         if w <= 0 or h <= 0:
             raise ValueError("invalid dimensions")
@@ -37,11 +37,28 @@ def menu_plan(app, source, check_actions, check_menu_targets):
     return result
 
 
-def _defer(app, probe, index, field):
+def prerequisite(app, source, index):
+    """Only replay a known second option from the initial, first option."""
+    if app == "Scalerina" and index == 6:
+        labels = ["Automatisch (Quelle)" if source["lang"] == "de" else "Automatic (source)", "4:3"]
+    elif app == "TransCora" and index == 7:
+        labels = (["Quelle beibehalten", "Zielbildrate wählen"] if source["lang"] == "de"
+                  else ["Keep source", "Choose frame rate"])
+    else:
+        return None
+    mode = source["menus"][index-1]
+    if mode["options"][:2] != labels or mode["value"] != labels[0]:
+        raise ValueError("unexpected selector mode order")
+    return labels
+
+
+def _defer(app, probe, index, field, live=False):
     if "ctkscrollableframe" in field[0].lower():
         return "scrollable sidebar"
+    if app == "Scalerina" and index == 6 and not live:
+        return "requires a framing mode change"
     if app == "TransCora":
-        if index == 7:
+        if index == 7 and not live:
             return "requires a frame-rate mode change"
         if "settings_scroll" in probe and 2 <= index <= 8:
             return "scrollable settings"

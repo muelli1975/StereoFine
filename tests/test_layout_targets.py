@@ -2,7 +2,7 @@
 import copy
 import unittest
 
-from layout_targets import menu_plan, popup_status
+from layout_targets import menu_plan, popup_status, prerequisite
 
 
 class LayoutTargets(unittest.TestCase):
@@ -40,6 +40,20 @@ class LayoutTargets(unittest.TestCase):
         result=menu_plan("StereoFine",self.row,lambda *_:self.fail("modern"),calls.append)
         self.assertEqual(calls,[self.row])
         self.assertIsNone(result[0][2])
+
+    def test_mode_cycle(self):
+        labels=["Automatic (source)", "4:3"]
+        source={"lang":"en","menus":[{}]*5+[{"options":labels,"value":labels[0]}]}
+        self.assertEqual(prerequisite("Scalerina",source,6),labels)
+        self.assertIsNone(prerequisite("Scalerina",source,5))
+        source["menus"][5]["options"]=labels[::-1]
+        with self.assertRaises(ValueError):
+            prerequisite("Scalerina",source,6)
+        source["menus"].append({"options":["Keep source","Choose frame rate"],"value":"Keep source"})
+        self.assertEqual(prerequisite("TransCora",source,7)[1],"Choose frame rate")
+        source["menus"][6]["value"]="Choose frame rate"
+        with self.assertRaises(ValueError):
+            prerequisite("TransCora",source,7)
 
     def test_wrong_window_outside_or_missing(self):
         def accepts(visible,on=True):
