@@ -124,18 +124,30 @@ def main():
     assert entries and all(app in allowed for app, numbers in entries)
     failures = []
     checked = set()
+    platforms = set()
+    entry_count = files = 0
     for app, numbers in entries:
         for number in numbers.split(","):
             try:
                 report = fetch(app, number)
                 assert number not in checked
                 inspect(app, number, report)
+                platform = report["spec"]["platform"]
+                assert (app,platform) not in platforms, (app,platform)
+                platforms.add((app,platform))
+                archives = report["candidate"]["archives"]
+                assert len(archives)==1
+                files += report["candidate"]["totals"]["files"]
+                entry_count += sum(PurePosixPath(item["path"]).name in {app,app+".exe","Start.sh"}
+                                   and item["role"] != "link" and item["size"] > 0
+                                   for item in report["candidate"]["files"])
                 checked.add(number)
             except Exception as exc:
                 print("INCOMPLETE", app, number, repr(exc), flush=True)
                 failures.append((app, number))
                 if isinstance(exc, subprocess.CalledProcessError):
                     break
+    print("COVERAGE", len({name for name,_ in platforms}), len(platforms), entry_count, files)
     print("CHECKED", len(checked), "INCOMPLETE", failures)
     if failures:
         raise SystemExit(1)
