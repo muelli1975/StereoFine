@@ -67,6 +67,9 @@ def verify_choices(root, path, prefix):
         target = root.winfo_containing(x,y)
         assert target is widget or str(target).startswith(str(widget)+"."), (prefix,widget,target)
         assert not menu_windows()
+        left, top = widget.winfo_rootx(), widget.winfo_rooty()
+        right, bottom = left + widget.winfo_width(), top + widget.winfo_height()
+        assert left <= x < right and top <= y < bottom and widget.cget("state") != "disabled"
         rects=[]
         watcher=Thread(target=dismiss,args=(rects,),daemon=True)
         watcher.start()
@@ -80,10 +83,14 @@ def verify_choices(root, path, prefix):
         u.SetCursorPos(4,4)
         after = widget.get()
         inside=bool(rects) and all(work.left<=l<r<=work.right and work.top<=t<b<=work.bottom for l,t,r,b in rects)
+        # Large menus may overlap their control on short displays.
+        anchored = len(rects) == 1 and all(l < right and left < r and
+                       t <= bottom + 12 and top <= b + 12 for l,t,r,b in rects)
         entry=dict(case=prefix,index=i,at=[x,y],rect=rects,inside=inside,unchanged=after==before,
+                   bounds=[left,top,right,bottom],anchored=anchored,
                    focus=root.focus_get() is widget,closed=not menu_windows())
         print("CHOICE",json.dumps(entry),flush=True)
-        assert not watcher.is_alive() and len(rects)==1 and all(entry[k] for k in ("unchanged","focus","closed","inside")),entry
+        assert not watcher.is_alive() and len(rects)==1 and all(entry[k] for k in ("unchanged","focus","closed","inside","anchored")),entry
         checked+=1
     assert total==checked
     print("CHOICES OK",prefix,total,flush=True)
