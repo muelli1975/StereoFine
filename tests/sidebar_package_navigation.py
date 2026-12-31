@@ -253,6 +253,48 @@ def check(dpi, lang):
             print("SCROLL TAB",prefix,label,checked,"clipped",len(clipped),clipped[:4],flush=True)
             assert checked and not clipped, (prefix,label,checked,len(clipped))
         rapid_scroll("loaded",loaded)
+        if app == "StereoFine":
+            # Four sidebar choices moved into Output options. Check the
+            # packaged dialog itself, including both dynamic field groups.
+            before = (root._photo_options(), root.save_cross.get(), root.gray_anaglyph.get(),
+                      root.append_deviation_to_filename.get())
+            assert root.photos_button in loaded
+            tk.Misc.focus_set(root.photos_button)
+            settle(root, .18)
+            visible(root.photos_button)
+            key(root, "Return")
+            settle(root, .4)
+            options = root.grab_current()
+            assert isinstance(options, gui.PhotoDialog) and options.winfo_viewable()
+            assert options.title() == ("Ausgabeoptionen" if lang == "de" else "Output options")
+            print("OUTPUT OPEN", prefix, options.focus_get(), options.sbs, flush=True)
+            assert options.focus_get() is options.sbs
+            append, = [w for w in controls(options) if isinstance(w, ctk.CTkCheckBox)
+                       and w not in (options.ana_box, options.cross_box)]
+            common = [options.sbs, options.ana_box, options.cross_box, options.entries["sbs_suffix"]._entry,
+                      append, options.reset_button, options.cancel_button, options.apply_button]
+            for active in (True, False):
+                for box, var in ((options.ana_box, options.enabled), (options.cross_box, options.flags["cross"])):
+                    if var.get() != active:
+                        tk.Misc.focus_set(box)
+                        settle(root, .08)
+                        key(root, "space")
+                        assert var.get() == active
+                targets = set(common)
+                if active:
+                    targets.update([options.mode, options.ana, options.cross, options.entries["ana_suffix"]._entry,
+                                    options.entries["cross_suffix"]._entry])
+                route = cycle(options, options.sbs, prefix+"-outputs-"+str(active))
+                print("OUTPUT ROUTE", prefix, active, len(route), flush=True)
+                assert set(route) == targets, (prefix, targets-set(route), set(route)-targets)
+            key(root, "Escape")
+            settle(root, .35)
+            assert not options.winfo_exists() and root.grab_current() is None
+            assert before == (root._photo_options(), root.save_cross.get(), root.gray_anaglyph.get(),
+                              root.append_deviation_to_filename.get())
+            print("OUTPUT RETURN", prefix, root.focus_get(), root.photos_button, flush=True)
+            assert root.focus_get() is root.photos_button
+            visible(root.photos_button)
         if app=="Freeda":
             root.mode_var.set("Web")
             root._mode_changed("Web")
