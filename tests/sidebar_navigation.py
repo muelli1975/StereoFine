@@ -139,6 +139,22 @@ with tempfile.TemporaryDirectory() as folder:
                     app.geometry("1400x860")
                     app.update()
                     verify(factor,lang)
+                    app.show_shortcuts_help()
+                    app.update()
+                    guide = app._shortcut_help_window
+                    pitches = []
+                    for key, action in guide.rows:
+                        assert key.winfo_rootx() + key.winfo_width() + round(16 * factor) - 1 <= action.winfo_rootx()
+                        assert key.winfo_rooty() == action.winfo_rooty()
+                        row = key.grid_info()['row']
+                        pitches.append(key.master.grid_bbox(0, row, 1, row)[3])
+                        for label in (key, action):
+                            assert label.winfo_height() >= label._label.winfo_reqheight()
+                            assert label.winfo_width() >= label._label.winfo_reqwidth()
+                    print('F1 METRICS', factor, lang, len(pitches), min(pitches), max(pitches), flush=True)
+                    assert abs(min(pitches) - 30 * factor) <= 1
+                    app._close_shortcuts_help()
+                    app.update()
             finally:
                 app.destroy()
 assert not errors, errors

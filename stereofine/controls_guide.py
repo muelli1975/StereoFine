@@ -122,47 +122,61 @@ class ControlsGuide(AppWindow):
     def _arrange(self, width, *, force=False):
         logical = width/self.scale
         columns = 3 if logical >= 1250 else 2 if logical >= 820 else 1
-        column_width = max(260, (logical-88)/columns)
-        signature = (columns, round(column_width/4))
+        # Subtract both outer insets and leave space for the scrollbar even
+        # while it is hidden. Reflow must not repeatedly toggle the scrollbar.
+        column_width = max(200, (logical - 4 * ui.INSET - 24 - (columns - 1) * ui.GAP_CONTROL) / columns)
+        signature = (columns, int(column_width))
         if signature == self._layout_key and not force:
             return
         if self._layout_key is None or self._layout_key[0] != columns or force:
             for panel in self.panels:
                 panel.destroy()
-            self.panels, self.actions = [], []
+            self.panels, self.actions, self.rows, self.headings = [], [], [], []
             for index, groups in enumerate(column_groups(self.groups, columns)):
                 panel = ctk.CTkFrame(self.content, fg_color=SECONDARY_BG, corner_radius=PANEL_RADIUS)
-                panel.grid(row=0, column=index, sticky='nsew', padx=(0, ui.HALF_CONTROL) if index == 0 else (ui.HALF_CONTROL, 0))
-                panel.grid_columnconfigure(0, minsize=140)
+                panel.grid(row=0, column=index, sticky='nsew',
+                           padx=(ui.HALF_CONTROL if index else 0, ui.HALF_CONTROL if index + 1 < columns else 0))
                 panel.grid_columnconfigure(1, weight=1)
                 self.panels.append(panel)
                 row = 0
                 for title, entries in groups:
-                    title_top = 8 if row == 0 else 1
                     if row > 0:
                         ctk.CTkFrame(panel, height=1, fg_color=BORDER, corner_radius=0).grid(
-                            row=row, column=0, columnspan=2, sticky='ew', padx=ui.INSET, pady=(7, 6))
+                            row=row, column=0, columnspan=2, sticky='ew', padx=ui.INSET,
+                            pady=(ui.GAP_CONTROL, ui.GAP_CONTROL - 1))
                         row += 1
-                    ctk.CTkLabel(panel, text=title, text_color=TEXT_PRIMARY,
-                        font=self.app._font(13, 'bold'), wraplength=column_width-24,
-                        justify='left', anchor='w').grid(row=row, column=0, columnspan=2,
-                                                        sticky='ew', padx=ui.INSET, pady=(title_top, ui.GAP_LABEL))
+                    heading = ctk.CTkLabel(panel, text=title, text_color=TEXT_PRIMARY,
+                        font=self.app._font(13, 'bold'), justify='left', anchor='w')
+                    heading.grid(row=row, column=0, columnspan=2, sticky='ew', padx=ui.INSET,
+                                 pady=(ui.HALF_CONTROL if not row else 0, ui.GAP_LABEL))
+                    self.headings.append(heading)
                     row += 1
                     for key, action in entries:
-                        ctk.CTkLabel(panel, text=key, text_color=GOLD_LIGHT,
-                            font=self.app._font(12, 'bold'), wraplength=130, anchor='e', justify='right').grid(
-                                row=row, column=0, sticky='ne', padx=(ui.GAP_CONTROL, ui.GAP_CONTROL), pady=1)
-                        label = ctk.CTkLabel(panel, text=action, text_color=TEXT_PRIMARY,
-                            font=self.app._font(12), anchor='w', justify='left',
-                            wraplength=max(120, column_width-175))
-                        label.grid(row=row, column=1, sticky='nw', padx=(ui.GAP_CONTROL, ui.GAP_CONTROL), pady=1)
+                        # Keep 28 + 2 logical pixels for one line. Wrapped text can grow freely.
+                        shortcut = ctk.CTkLabel(panel, text=key, height=28, text_color=GOLD_LIGHT,
+                            font=self.app._font(13, 'bold'), anchor='e', justify='right')
+                        shortcut.grid(row=row, column=0, sticky='ne', padx=(ui.INSET, ui.GAP_CONTROL), pady=1)
+                        label = ctk.CTkLabel(panel, text=action, height=28, text_color=TEXT_PRIMARY,
+                            font=self.app._font(13), anchor='w', justify='left')
+                        label.grid(row=row, column=1, sticky='nw', padx=(ui.GAP_CONTROL, ui.INSET), pady=1)
+                        panel.grid_rowconfigure(row, minsize=round(30 * self.scale))
+                        self.rows.append((shortcut, label))
                         self.actions.append(label)
                         row += 1
             for i in range(3):
                 self.content.grid_columnconfigure(i, weight=int(i < columns),
                                                   uniform='guide' if i < columns else '')
-        for label in self.actions:
-            label.configure(wraplength=max(120, column_width-175))
+        for heading in self.headings:
+            heading.configure(wraplength=column_width - 2 * ui.INSET)
+        available = int(column_width - 2 * (ui.INSET + ui.GAP_CONTROL))
+        for panel in self.panels:
+            rows = [(key, action) for key, action in self.rows if key.master is panel]
+            natural = max(int(self.tk.call('font', 'measure', key._label.cget('font'), key.cget('text')))
+                          for key, _ in rows)
+            keys = min(int(natural / self.scale) + 2, int(available * .44))
+            for key, action in rows:
+                key.configure(wraplength=keys)
+                action.configure(wraplength=available - keys)
         self._layout_key = signature
 
     def _resized(self, event):
