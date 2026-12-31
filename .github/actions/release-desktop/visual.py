@@ -21,3 +21,16 @@ def check_panel(images, bounds, screen):
         present=np.array(edges(image).filter(ImageFilter.MaxFilter(3)))>35
         if (reference & present).sum()<reference.sum()*.70:
             raise AssertionError(f"Startup controls not drawn or displaced at {ms} ms")
+
+
+def visible_samples(images, initial):
+    """Distinguish a measured empty X11 root from a blank or partial window."""
+    if initial is None or any(lo!=hi for lo,hi in initial.getextrema()):
+        return images
+    frames=list(images)
+    while frames and frames[0][1].tobytes()==initial.tobytes():
+        print('Unchanged X11 desktop before first paint',frames[0][0],flush=True)
+        frames.pop(0)
+    if len(frames)<2 or frames[0][0]>150:
+        raise AssertionError("Native window did not appear in time")
+    return frames

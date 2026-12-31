@@ -31,6 +31,11 @@ import psutil
 def check(exe,label,base):
  out=Path(label);out.mkdir(parents=True,exist_ok=True)
  with (out/'launch.log').open('w') as log:
+  # A bare X server can report a mapped client before painting a pixel.
+  # Only the test desktop may compare against the measured empty root.
+  initial=None
+  if not mac and os.environ.get("CHECK_X11_ROOT")=="1":
+   initial=ImageGrab.grab().convert('RGB').resize((384,224))
   p=sp.Popen([str(exe)],cwd=exe.parent,stdout=log,stderr=log,start_new_session=True)
   start=time.monotonic();pidset={p.pid};first=None;sizes=[];images=[]
   try:
@@ -56,13 +61,20 @@ def check(exe,label,base):
    except sp.TimeoutExpired:p.kill()
   if not sizes:raise RuntimeError('No native main window: '+str(windows())[:400])
   if not first or ms<2500 or len(images)<2:raise RuntimeError('Desktop capture unavailable')
-  from visual import check_panel
-  check_panel(images,sizes[-1][2],ImageGrab.grab().size)
+  from visual import check_panel, visible_samples
+  screen=ImageGrab.grab().size
   sheet=Image.new('RGB',(768,((len(images)+1)//2)*244),'white');draw=ImageDraw.Draw(sheet)
   for i,(ms,im) in enumerate(images):
    x=i%2*384;y=i//2*244;sheet.paste(im,(x,y));draw.text((x+3,y+224),str(ms)+' ms',fill='black')
   sheet.save(out/'desktop.jpg',quality=90);(out/'geometry.json').write_text(json.dumps(sizes))
   print('OBSERVED',label,json.dumps(sizes),flush=True)
+  # Preserve the unfiltered first frame and geometry even on failure.
+  images[0][1].save(out/'first.png')
+  visible=visible_samples(images,initial)
+  check_panel(visible,sizes[-1][2],screen)
+  log.flush()
+  if 'Exception in Tkinter callback' in (out/'launch.log').read_text(errors='replace'):
+   raise AssertionError('Tk callback failed during startup')
   assert all(max(abs(a-b) for a,b in zip(s[2],sizes[-1][2]))<=2 for s in sizes), 'The native window changed position or size after appearing'
 
 
