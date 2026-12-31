@@ -23,7 +23,12 @@ user = c.windll.user32
 
 
 def load_shipped():
-    from packaged_modules import load_shipped as load
+    # The observer starts this helper with -I. Only use its own directory.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    try:
+        from packaged_modules import load_shipped as load
+    finally:
+        sys.path.pop(0)
     load(exe)
 
 
