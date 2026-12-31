@@ -23,6 +23,11 @@ def check(root, window, dpi, lang):
     start = window.export_button
     cancel = window.cancel_button
     table = window.table.canvas if dd else window.results
+    if not dd:
+        from control_states import check_states
+        from theme import set_control_state
+        check_states(window.full_box, window.full_box._text_label, f"{app}-{prefix}-whole", 2,
+                     configure=set_control_state, neutral=launch)
     normal = cycle(root,launch,prefix+"-main")
     if not dd:
         assert window.method_button in normal
@@ -51,6 +56,16 @@ def check(root, window, dpi, lang):
                     key(root,"Tab")
                     fields = cycle(dialog, root.focus_get(), prefix+"-models")
                     assert len(fields) >= 4
+                    options = [w.master for w in fields if isinstance(w.master, type(window.full_box))]
+                    assert len(options) == len(dialog.values) >= 2
+                    before = {k: v.get() for k, v in dialog.values.items()}
+                    for position, option in (("first", options[0]), ("last", options[-1])):
+                        # Focus scrolls the row into view before the first measurement.
+                        option._text_label.focus_set()
+                        settle(dialog, .18)
+                        check_states(option, option._text_label, f"{app}-{prefix}-{position}", 2,
+                                     configure=set_control_state, neutral=dialog.submit)
+                    assert before == {k: v.get() for k, v in dialog.values.items()}
                 path = str(dialog)
                 closed.append(monotonic())
                 root.focus_get().event_generate("<KeyPress-Escape>")
