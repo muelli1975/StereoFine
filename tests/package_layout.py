@@ -85,11 +85,17 @@ def observe_choices(h,pid,row,source):
     row["matches"] = [w,t] == [ow,ot]
     row["menus"] = []
     row["expected"] = len(source["menus"])
-    if not row["matches"]:
+    px,py,pw,ph=source["probe"]["root"]
+    row["source_sizes"]=[[pw,ph],[ow,ot]]
+    row["unscaled"]=[pw,ph]==[w,t]
+    # Do not translate coordinates across different client sizes. Even if
+    # scaling is linear, scroll offsets and dynamic layouts can differ.
+    if not row["unscaled"]:
         return
-    for i,_,(x1,y1,x2,y2) in source["menus"]:
+    for i,_,_ in source["menus"]:
         assert active(h) and client(h)==(x,y,w,t)
-        region=(x+x1-ox,y+y1-oy,x+x2-ox,y+y2-oy)
+        bx,by,bw,bh=source["probe"]["fields"][i][-1]
+        region=(x+bx-px,y+by-py,x+bx-px+bw,y+by-py+bh)
         assert inside(region,(x,y,x+w,y+t)) and inside(region,area())
         before=extra_windows(pid,h)
         assert u.SetCursorPos(region[2]-10,(region[1]+region[3])//2)
@@ -144,9 +150,8 @@ def change(h,rect):
 def assess(h,pid,row,source):
     dpi=source["target"]
     initial=raw(h)
-    row.update(frame=box(h),work=area(),client=client(h),maximized=bool(u.IsZoomed(h)))
+    row.update(menus=[],expected=len(source["menus"]),frame=box(h),work=area(),client=client(h),maximized=bool(u.IsZoomed(h)))
     assert inside(row["frame"],area()) and monitor(h)==u.GetDpiForWindow(h)==dpi
-    observe_choices(h,pid,row,source)
     assert raw(h)==initial
     u.ShowWindowAsync(h,6)
     wait(lambda: u.IsIconic(h))
@@ -177,6 +182,8 @@ def assess(h,pid,row,source):
             view=box(h)
             observed=dict(target=new,window=u.GetDpiForWindow(h),monitor=monitor(h),
                           frame=view,work=area(),inside=inside(view,area()),active=active(h))
+            time.sleep(3.3)
+            observed.update(late=box(h),late_inside=inside(box(h),area()),late_active=active(h))
             row["switch"].append(observed)
             assert observed["monitor"]==new and observed["window"]==new
         row["same_after_dpi"]=raw(h)==initial
@@ -196,6 +203,8 @@ def run(source):
         time.sleep(3 if APP in ("SplatTricia","DepthTricia") else 1.4)
         assert title == source["title"], (title,source["title"])
         assess(h,proc.pid,row,source)
+        if row.get("same_after_dpi",True):
+            observe_choices(h,proc.pid,row,source)
     except Exception:
         row["error"]=traceback.format_exc()
     finally:
@@ -219,5 +228,9 @@ if __name__=="__main__":
         scale(96)
     assert digest(exe)==sha and digest(archive)==build["archive_sha256"]
     assert len(results)==6 and all(not r.get("error") and not r["exit"] for r in results)
+    failures=[(r["lang"],v) for r in results for v in r.get("switch",[])
+              if not v["late_inside"] or not v["late_active"]]
+    print("LATE VIOLATIONS",failures,flush=True)
+    assert not failures, "window still outside work area or inactive after four seconds"
     print("POPUP COVERAGE",sum(bool(m["popup"]) for r in results for m in r["menus"]),
           "OF",sum(r["expected"] for r in results),flush=True)
