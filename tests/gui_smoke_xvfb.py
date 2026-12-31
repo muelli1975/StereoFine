@@ -112,7 +112,7 @@ def main() -> None:
             )
             assert tooltip_label.cget("text") == expected_tooltip
             batch_pair_button._canvas.event_generate("<Leave>")
-            assert not tooltip_window.winfo_exists()
+            pump(app, lambda: not tooltip_window.winfo_exists(), timeout=1.0)
             print(f"Batch L/R tooltip verified in {test_language}")
             app.withdraw()
 

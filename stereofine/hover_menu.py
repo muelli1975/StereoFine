@@ -84,7 +84,7 @@ class HoverOptionMenu(ui_widgets.CTkOptionMenu):
         x = max(l+8, min(r-width-8, self.winfo_rootx()))
         y = (self.winfo_rooty()+self.winfo_height()+3 if below >= height
              else max(t+8, self.winfo_rooty()-height-3))
-        tk.Toplevel.geometry(window, f'{width}x{max(80,height)}{x:+d}{y:+d}')
+        tk.Toplevel.geometry(window, f'{width}x{max(80,height)}+{x}+{y}')
         frame = ModalScrollableFrame(window, fg_color=SECONDARY_BG, corner_radius=0)
         frame.pack(fill='both', expand=True, padx=1, pady=1)
         self._popup_frame = frame
@@ -125,16 +125,21 @@ class HoverOptionMenu(ui_widgets.CTkOptionMenu):
             window.finish_opening()
         self._activate(self._active_index, preview=False)
 
-    def _activate(self, index, *, preview=True):
+    def _activate(self, index, *, preview=True, keyboard=False):
         self._active_index = index
         for i, button in enumerate(self._popup_buttons):
-            button.configure(fg_color=HOVER_BG if i == index else SECONDARY_BG)
+            button.configure(fg_color=HOVER_BG if i == index and not keyboard else SECONDARY_BG)
+            canvas = button._canvas
+            canvas.delete("keyboard_target")
+            if keyboard and i == index:
+                canvas.create_rectangle(0, 0, canvas.winfo_width()-1, canvas.winfo_height()-1,
+                                        outline=ui.LIGHT, dash=(3, 2), tags="keyboard_target")
         if preview and self.on_hover is not None:
             self.on_hover(self.cget('values')[index])
 
     def _step(self, direction):
         index = (self._active_index + direction) % len(self._popup_buttons)
-        self._activate(index)
+        self._activate(index, keyboard=True)
         self._reveal_active()
         return 'break'
 
@@ -179,6 +184,8 @@ class HoverOptionMenu(ui_widgets.CTkOptionMenu):
 
     def _escape(self):
         self.close_popup()
+        if self.winfo_viewable():
+            tk.Misc.focus_set(self)
         return 'break'
 
     def close_popup(self, *, cancel=True):

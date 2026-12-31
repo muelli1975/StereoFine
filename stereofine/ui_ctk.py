@@ -1,4 +1,4 @@
-"""StereoFine controls with the 0.10 checkbox states."""
+"""CustomTkinter controls for desktop standard 0.10."""
 import tkinter as tk
 from tkinter import font
 import customtkinter as ctk
@@ -102,6 +102,7 @@ class CTkButton(_Control, ctk.CTkButton):
 
 class CTkCheckBox(_Control, ctk.CTkCheckBox):
     def __init__(self, *args, **kwargs):
+        kwargs.setdefault("height", 28)
         kwargs.update(checkbox_width=24, checkbox_height=24, corner_radius=2, border_width=1)
         super().__init__(*args, **kwargs)
         self._navigation()
@@ -140,13 +141,21 @@ class CTkComboBox(ctk.CTkComboBox):
 
 class CTkOptionMenu(_Control, ctk.CTkOptionMenu):
     def __init__(self, *args, lines=1, **kwargs):
+        kwargs.setdefault("height", 46 if lines > 1 else 28)
         kwargs.update(corner_radius=0, dynamic_resizing=False)
         super().__init__(*args, **kwargs)
         self._navigation()
+        self._full_choice = ui.ControlHint(self, self._overflow_text)
         if lines > 1:
             self._text_label.configure(height=lines, justify="left")
             self._text_label.bind("<Configure>", self._wrap, add="+")
         tk.Misc.bind(self, "<Down>", lambda e: self._open_key(), add="+")
+
+    def _overflow_text(self):
+        label = self._text_label
+        face = font.Font(root=self, font=label.cget("font"))
+        value = self.get()
+        return value if face.measure(value) > label.winfo_width() - 6 and not label.winfo_pixels(label.cget("wraplength")) else ""
 
     def _open_key(self):
         self.invoke()
@@ -168,9 +177,11 @@ class CTkOptionMenu(_Control, ctk.CTkOptionMenu):
             self._open_dropdown_menu()
 
     def _open_dropdown_menu(self):
+        self._full_choice.hide()
         menu = self._dropdown_menu
         size = font.Font(root=self, font=menu.tk.call(menu._w, "cget", "-font")).metrics("linespace")
         self._ticks = [ui.tick(self, active, size) for active in (False, True)]
         for index, value in enumerate(self._values):
             menu.entryconfigure(index, image=self._ticks[value == self.get()], compound="left")
+        menu.configure(activebackground="#393939", activeforeground=ui.TEXT)
         super()._open_dropdown_menu()

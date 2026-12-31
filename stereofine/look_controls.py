@@ -115,7 +115,7 @@ class LookControlsMixin:
         self._exposure_slider.grid(row=0, column=1, sticky='ew', padx=(4, 7), pady=2)
         self._exposure_text = ctk.StringVar(master=self)
         self._exposure_entry = ctk.CTkEntry(
-            frame, width=60, height=25, textvariable=self._exposure_text, justify='right',
+            frame, width=60, height=28, textvariable=self._exposure_text, justify='right',
             fg_color=SECONDARY_BG, border_color=BORDER, text_color=TEXT_PRIMARY,
             corner_radius=CONTROL_RADIUS, font=self._font(12))
         self._exposure_entry.grid(row=0, column=2, sticky='e', pady=2)
