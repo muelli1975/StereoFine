@@ -76,6 +76,16 @@ def check(dpi, lang):
                 path = cycle(root, first, prefix+"-"+label)
             radios = [w for w in controls(root) if isinstance(w,ctk.CTkRadioButton)
                       and w.cget("state")!="disabled"]
+            if app == "StereoFine":
+                assert len(sliders) == 2, (prefix, label, sliders)
+                for var in watched:
+                    group = [w for w in radios if w.cget("variable") is var]
+                    stops = [w for w in group if w in path]
+                    if label == "locked":
+                        assert not group, (prefix, label, group)
+                    else:
+                        assert len(group) == 3 and len(stops) == 1, (prefix, label, group, stops)
+                        assert stops[0].cget("value") == var.get(), (prefix, label, var.get())
             expected.update(w for w in radios if w.cget("variable").get() == w.cget("value"))
             print("RADIO FOCUS",prefix,label,[(str(w),w in path) for w in radios],flush=True)
             assert expected and set(path)==expected, (label,expected-set(path),set(path)-expected)
