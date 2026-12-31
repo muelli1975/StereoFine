@@ -73,6 +73,17 @@ jobs:
       env:
         UI05_REUSE: '1'
         UI05_REVIEW: '1'
+    - name: Compare idle CPU, memory, dialog and resize response on the same desktop
+      if: always() && hashFiles('ui-package/build.json') != '' && env.BUILD_MODE == 'regular'
+      env:
+        UI05_REUSE: '1'
+      shell: pwsh
+      run: |
+        curl.exe -fsSL --retry 3 "https://github.com/muelli1975/StereoFine/releases/download/v1.5/StereoFine_1.5_Windows_x64.zip" -o reference.zip
+        if ($LASTEXITCODE -ne 0) { throw 'Reference download failed' }
+        python -m pip install psutil==7.0.0
+        if ($LASTEXITCODE -ne 0) { throw 'Resource monitor unavailable' }
+        python tests/ui_resources.py StereoFine 1.6
     - uses: actions/upload-artifact@v4
       with:
         name: StereoFine-1.6-Windows-UI-Checks-${{ env.BUILD_MODE }}
