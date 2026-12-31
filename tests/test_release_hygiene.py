@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 import unittest
 from pathlib import Path
 
@@ -155,6 +156,24 @@ class ReleaseHygieneTests(unittest.TestCase):
         self.assertIn("BATCH_PREVIEW_MAX_WIDTH = 960", batch_source)
         self.assertIn("processed.loaded_pair = None", batch_source)
 
+    def test_panel_and_control_edges_follow_standard_010(self):
+        # Verify the assigned values. An obsolete comment must not pass the check.
+        folder = ROOT / "stereofine"
+        tree = ast.parse((folder / "theme.py").read_text(encoding="utf-8"))
+        for name in ("PANEL_RADIUS", "CONTROL_RADIUS"):
+            values = [ast.literal_eval(node.value) for node in tree.body
+                      if isinstance(node, ast.Assign) and any(
+                          isinstance(t, ast.Name) and t.id == name for t in node.targets)]
+            self.assertEqual(values, [0], name)
+        for filename, count in (("controls_guide.py", 2), ("folder_dialog.py", 1)):
+            tree = ast.parse((folder / filename).read_text(encoding="utf-8"))
+            edges = [item.value for node in ast.walk(tree) if isinstance(node, ast.Call)
+                     and isinstance(node.func, ast.Attribute) and node.func.attr == "CTkFrame"
+                     for item in node.keywords if item.arg == "corner_radius"]
+            shared = [v for v in edges if isinstance(v, ast.Name) and v.id == "PANEL_RADIUS"]
+            self.assertEqual(len(shared), count, filename)
+            self.assertTrue(all(v in shared or ast.literal_eval(v) == 0 for v in edges))
+
     def test_theme_matches_splattricia_family_reference(self):
         theme = (ROOT / "stereofine" / "theme.py").read_text(encoding="utf-8")
         expected = {
@@ -170,8 +189,6 @@ class ReleaseHygieneTests(unittest.TestCase):
             'GOLD_LIGHT = "#c6a95e"',
             'DANGER = "#7f3939"',
             'DANGER_HOVER = "#944545"',
-            'CONTROL_RADIUS = 8',
-            'PANEL_RADIUS = 12',
         }
         for line in expected:
             self.assertIn(line, theme)
