@@ -141,6 +141,20 @@ class RequiredActions(unittest.TestCase):
                 with self.subTest(app=app,key=key),self.assertRaises(ValueError):
                     check_actions(app,bad)
 
+    def test_no_popup_when_lut_is_off_or_presets_are_empty(self):
+        for app in ('StereoFine','Freeda'):
+            row=fixture(app,'de')
+            if app=='StereoFine':
+                row['probe']['fields'][1][1]='HoverOptionMenu'
+            else:
+                row['probe']['fields'][1][2]='—'
+            item=row['menus'][1]
+            item.update(enabled=False,popup=None)
+            check_actions(app,row)
+            item['popup']=[20,70,150,100]
+            with self.assertRaises(ValueError):
+                check_actions(app,row)
+
     def test_catalog(self):
         self.assertEqual(len(HOVER),11)
         self.assertIn('Queue …',required_dialogs('Dreamhild','en'))

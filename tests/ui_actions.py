@@ -86,8 +86,9 @@ def check_sidebar(app,row):
         bounds=record['bounds']
         require(inside(bounds,(x,y,x+w,y+h)) and inside(bounds,row['work']), 'off-screen target')
         popup=record['popup']
-        if record.get('enabled') is False:
-            require(popup is None and app=='Freeda' and field[2]=='—','unexpected disabled menu')
+        inactive=(app=='Freeda' and field[2]=='—') or (app=='StereoFine' and field[1]=='HoverOptionMenu')
+        if inactive:
+            require(record.get('enabled') is False and popup is None,'unexpected inactive menu state')
             continue
         require(record.get('enabled') is True and popup and inside(popup,row['work'])
                 and popup[0]<bounds[2] and bounds[0]<popup[2], f'wrong popup {index}')

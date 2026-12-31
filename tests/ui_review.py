@@ -168,16 +168,22 @@ def check(h,result,windows,proc,out,name,press,app):
                 return box(hwnd)
 
     def visible_field(path):
-        for _ in range(42):
+        for _ in range(80):
             item=positions()['selectors'][path]
             area=item['viewport']
             x,y,w,height=item['rect']
             if area:
                 ax,ay,width,total=area
                 if y<ay or y+height>ay+total:
-                    move(area)
-                    u.mouse_event(0x800,0,0,120 if y<ay else -120,0)
-                    time.sleep(.09)
+                    # A short viewport can require over fifty wheel steps
+                    # to reach the last grid option. Recheck before targeting it.
+                    distance=max(ay-y,y+height-ay-total)
+                    x1,y1,_,y2=rect(area)
+                    u.SetCursorPos(x1+5,(y1+y2)//2)
+                    for _ in range(min(4,1+distance//100)):
+                        u.mouse_event(0x800,0,0,120 if y<ay else -120,0)
+                        time.sleep(.025)
+                    time.sleep(.08)
                     continue
             if item['hit'] and seen(item['rect']):
                 return item
