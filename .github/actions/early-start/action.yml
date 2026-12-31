@@ -26,6 +26,10 @@ runs:
     - name: Measure the first complete frame and first visible keyboard response
       shell: pwsh
       run: python "$env:GITHUB_ACTION_PATH/../../../tests/early_start.py"
+    - name: Time visible hover, click and reversible wheel input in both languages
+      if: contains(fromJSON('["StereoFine","AnaChroma","Freeda","Dreamhild","RestoRenate"]'), github.event.repository.name)
+      shell: pwsh
+      run: python "$env:GITHUB_ACTION_PATH/../../../tests/interaction_timing.py"
     - uses: actions/upload-artifact@v4
       if: always() && hashFiles('ui-results/early-start.json') != ''
       with:
