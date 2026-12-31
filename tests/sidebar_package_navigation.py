@@ -143,6 +143,9 @@ def check(dpi, lang):
                 if mode == 'Web':
                     web_path = walked
         loaded = walk("loaded")
+        if __import__("os").environ.get("VISIBLE_OPTIONS") == "true":
+            from visible_choices import verify_choices
+            verify_choices(root,loaded,prefix+"-loaded")
         # A scroll command changes yview before Tk repaints the child window.
         # Deliver Tab in that interval, as when wheel and key events queue up.
         canvas = root.sidebar._parent_canvas
@@ -179,6 +182,8 @@ def check(dpi, lang):
             root._mode_changed("Web")
             settle(root,.3)
             rapid_scroll("Web",web_path)
+            if __import__("os").environ.get("VISIBLE_OPTIONS") == "true":
+                verify_choices(root,web_path,prefix+"-web")
             root.mode_var.set("Print")
             root._mode_changed("Print")
             settle(root,.3)

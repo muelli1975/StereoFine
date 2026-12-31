@@ -94,6 +94,11 @@ def observe_choices(h,pid,row,source):
         return
     for i,_,_ in source["menus"]:
         assert active(h) and client(h)==(x,y,w,t)
+        path=source["probe"]["fields"][i][0]
+        if "ctkscrollableframe" in path.lower():
+            # Re-locate using live widget hit tests in visible_choices.py.
+            row.setdefault("needs_live_hit",[]).append(i)
+            continue
         bx,by,bw,bh=source["probe"]["fields"][i][-1]
         region=(x+bx-px,y+by-py,x+bx-px+bw,y+by-py+bh)
         assert inside(region,(x,y,x+w,y+t)) and inside(region,area())

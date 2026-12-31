@@ -113,7 +113,21 @@ def _ui04_probe(root):
                     continue
                 txt=max(vals,key=lambda v:measure(f,v))
                 used=measure(f,txt)
-                data['fields'].append([str(w),cls,txt,used,space,rect(w)])
+                # An item in a scrolling canvas can be inside the root
+                # window but covered by the fixed footer. Keep its width
+                # evidence without assigning a click to a different button.
+                x,y,width,height=rect(w)
+                field=[str(w),cls,txt,used,space,rect(w)]
+                if 'ctkscrollableframe' in str(w).lower():
+                    hit=root.winfo_containing(x+width-10,y+height//2)
+                    visible=hit is w or str(hit).startswith(str(w)+'.')
+                    data.setdefault('scroll_targets',[]).append([str(w),visible])
+                    if not visible:
+                        data.setdefault('covered_fields',[]).append(field)
+                    else:
+                        data['fields'].append(field)
+                else:
+                    data['fields'].append(field)
                 if space is not None and used>space:
                     data['problems'].append(['width',str(w),txt,used,space])
             except Exception as e:
