@@ -55,6 +55,10 @@ def main() -> None:
 
         app = gui.StereoFineApp()
         try:
+            app.update()
+            assert app.start_button.cget("state") == "disabled"
+            assert app.start_button.role == "start"
+            assert app.start_button._canvas.itemcget("standard04", "outline") == gui.BORDER
             app.sources = [source]
             app.source_index = 0
             app.current = session
@@ -93,9 +97,14 @@ def main() -> None:
             # Primary action: same 42 px / 15 px-bold family geometry as
             # SplatTricia, but StereoFine keeps its compact one-button workflow.
             assert app.start_button.cget("height") == 42
-            assert app.start_button.cget("fg_color") == gui.SECONDARY_BG
-            assert app.start_button.cget("hover_color") == gui.GOLD_LIGHT
-            assert app.start_button.cget("border_color") == gui.GOLD_DARK
+            def surface(button, fill, border, ink):
+                canvas = button._canvas
+                assert canvas.itemcget("inner_parts", "fill") == fill
+                assert canvas.itemcget("standard04", "outline") == border
+                assert button._text_label.cget("fg") == ink
+                assert len(canvas.find_withtag("standard04")) == 1
+            assert app.start_button.role == "start"
+            surface(app.start_button, gui.SECONDARY_BG, gui.GOLD_DARK, gui.GOLD_LIGHT)
 
             # Exercise the real mouse event path and verify the actual rendered
             # fill, not just internal variables. This is the regression that the
@@ -107,21 +116,26 @@ def main() -> None:
             assert rest_screen.getpixel((bx, by))[:3] == (24, 24, 24)
             app.start_button._canvas.event_generate("<Enter>", x=24, y=app.start_button.winfo_height() // 2)
             app.update_idletasks(); app.update()
-            assert app.start_button.cget("fg_color") == gui.GOLD_LIGHT
-            assert app.start_button.cget("text_color") == gui.APP_BG
-            assert app.start_button.cget("border_color") == gui.GOLD_LIGHT
+            surface(app.start_button, gui.GOLD_LIGHT, gui.GOLD_LIGHT, gui.APP_BG)
             hover_screen = ImageGrab.grab()
             assert hover_screen.getpixel((bx, by))[:3] == (198, 169, 94)
             app.start_button._canvas.event_generate("<Leave>", x=1, y=1)
             app.update_idletasks(); app.update()
-            assert app.start_button.cget("fg_color") == gui.SECONDARY_BG
-            assert app.start_button.cget("text_color") == gui.GOLD_LIGHT
-            assert app.start_button.cget("border_color") == gui.GOLD_DARK
+            surface(app.start_button, gui.SECONDARY_BG, gui.GOLD_DARK, gui.GOLD_LIGHT)
 
             # Secondary buttons keep the dark fill and gain a gold outline
             # when the pointer enters.
-            assert app.choose_output_button.cget("border_color") == gui.BORDER
-            assert app.choose_output_button.cget("hover_color") == gui.HOVER_BG
+            other = app.choose_output_button
+            surface(other, gui.SECONDARY_BG, gui.BORDER,
+                    gui.TEXT_DISABLED if other.cget("state") == "disabled" else gui.TEXT_PRIMARY)
+            other._canvas.event_generate("<Enter>")
+            app.update()
+            if other.cget("state") == "disabled":
+                surface(other, gui.SECONDARY_BG, gui.BORDER, gui.TEXT_DISABLED)
+            else:
+                surface(other, gui.HOVER_BG, gui.GOLD_DARK, gui.TEXT_PRIMARY)
+            other._canvas.event_generate("<Leave>")
+            app.update()
 
             # The spinner is an opaque pre-composited image on the exact sidebar
             # background.  This avoids platform-dependent Tk alpha seams. Sample

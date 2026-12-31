@@ -10,7 +10,7 @@ ADAPTER = ROOT / "stereofine"
 
 class StandardTests(unittest.TestCase):
     def test_pinned_adapters(self):
-        for name, digest in {'ui_sidebar.py': '81e351477d53bed23dc7c1379a61d05b2541f48256c5de4b902b26dec760babc', 'ui_standard.py': '5aeaf97b04792eaa8c488896a72ed0bf83e30b5fb949f42875e19babbf65548b', 'ui_ctk.py': 'd65be7488143369eb86e7b76f5df77e9ea2ff0df140c2487f91c821ccba592ff'}.items():
+        for name, digest in {'ui_sidebar.py': '81e351477d53bed23dc7c1379a61d05b2541f48256c5de4b902b26dec760babc', 'ui_standard.py': '5aeaf97b04792eaa8c488896a72ed0bf83e30b5fb949f42875e19babbf65548b', 'ui_ctk.py': 'e22be7ed862cb1b2dd09cad7ecc91d2dfffc0ea1a9579d8388cc074b2f52c6d6'}.items():
             data = (ADAPTER / name).read_bytes().replace(b"\r\n", b"\n")
             self.assertEqual(sha256(data).hexdigest(), digest, name)
 
@@ -195,6 +195,10 @@ class StandardTests(unittest.TestCase):
         root.report_callback_exception = lambda *args: errors.append(args)
         first = controls.CTkButton(root, role="start", text="Start")
         disabled = controls.CTkButton(root, role="danger", state="disabled")
+        # Tk accepts the return value of a -takefocus callback verbatim.
+        # An enabled child of an unmounted frame must not trap Tab.
+        hidden = ctk.CTkFrame(root)
+        controls.CTkButton(hidden, text="Hidden").pack()
         check = controls.CTkCheckBox(root, text="Option")
         for widget in (first, disabled, check):
             widget.pack()
@@ -205,6 +209,7 @@ class StandardTests(unittest.TestCase):
         root.update()
         size = first.winfo_geometry()
         self.assertIs(first.tk_focusNext(), check)
+        self.assertIs(check.tk_focusPrev(), first)
         self.assertTrue(first._canvas.itemcget("standard04", "dash"))
         first._canvas.event_generate("<Enter>")
         root.update()

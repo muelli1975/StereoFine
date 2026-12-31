@@ -541,17 +541,25 @@ def main() -> None:
             expected_cancel = "Abbrechen" if test_language == "de" else "Cancel"
             assert app.start_button.cget("text") == expected_cancel
             assert app.start_button.cget("state") == "normal"
-            assert app.start_button.cget("border_color") == gui.DANGER
+            assert app.start_button.role == "danger"
+            app.start_button._canvas.event_generate("<Leave>")
+            app.update()
+            assert app.start_button._canvas.itemcget("standard04","outline") == "#7f3939"
             assert app.save_button.cget("state") == "disabled"
             # The same primary slot performs the cancellation.
             app._on_primary_action()
             assert app.start_button.cget("state") == "disabled"
+            assert app.start_button.role == "danger"
+            assert app.start_button._canvas.itemcget("standard04","outline") == gui.BORDER
             pump(app, lambda: app.busy_state == "idle", timeout=5.0)
             assert app.current_job_id is None
             assert app.start_button.cget("state") == "normal"
             expected_start = "Favoriten ausgeben" if test_language == "de" else "Export favorites"
             assert app.start_button.cget("text") == expected_start
-            assert app.start_button.cget("border_color") == gui.GOLD_DARK
+            assert app.start_button.role == "start"
+            app.start_button._canvas.event_generate("<Leave>")
+            app.update()
+            assert app.start_button._canvas.itemcget("standard04","outline") == gui.GOLD_DARK
 
             # A normal Save completion must use only assets/ready.wav and must
             # not open a native Windows info box (which would add a second

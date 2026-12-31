@@ -86,8 +86,6 @@ from .theme import (
     APP_BG,
     BORDER,
     CONTROL_RADIUS,
-    DANGER,
-    DANGER_HOVER,
     FONT_FAMILY,
     GOLD_DARK,
     GOLD_LIGHT,
@@ -209,6 +207,7 @@ def _bind_entry_focus(root):
             return
         if field.cget('state') == 'disabled' or hasattr(field, '_focus_edge'):
             return
+        ui_widgets.reveal(field)
         field._focus_edge = (field.cget('border_color'), field.cget('border_width'))
         field.configure(border_color='#c6a95e', border_width=1)
 
@@ -484,13 +483,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             parent,
             text=text,
             command=self._image_control_command(command),
-            fg_color=SECONDARY_BG,
-            hover_color=GOLD_LIGHT,
-            border_color=GOLD_DARK, role="start",
-            border_width=1,
-            text_color=GOLD_LIGHT,
-            text_color_disabled=TEXT_DISABLED,
-            corner_radius=CONTROL_RADIUS,
+            role="start",
             font=self._font(15, "bold"),
             **kwargs,
         )
@@ -939,8 +932,6 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             self.sidebar_bottom, self._t("start_single"), self._on_primary_action, height=42
         )
         self.start_button.grid(row=4, column=0, sticky="ew", padx=20, pady=(0, 6))
-        self.start_button.bind("<Enter>", self._on_start_button_enter, add="+")
-        self.start_button.bind("<Leave>", self._on_start_button_leave, add="+")
 
         self.save_button = self._secondary_button(self.sidebar_bottom, self._t("save"), self.save_current_result, height=36)
         self.save_button.grid(row=5, column=0, sticky="ew", padx=20, pady=(0, 4))
@@ -1312,61 +1303,15 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         )
 
     def _set_start_button_normal(self) -> None:
-        has_source = self.current is not None
-        if not has_source:
-            self.start_button.configure(
-                state="disabled",
-                fg_color=SECONDARY_BG,
-                hover_color=SECONDARY_BG,
-                text_color=TEXT_DISABLED,
-                border_color=BORDER,
-            )
-            return
         self.start_button.configure(
-            state="normal",
-            fg_color=SECONDARY_BG,
-            hover_color=GOLD_LIGHT,
-            text_color=GOLD_LIGHT,
-            border_color=GOLD_DARK, role="start",
-        )
-
-    def _set_start_button_hover(self) -> None:
-        if self.busy_state != "idle" or self.current is None:
-            return
-        self.start_button.configure(
-            fg_color=GOLD_LIGHT,
-            hover_color=GOLD_LIGHT,
-            text_color=APP_BG,
-            border_color=GOLD_LIGHT,
+            state="normal" if self.current is not None else "disabled", role="start"
         )
 
     def _set_start_button_cancel(self) -> None:
-        self.start_button.configure(
-            state="normal",
-            text=self._t("cancel"),
-            fg_color=SECONDARY_BG,
-            hover_color=DANGER_HOVER,
-            text_color=TEXT_PRIMARY,
-            border_color=DANGER, role="danger",
-        )
+        self.start_button.configure(state="normal", text=self._t("cancel"), role="danger")
 
     def _set_start_button_cancelling(self) -> None:
-        self.start_button.configure(
-            state="disabled",
-            text=self._t("cancelling"),
-            fg_color=SECONDARY_BG,
-            hover_color=SECONDARY_BG,
-            text_color=TEXT_DISABLED,
-            border_color=BORDER,
-        )
-
-    def _on_start_button_enter(self, _event=None) -> None:
-        if self.busy_state == "idle" and self.current is not None:
-            self.after_idle(self._set_start_button_hover)
-
-    def _on_start_button_leave(self, _event=None) -> None:
-        if self.busy_state == "idle":
-            self.after_idle(self._set_start_button_normal)
+        self.start_button.configure(state="disabled", text=self._t("cancelling"), role="danger")
 
     def _on_primary_action(self) -> None:
         if self.busy_state != "idle":
