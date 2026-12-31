@@ -1,0 +1,44 @@
+name: Verify keyboard paths in the original Windows package
+description: Reopen the verified archive and exercise its packaged Tk code
+inputs:
+  token:
+    required: true
+    description: Read access to the specified test artifact
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: 3.12.10
+    - shell: powershell
+      run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+    - name: Use the build dependencies for the packaged PyInstaller modules
+      if: github.event.repository.name != 'Scalerina'
+      shell: pwsh
+      run: python -m pip install -r requirements-build.txt
+    - name: Verify the original archive and its source revision
+      shell: pwsh
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        NOTE: ${{ github.event.head_commit.message }}
+      run: |
+        $env:NOTE = $env:NOTE.Replace('[navigation-test]', '[startup-test]')
+        python "$env:GITHUB_ACTION_PATH/../../../tests/package_sources.py" --startup
+    - name: Verify both traversal directions, activation and focus return
+      shell: pwsh
+      env:
+        PYTHONUTF8: '1'
+      run: |
+        $env:NAVIGATION_SUPPORT = (Resolve-Path "$env:GITHUB_ACTION_PATH/../../../tests").Path
+        python -m zipfile -e (Get-ChildItem ui-package -Filter *.zip).FullName ui-unpacked
+        if ($LASTEXITCODE) { throw 'Could not unpack the verified ZIP' }
+        $build = Get-Content ui-package/build.json -Raw | ConvertFrom-Json
+        $program = Join-Path ui-unpacked $build.executable
+        if ((Get-FileHash $program).Hash -ne $build.exe_sha256) { throw 'Unexpected EXE' }
+        if ($build.app -eq 'TransCora') {
+          python -u tests/package_navigation.py
+        } else {
+          python -u "$env:NAVIGATION_SUPPORT/navigation_host.py"
+        }
+        if ($LASTEXITCODE) { throw 'Incomplete keyboard coverage' }
+        if ((Get-FileHash $program).Hash -ne $build.exe_sha256) { throw 'Changed EXE' }

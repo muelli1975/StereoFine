@@ -95,7 +95,7 @@ jobs:
       run: xvfb-run -a python -u tests/test_app_dialogs.py -v
     - run: python3 tests/test_package_manifest.py -v
     - run: python3 -m py_compile tests/package_build_inventory.py tests/package_sources.py
-    - run: python3 -m py_compile tests/ui_review.py tests/ui_probe.py tests/wheel_timing.py
+    - run: python3 -m py_compile tests/ui_review.py tests/ui_probe.py tests/wheel_timing.py tests/keyboard_navigation.py tests/navigation_host.py
 
   windows-test:
     if: github.event.repository.private == false && (contains(github.event.head_commit.message, '[ui05-test]') || contains(github.event.head_commit.message, '[regular-test]'))

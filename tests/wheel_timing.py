@@ -46,7 +46,7 @@ def load_shipped():
     sys.meta_path.insert(0, Modules())
 
 
-def host(folder, dpi, lang):
+def host(folder, dpi, lang, keyboard=None):
     user.SetProcessDpiAwarenessContext(c.c_void_p(-4))
     import tkinter as tk
     if app == "Scalerina":
@@ -110,7 +110,10 @@ def host(folder, dpi, lang):
                              tags=("odd" if i%2 else "even",))
             root.deiconify()
             root.update()
-            drive(table)
+            if keyboard:
+                keyboard(root,window,dpi,lang)
+            else:
+                drive(table)
         elif app == "DiaDoris":
             root.update()
             assert root.language == lang
@@ -125,7 +128,10 @@ def host(folder, dpi, lang):
             root.open_project(path=folder/"test.dido")
             root.update()
             assert len(root.rows) >= 48, len(root.rows)
-            drive(root.table.canvas)
+            if keyboard:
+                keyboard(root,root,dpi,lang)
+            else:
+                drive(root.table.canvas)
             assert root.project == project and not root.dirty
         else:
             from wigglinde.app_dialogs import ActionDialog
