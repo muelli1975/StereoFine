@@ -24,6 +24,8 @@ def check(root, window, dpi, lang):
     cancel = window.cancel_button
     table = window.table.canvas if dd else window.results
     normal = cycle(root,launch,prefix+"-main")
+    if not dd:
+        assert window.method_button in normal
     assert launch in normal and start in normal and cancel not in normal and table in normal
     expected = (("Tastaturbefehle","Keyboard shortcuts") if dd else
                 ("Modelle vorab laden …","Download models …"))[int(lang=="en")]
@@ -37,22 +39,41 @@ def check(root, window, dpi, lang):
         settle(root,.1)
         visible(launch)
         opened = []
+        closed = []
         def dismiss():
             dialogs = [w for w in root.winfo_children() if w is w.winfo_toplevel() and w.winfo_viewable()]
-            assert len(dialogs)==1, dialogs
-            dialog, = dialogs
             try:
+                assert len(dialogs)==1, dialogs
+                dialog, = dialogs
                 assert dialog.title()==expected, dialog.title()
                 assert root.focus_get().winfo_toplevel() is dialog
-                opened.append(str(dialog))
+                if not dd and index == 1:
+                    key(root,"Tab")
+                    fields = cycle(dialog, root.focus_get(), prefix+"-models")
+                    assert len(fields) >= 4
+                path = str(dialog)
+                closed.append(monotonic())
                 root.focus_get().event_generate("<KeyPress-Escape>")
+                assert not dialog.winfo_exists(), ("Escape failed",path)
+                opened.append(path)
             finally:
-                if dialog.winfo_exists():
-                    dialog.destroy()
+                for dialog in dialogs:
+                    if dialog.winfo_exists():
+                        dialog.destroy()
         # Scalerina waits inside a modal call, DiaDoris opens a modeless guide.
         root.after(600, dismiss)
-        key(root,symbol)
-        settle(root,.85)
+        returned = []
+        def on_return(event):
+            if closed and not returned:
+                returned.append(round(1000*(monotonic()-closed[0]),1))
+        binding = launch.bind("<FocusIn>", on_return, add="+")
+        try:
+            key(root,symbol)
+            settle(root,.85)
+        finally:
+            launch.unbind("<FocusIn>",binding)
+        assert len(returned)==1, (symbol,closed,returned,root.focus_get())
+        print("FOCUS RETURN MS",prefix,symbol,returned[0],flush=True)
         assert len(mapped)==index and opened==mapped[-1:], (symbol,mapped,opened)
         assert root.focus_get() is launch, (symbol,root.focus_get(),launch)
         assert not any(w.winfo_viewable() and w is w.winfo_toplevel() for w in root.winfo_children())
@@ -65,6 +86,8 @@ def check(root, window, dpi, lang):
     assert start.instate(["disabled"]) and not cancel.instate(["disabled"])
     busy = cycle(root,cancel,prefix+"-busy")
     assert start not in busy and cancel in busy
+    if not dd:
+        assert window.method_button not in busy
     if dd:
         key(root,"space")
         end = monotonic()+3
