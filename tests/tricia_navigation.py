@@ -180,6 +180,12 @@ def check(folder, dpi, lang):
                 assert owner is not None and owner.winfo_toplevel() is dialog
                 if app == "SplatTricia":
                     assert dialog.grab_current() is dialog
+                if app == "DepthTricia" and label == "preset.create" and not iteration:
+                    from control_states import check_states
+                    entries = [w for w in controls(dialog) if isinstance(w, ctk.CTkEntry)]
+                    assert len(entries) == 3
+                    for i, field in enumerate(entries + [dialog.res_menu]):
+                        check_states(field, field._entry, f"{prefix}-preset{i}", 0)
                 start = monotonic()
                 owner.event_generate("<KeyPress-Escape>")
                 while dialog.winfo_exists() or root.focus_get() is not target:

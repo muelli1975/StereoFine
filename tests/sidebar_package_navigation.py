@@ -154,7 +154,10 @@ def check(dpi, lang):
             editor = folder.FolderSettingsDialog(root, [pair])
             settle(root, .35)
             assert editor.winfo_viewable() and not editor.running
+            from control_states import check_states
             assert len(editor.checkboxes) == 4
+            for index, box in enumerate(editor.checkboxes):
+                check_states(box, box, f"{prefix}-folder{index}", 2)
             for box in editor.checkboxes:
                 assert box.master.cget("corner_radius") == 0 and box.cget("corner_radius") == 2
                 assert box._canvas.winfo_width() == box._canvas.winfo_height() == round(dpi/4)
@@ -174,6 +177,18 @@ def check(dpi, lang):
             settle(root, .3)
             assert not editor.winfo_exists() and source.read_bytes() == before
             print("FOLDER EDGES", prefix, "four boxes, Escape, input unchanged", flush=True)
+            suffix = root.sbs_suffix_menu
+            enabled = root.use_custom_sbs_suffix.get()
+            try:
+                root.use_custom_sbs_suffix.set(True)
+                root._refresh_control_states()
+                gui.ui_widgets.reveal(suffix)
+                settle(root, .2)
+                check_states(suffix, suffix._entry, prefix+"-suffix", 0)
+            finally:
+                root.use_custom_sbs_suffix.set(enabled)
+                root._refresh_control_states()
+                settle(root, .12)
         loaded = walk("loaded")
         if __import__("os").environ.get("VISIBLE_OPTIONS") == "true":
             from visible_choices import verify_choices

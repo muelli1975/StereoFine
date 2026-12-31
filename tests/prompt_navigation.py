@@ -126,6 +126,9 @@ def model_rows(root, gui, main, prefix):
             x = child.winfo_rootx()-canvas.winfo_rootx()
             assert 0<=x and x+child.winfo_width()<=canvas.winfo_width(), (prefix,name,x)
         disabled = check.cget("state")=="disabled"
+        if app == "RestoRenate" and not disabled and not clicks:
+            from control_states import check_states
+            check_states(check, field, prefix+"-model", 2, configure=theme.set_control_state)
         before = bool(var.get())
         changes = []
         trace = var.trace_add("write",lambda *_:changes.append(bool(var.get())))
