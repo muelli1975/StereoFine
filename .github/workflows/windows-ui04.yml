@@ -68,6 +68,25 @@ jobs:
         if-no-files-found: error
         compression-level: 0
 
+  modal-focus:
+    if: github.event.repository.private == false && contains(github.event.head_commit.message, '[modal-test]')
+    runs-on: windows-2022
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        persist-credentials: false
+    - uses: actions/setup-python@v5
+      with:
+        python-version: 3.12.10
+    - run: python -m pip install customtkinter==5.2.2 Pillow==11.3.0
+    - name: Verify keyboard return after dismissing a shared application dialog on all development branches
+      env:
+        GIT_TERMINAL_PROMPT: '0'
+        PYTHONUTF8: '1'
+      run: python -u tests/modal_focus.py
   offline-checks:
     if: github.event.repository.private == false && contains(github.event.head_commit.message, '[contract-test]')
     runs-on: ubuntu-24.04
