@@ -42,17 +42,31 @@ def check(dpi, lang):
             help_button = root.shortcuts_button
             title = (root.tr if app=="Freeda" else root.t)("Tastenkürzel")
         assert root.focus_displayof() is not None
-        def walk(label):
+        def walk(label, first=None):
             expected = set()
             for w in controls(root):
                 if isinstance(w, (ctk.CTkEntry, ctk.CTkComboBox, ctk.CTkButton, ctk.CTkCheckBox, ctk.CTkOptionMenu)):
                     if w.cget("state") != "disabled":
                         expected.add(getattr(w, "_entry", w))
-            path = cycle(root, root.language_menu, prefix+"-"+label)
-            assert len(expected)>=3 and set(path)==expected, (label,expected-set(path),set(path)-expected)
+            first = first or root.language_menu
+            if len(expected)==1:
+                tk.Misc.focus_set(first)
+                settle(root,.12)
+                for shift in (False,True):
+                    key(root,"Tab",shift)
+                    assert root.focus_get() is first
+                    visible(first)
+                path = [first]
+                print("TAB SINGLE",prefix,label,first,flush=True)
+            else:
+                path = cycle(root, first, prefix+"-"+label)
+            radios = [w for w in controls(root) if isinstance(w,ctk.CTkRadioButton)
+                      and w.cget("state")!="disabled"]
+            print("RADIO FOCUS",prefix,label,[(str(w),w in path) for w in radios],flush=True)
+            assert expected and set(path)==expected, (label,expected-set(path),set(path)-expected)
             return path
         normal = walk("initial")
-        assert help_button in normal
+        assert len(normal)>=3 and help_button in normal
         # Tk maps the transparent geometry pass and the visible frame of
         # the same window. Count dialog instances, retaining their identity.
         mapped = set()
@@ -88,6 +102,62 @@ def check(dpi, lang):
             assert not dialog.winfo_exists()
             assert len(elapsed)==1 and root.focus_get() is help_button
         assert walk("restored")==normal
+        # Load a disposable pair to expose additional controls and choices.
+        from PIL import Image
+        from unittest.mock import patch
+        source = exe.parent/"SBS_Test.png"
+        Image.new("RGB",(640,200),"#4c6982").save(source)
+        if app=="StereoFine":
+            session = import_module("stereofine.session")
+            pair = session.source_from_selected_stereo_file(source)
+            root.sources = [pair]
+            root.source_index = 0
+            root.current = session.browse_source(pair)
+            root._sync_vars_from_current()
+            root._refresh_control_states()
+            root._refresh_preview()
+        elif app=="Freeda":
+            with patch.object(gui.filedialog,"askopenfilenames",return_value=[str(source)]):
+                root.choose_files()
+        else:
+            root.preview_image = None
+            root.load_input(source)
+        settle(root,.4)
+        if app!="StereoFine":
+            deadline = monotonic()+12
+            while (root.preview_photo is None if app=="Freeda" else
+                   root.scanning or root.inputs is None or root.preview_image is None):
+                assert monotonic()<deadline, errors
+                settle(root)
+        if app=="AnaChroma":
+            root.size_var.set("Benutzerdefiniert")
+            root._size_changed()
+            settle(root,.15)
+            assert root.pixel_entry._entry in walk("custom")
+        if app=="Freeda":
+            for mode in ("Web","Print"):
+                root.mode_var.set(mode)
+                root._mode_changed(mode)
+                settle(root,.3)
+                walk(mode)
+        loaded = walk("loaded")
+        def lock(busy):
+            if app=="StereoFine":
+                root.busy_state = "processing" if busy else "idle"
+                root._refresh_control_states()
+                return root.start_button
+            if app=="Freeda":
+                root._set_busy(busy)
+            else:
+                root.batch_running = busy
+                root._state()
+            return root.cancel_button
+        cancel = lock(True)
+        settle(root,.2)
+        assert root.language_menu not in walk("locked",cancel)
+        lock(False)
+        settle(root,.3)
+        assert walk("unlocked")==loaded
         assert not errors, errors
     finally:
         root.destroy()
