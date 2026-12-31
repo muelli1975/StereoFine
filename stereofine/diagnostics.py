@@ -8,7 +8,7 @@ from .resources import writable_app_root
 
 MAX_LOG_BYTES = 2 * 1024 * 1024
 LOG_BACKUPS = 2
-RETENTION_DAYS = 30
+RETENTION_DAYS = 1
 _logger = None
 
 
@@ -21,6 +21,8 @@ def configure_logging(root=None, *, max_bytes=MAX_LOG_BYTES, backups=LOG_BACKUPS
             handler.close()
     try:
         folder = Path(root or writable_app_root()) / 'logs'
+        if folder.is_symlink() or getattr(folder, "is_junction", lambda: False)():
+            raise OSError("Linked diagnostic folder")
         folder.mkdir(parents=True, exist_ok=True)
         cutoff = time.time() - retention_days * 86400
         for name in ['stereofine.log', *(f'stereofine.log.{i}' for i in range(1, backups+1))]:
@@ -30,7 +32,7 @@ def configure_logging(root=None, *, max_bytes=MAX_LOG_BYTES, backups=LOG_BACKUPS
             if path.is_file() and path.stat().st_mtime < cutoff:
                 path.unlink()
         handler = RotatingFileHandler(folder/'stereofine.log', maxBytes=max_bytes,
-            backupCount=backups, encoding='utf-8', errors='backslashreplace')
+            backupCount=backups, delay=True, encoding='utf-8', errors='backslashreplace')
         handler.setFormatter(logging.Formatter('%(asctime)s %(levelname)s %(message)s'))
         logger.addHandler(handler)
     except OSError:

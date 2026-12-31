@@ -270,7 +270,7 @@ Look sources and terms: [CREDITS](assets/luts/CREDITS.md).
 
 Global preferences are stored in `settings.json` next to the portable application. Image-specific state belongs exclusively in `.sfin`.
 
-Diagnostic messages are stored in `logs/stereofine.log` with two rotated copies and a 2 MiB limit per file. StereoFine clears its diagnostic log files older than 30 days on startup.
+Diagnostic messages are stored in `logs/stereofine.log` with two rotated copies and a 2 MiB limit per file. StereoFine clears its diagnostic log files unchanged for more than 24 hours on startup.
 
 **Analysis only** and **Export favorites only** are job modes and are not stored as persistent preferences.
 

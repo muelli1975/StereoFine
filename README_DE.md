@@ -273,7 +273,7 @@ Quellen und Lizenzen der Looks: [CREDITS](assets/luts/CREDITS.md).
 
 Globale Präferenzen werden in `settings.json` direkt bei der portablen Anwendung gespeichert. Bildbezogene Einstellungen gehören ausschließlich in `.sfin`.
 
-Diagnosemeldungen stehen in `logs/stereofine.log`. StereoFine hält zwei ältere Kopien mit höchstens 2 MiB je Datei vor. Eigene Diagnoselogs, die älter als 30 Tage sind, werden beim Start entfernt.
+Diagnosemeldungen stehen in `logs/stereofine.log`. StereoFine hält zwei ältere Kopien mit höchstens 2 MiB je Datei vor. Eigene Diagnoselogs, die seit mehr als 24 Stunden unverändert sind, werden beim Start entfernt.
 
 **Nur Analyse** und **Nur Favoriten ausgeben** sind Job-Modi und werden nicht als Dauerzustand gespeichert.
 

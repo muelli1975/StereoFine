@@ -112,6 +112,7 @@ jobs:
       with:
         persist-credentials: false
     - run: python3 tests/test_ui_actions.py -v
+    - run: python3 tests/test_log_retention.py -v
     - run: python3 tests/test_package_sources.py -v
     - name: Parse shared package test actions before pinning them
       run: |
