@@ -57,10 +57,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os:
-        - ubuntu-22.04
-        - macos-15
-        - macos-15-intel
+        os: ${{ fromJSON(contains(github.event.head_commit.message, '[apple-check]') && '["macos-26"]' || '["ubuntu-22.04","macos-15","macos-15-intel"]') }}
     runs-on: ${{ matrix.os }}
     steps:
     - uses: actions/checkout@v4
