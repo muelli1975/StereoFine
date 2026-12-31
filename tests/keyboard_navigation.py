@@ -1,6 +1,7 @@
 """Common Windows key dispatch, focus visibility and reversible Tk traversal."""
 import ctypes
 import time
+import tkinter as tk
 
 u = ctypes.windll.user32
 
@@ -63,7 +64,9 @@ def widget_parents(widget):
 
 
 def cycle(top, first, label):
-    first.focus_set()
+    # CTk menus and buttons delegate focus_set() to a non-interactive label.
+    # Start on the same widget that the Tab traversal itself will target.
+    tk.Misc.focus_set(first)
     settle(top, .12)
     assert top.focus_get() is first, (label,first,top.focus_get())
     path = []
