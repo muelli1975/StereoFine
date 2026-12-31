@@ -57,6 +57,41 @@ class FoundationTests(unittest.TestCase):
         self.assertEqual(a.shape, left.shape)
         self.assertTrue(np.array_equal(a, b))
 
+    def test_full_sbs_preserves_all_4096_steps_and_eye_order_in_16_bit_tiff(self):
+        import tifffile
+        from PIL import ImageCms
+        from stereofine.export import save_pair_outputs
+        from stereofine.inputs import load_full_sbs
+
+        levels = np.rint(np.linspace(0, 65535, 4096)).astype(np.uint16)
+        # Different channels and opposing ramps reveal swaps and 8-bit intermediates.
+        line = np.stack((levels, np.roll(levels, 29), levels[::-1]), axis=-1)
+        left = np.tile(line, (16, 1, 1))
+        expected = np.concatenate((left, left[:, ::-1]), axis=1)
+        profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for ext in ("png", "tif"):
+                with self.subTest(ext=ext):
+                    path = root / ("input." + ext)
+                    if ext == "png":
+                        self.assertTrue(cv2.imwrite(str(path), cv2.cvtColor(expected, cv2.COLOR_RGB2BGR)))
+                    else:
+                        tifffile.imwrite(path, expected, photometric="rgb", iccprofile=profile)
+                    pair = load_full_sbs(path)
+                    self.assertEqual(pair.left.dtype, np.uint16)
+                    self.assertEqual(np.unique(pair.left[..., 0]).size, 4096)
+                    if ext == "tif":
+                        self.assertEqual(pair.icc_profile, profile)
+                    result = save_pair_outputs(pair.left, pair.right, root, ext, output_mode="sbs",
+                                               tiff_sbs=True, icc_profile=pair.icc_profile)
+                    with tifffile.TiffFile(result.sbs_path) as saved:
+                        full = saved.asarray()
+                        self.assertEqual(full.dtype, np.uint16)
+                        np.testing.assert_array_equal(full, expected)
+                        if ext == "tif":
+                            self.assertEqual(saved.pages[0].tags[34675].value, profile)
+
     def test_uint16_png_master_is_not_reduced_on_load(self):
         with tempfile.TemporaryDirectory() as td:
             path = Path(td) / "sixteen.png"
