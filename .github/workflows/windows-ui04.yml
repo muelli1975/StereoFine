@@ -327,8 +327,9 @@ jobs:
         python-version: 3.12.10
     - run: python -m pip install Pillow==11.3.0
     - run: python -u tests/button_tiles.py stereofine/ui_standard.py
+    - run: python -m pip install customtkinter==5.2.2
     - name: Verify Windows tooltip focus and Escape with real Tk windows
-      run: python -u -m unittest discover -s tests -p test_ui_standard.py -k test_control_hints_and_escape -v
+      run: python -u -m unittest discover -s tests -p test_ui_standard.py -k test_control_hints_and_escape -k test_widget_focus_hover_and_checkbox -v
 
   profile-start:
     if: github.event.repository.private == false && contains(github.event.head_commit.message, '[profile-start]')
