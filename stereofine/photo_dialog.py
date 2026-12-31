@@ -132,7 +132,8 @@ class PhotoDialog(ctk.CTkToplevel):
         self.update_idletasks()
         self.attributes('-alpha', 1)
         self.grab_set()
-        self.sbs.focus_set()
+        # CTkOptionMenu.focus_set targets its label, which cannot open the list.
+        tk.Misc.focus_set(self.sbs)
 
     def refresh(self):
         for active, fields in [(self.enabled.get(), (self.ana, self.mode, self.entries['ana_suffix'])),
