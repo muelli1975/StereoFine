@@ -7,8 +7,8 @@ from keyboard_navigation import controls, settle
 
 
 def compare(root, lang):
-    import tkinter as tk
-    from PIL import ImageGrab
+    import ctypes
+    from PIL import Image, ImageChops, ImageGrab
     buttons = [w for w in controls(root) if w.winfo_class()=="TButton"]
     assert buttons
     originals = {}
@@ -35,14 +35,31 @@ def compare(root, lang):
                                w.winfo_rootx()+w.winfo_width(),w.winfo_rooty()+w.winfo_height())).tobytes())
                 for w in buttons]
 
+    def matches(stage):
+        after = capture()
+        for widget, baseline, result in zip(buttons, before, after):
+            if baseline == result:
+                continue
+            box = None
+            if baseline[2:4] == result[2:4]:
+                images = [Image.frombytes("RGB", data[2:4], data[4]) for data in (baseline, result)]
+                box = ImageChops.difference(*images).getbbox()
+            print("BUTTON DIFFERENCE", stage, widget, widget.cget("text"), widget.state(),
+                  baseline[:4], result[:4], box, flush=True)
+        return before == after
+
+    assert ctypes.windll.user32.SetCursorPos(1,1)
+    settle(root,.5)
     initial = root.geometry()
     minimum = root.minsize()
     before = capture()
+    settle(root,.25)
+    assert matches('baseline')
     try:
         other_size = 14 if original_size==64 else 64
         for size in (original_size,other_size,other_size,original_size):
             tile(size)
-            same = capture()==before
+            same = matches('before resize')
             times = []
             for state in ("zoomed","normal")*3:
                 start = perf_counter()
@@ -51,10 +68,12 @@ def compare(root, lang):
                 times.append(round(1000*(perf_counter()-start),1))
                 settle(root,.24)
                 assert root.state()==state
+            settle(root,.25)
+            after_resize = matches('after resize')
             print("RESIZE COMPARISON",json.dumps(dict(language=lang,tile=size,original=original_size,
-                  median=median(times),times=times,buttons=len(buttons),same_pixels=same and capture()==before,
+                  median=median(times),times=times,buttons=len(buttons),same_pixels=same and after_resize,
                   same_layout=root.geometry()==initial and root.minsize()==minimum)),flush=True)
-            assert same and capture()==before, (lang,size,'button redraw')
+            assert same and after_resize, (lang,size,'button redraw')
             assert root.geometry()==initial and root.minsize()==minimum
     finally:
         tile(original_size)
