@@ -141,6 +141,8 @@ def check(dpi, lang):
             def worker():
                 finish.wait(25)
                 gui.events.put(("done", [("Bearbeitung abgebrochen.",)]))
+                # RestoRenate reports the result and releases the controls separately.
+                gui.events.put(("idle", (False, None)))
             gui.start_worker("run",worker)
             action = gui.start_button
         settle(root,.2)
