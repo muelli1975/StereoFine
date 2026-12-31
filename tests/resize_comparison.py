@@ -6,7 +6,7 @@ from time import perf_counter
 from keyboard_navigation import controls, settle
 
 
-def compare(root, lang):
+def compare(root, lang, *, reference=None, record=False):
     import ctypes
     from PIL import Image, ImageChops, ImageGrab
     buttons = [w for w in controls(root) if w.winfo_class()=="TButton"]
@@ -55,6 +55,15 @@ def compare(root, lang):
     before = capture()
     settle(root,.25)
     assert matches('baseline')
+    if reference is not None:
+        from hashlib import sha256
+        fingerprint = json.dumps([initial,minimum,[
+            [x,y,w,h,sha256(pixels).hexdigest()] for x,y,w,h,pixels in before]])
+        if record:
+            reference.write_text(fingerprint)
+            return
+        assert reference.read_text()==fingerprint, ('changed candidate geometry or pixels',fingerprint)
+        print('SIZE CONSTRAINT MATCH',len(buttons),flush=True)
     try:
         other_size = 14 if original_size==64 else 64
         for size in (original_size,other_size,other_size,original_size):

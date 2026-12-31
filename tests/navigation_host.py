@@ -101,13 +101,32 @@ def check(root, window, dpi, lang):
     assert cycle(root,launch,prefix+"-restored") == normal
     if dpi==96 and lang=="de" and os.getenv("RESIZE_PROFILE")=="true":
         from resize_comparison import compare
-        compare(root,lang)
+        if len(sys.argv)==5:
+            compare(root,lang,reference=Path(sys.argv[4]),record=sys.argv[3]=='baseline')
+        else:
+            compare(root,lang)
 
 
 if __name__=="__main__":
     assert __debug__ and not os.getenv("GH_TOKEN") and app in ("DiaDoris","Scalerina")
     assert build["mode"]=="regular"
-    if len(sys.argv)==3:
+    if len(sys.argv)==5 and sys.argv[3]=='candidate':
+        # Isolated experiment only. Never count a modified session as package evidence.
+        from tkinter import ttk
+        original = ttk.Style.element_create
+        constrained = []
+        def fixed_size(style, name, kind, *args, **options):
+            if kind=='image' and name.startswith("Standard04.") and options.get('border')==2:
+                assert args[0].width()==args[0].height()==14
+                options.update(width=14,height=14)
+                constrained.append(name)
+            return original(style,name,kind,*args,**options)
+        ttk.Style.element_create = fixed_size
+        with TemporaryDirectory() as folder:
+            host(Path(folder),int(sys.argv[1]),sys.argv[2],check)
+        assert constrained
+        print("RESIZE EXPERIMENT ONLY",constrained,flush=True)
+    elif len(sys.argv) in (3,5):
         with TemporaryDirectory() as folder:
             host(Path(folder),int(sys.argv[1]),sys.argv[2],check)
         print("NAVIGATION OK",sys.argv[1],sys.argv[2],build["exe_sha256"],flush=True)
@@ -121,7 +140,16 @@ if __name__=="__main__":
                 scale(dpi)
                 assert info()[:2]==(1920,1080)
                 for lang in ("de","en"):
-                    result=subprocess.run([str(python),"-I","-B",__file__,str(dpi),lang],timeout=70)
+                    cmd=[str(python),"-I","-B",__file__,str(dpi),lang]
+                    if dpi==96 and lang=="de" and app=="DiaDoris" and os.getenv("RESIZE_TRIAL")=="true":
+                        assert os.getenv("RESIZE_PROFILE")=="true"
+                        with TemporaryDirectory() as temp:
+                            reference=str(Path(temp)/"baseline.json")
+                            result=subprocess.run(cmd+["baseline",reference],timeout=70)
+                            if not result.returncode:
+                                result=subprocess.run(cmd+["candidate",reference],timeout=70)
+                    else:
+                        result=subprocess.run(cmd,timeout=70)
                     if result.returncode:
                         failures.append((dpi,lang))
         finally:
