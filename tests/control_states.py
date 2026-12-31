@@ -37,7 +37,7 @@ def geometry(widget, canvas, target):
     return (bounds(widget), bounds(canvas), bounds(target)), hits
 
 
-def check_states(widget, target, label, radius, *, configure=None):
+def check_states(widget, target, label, radius, *, configure=None, neutral=None):
     """Drive native hover and Tk focus, then disable the same widget in isolation."""
     top = widget.winfo_toplevel()
     canvas = widget._canvas
@@ -63,7 +63,7 @@ def check_states(widget, target, label, radius, *, configure=None):
                 settle(top, .28)
                 if radius == 2:
                     outside = widget._over
-                    neutral = top.cancel_button
+                    assert neutral is not None and neutral.winfo_toplevel() is top
                     a, b, w, h = bounds(neutral)
                     assert u.SetCursorPos(a+w//2, b+h//2)
                     settle(top, .12)

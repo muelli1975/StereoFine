@@ -157,7 +157,7 @@ def check(dpi, lang):
             from control_states import check_states
             assert len(editor.checkboxes) == 4
             for index, box in enumerate(editor.checkboxes):
-                check_states(box, box, f"{prefix}-folder{index}", 2)
+                check_states(box, box, f"{prefix}-folder{index}", 2, neutral=editor.cancel_button)
             for box in editor.checkboxes:
                 assert box.master.cget("corner_radius") == 0 and box.cget("corner_radius") == 2
                 assert box._canvas.winfo_width() == box._canvas.winfo_height() == round(dpi/4)

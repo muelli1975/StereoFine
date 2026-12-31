@@ -128,7 +128,8 @@ def model_rows(root, gui, main, prefix):
         disabled = check.cget("state")=="disabled"
         if app == "RestoRenate" and not disabled and not clicks:
             from control_states import check_states
-            check_states(check, field, prefix+"-model", 2, configure=theme.set_control_state)
+            check_states(check, field, prefix+"-model", 2, configure=theme.set_control_state,
+                         neutral=win.submit)
         before = bool(var.get())
         changes = []
         trace = var.trace_add("write",lambda *_:changes.append(bool(var.get())))
