@@ -1,0 +1,224 @@
+{
+  "TransCora": {
+    "version": "1.2",
+    "commit": "fd30fd1c2514f042940d420be7530c54c63172ee",
+    "packages": {
+      "Windows_x64": [
+        "TransCora_1.2_Windows_x64.zip",
+        "3d6a9fe13db2c896438ed6a110df2a800cecbf4bb855f79bf796963a59f4ffe7",
+        "51308634464",
+        ""
+      ],
+      "Linux_x64": [
+        "TransCora_1.2_Linux_x64.tar.gz",
+        "7b20f0f1d236f56f7e34e9e042cdc26d4d932a5d7734c522b7fa61c3718a914d",
+        "51308634464",
+        ""
+      ],
+      "macOS_AppleSilicon": [
+        "TransCora_1.2_macOS_AppleSilicon.tar.gz",
+        "54ef8d5c3355ce862db36cb696856457c9d4eba539517c0571a6763b85dac1c4",
+        "51308634464",
+        ""
+      ],
+      "macOS_Intel": [
+        "TransCora_1.2_macOS_Intel.tar.gz",
+        "d9ac56408f28866873f4e212cff4ad51261463450b99411be549f414eb815fe5",
+        "51308634464",
+        ""
+      ]
+    }
+  },
+  "Scalerina": {
+    "version": "1.1",
+    "commit": "c54c54f13a33dba6654f648ea47f4cdf2f704517",
+    "packages": {
+      "Windows_x64": [
+        "Scalerina_1.1_Windows_x64.zip",
+        "c87b8c4097cfcce3c35b23be69af296f765e9dd8cbd1c7458072513f01360a87",
+        "51122022593",
+        ""
+      ],
+      "Linux_x64": [
+        "Scalerina_1.1_Linux_x64.tar.gz",
+        "ab46e423b03109e455db954e08fa4adb45239bf79ef89dcf8e5bcfb5c4bb4f65",
+        "51122530126",
+        ""
+      ],
+      "macOS_AppleSilicon": [
+        "Scalerina_1.1_macOS_AppleSilicon.zip",
+        "b2b3e6fcd61c0d54ce9540bc50fe12155d70ff84c922a3d26decc6b09081988e",
+        "51132385204",
+        "theme, app"
+      ]
+    }
+  },
+  "Dreamhild": {
+    "version": "1.2",
+    "commit": "218c447fb9580f6189c3442baab1d34ae75f7b3c",
+    "packages": {
+      "Windows_x64": [
+        "Dreamhild_1.2_Windows_x64.zip",
+        "3135a6b9baf8134b0ef46e4b6e116a529c493aec51217a8fa6309002aeb5c1cb",
+        "51389073185",
+        ""
+      ],
+      "Linux_x64": [
+        "Dreamhild_1.2_Linux_x64.tar.gz",
+        "c0da6c965601c88078d55b18787545519d3eb37f42af520aef2a3f2d13e831cc",
+        "51389073185",
+        ""
+      ],
+      "macOS_AppleSilicon": [
+        "Dreamhild_1.2_macOS_AppleSilicon.zip",
+        "46d927e52cf86d87a6f9c65c6b038bac03b9743eb4177db1df384d6d730506d1",
+        "51405298802",
+        ""
+      ]
+    }
+  },
+  "RestoRenate": {
+    "version": "1.7",
+    "commit": "b6b6e03ba2a919cbc437602b2b3b2884bd8b25c7",
+    "packages": {
+      "Windows_x64": [
+        "RestoRenate_1.7_Windows_x64.zip",
+        "1d8319f926da86f4b7d7facbeee03a8d4cd2dc4e505c6bf31a6f3f8e064220ba",
+        "51377967012",
+        ""
+      ],
+      "Linux_x64": [
+        "RestoRenate_1.7_Linux_x64.tar.gz",
+        "7694f236d3d96cf4d3ff83c2ee7809cfddd5ea0e4d69ea2f6249aedf0fe7d190",
+        "51378808169",
+        ""
+      ],
+      "macOS_AppleSilicon": [
+        "RestoRenate_1.7_macOS_AppleSilicon.zip",
+        "5395d5e8b080a417c32539f282844b8b52d079b2ae64b3c6c59a5d97dcd1b46e",
+        "51377967012",
+        ""
+      ]
+    }
+  },
+  "StereoFine": {
+    "version": "1.5",
+    "commit": "54135a72cfd72f215ac5f697d2161a21ed6662d5",
+    "packages": {
+      "Windows_x64": [
+        "StereoFine_1.5_Windows_x64.zip",
+        "37db864a2a6d96db5c5cfe4b4f8216372f107e7cac8202e286956115cd6698c5",
+        "51071223759",
+        ""
+      ],
+      "Linux_x64": [
+        "StereoFine_1.5_Linux_x64.tar.gz",
+        "2c131d6fa92715f5f52994a400f94b492a710e3dcb3559809c4b6387e63f11c6",
+        "51072253235",
+        ""
+      ],
+      "macOS_AppleSilicon": [
+        "StereoFine_1.5_macOS_AppleSilicon.zip",
+        "1ba323645a34758d0aeff0ed06e570b413b9955a62859cba5b15727b18331ac8",
+        "51143171915",
+        ""
+      ],
+      "macOS_Intel": [
+        "StereoFine_1.5_macOS_Intel.zip",
+        "60ec528488b2a13882be8c050ed128c7efc017574925f8e04d7294f6962b219b",
+        "51072815377",
+        ""
+      ]
+    }
+  },
+  "AnaChroma": {
+    "version": "1.1",
+    "commit": "eebab68d4d1fa9b2b4689912c208c797e4bd5417",
+    "packages": {
+      "Windows_x64": [
+        "AnaChroma_1.1_Windows_x64.zip",
+        "67d425b2aab36129ce697581f1a2f4a55d54d41706529bb941a5e3981a429e84",
+        "51074619648",
+        "anachroma.gui"
+      ],
+      "Linux_x64": [
+        "AnaChroma_1.1_Linux_x64.tar.gz",
+        "ebc49ef0a83dac82557d3c6b654d9f09a7e02cc5c684068a227a69580f71c94b",
+        "51072170244",
+        "anachroma.gui"
+      ],
+      "macOS_AppleSilicon": [
+        "AnaChroma_1.1_macOS_AppleSilicon.tar.gz",
+        "004ca82b7d0104443274c988dd0d508f42c97603ec9446454289ba30d422f96f",
+        "51072822582",
+        "anachroma.gui"
+      ],
+      "macOS_Intel": [
+        "AnaChroma_1.1_macOS_Intel.tar.gz",
+        "9d8454bb02d763a900b67d1489fbd4b22d9885abffa8c9cd85811a5e25367869",
+        "51072822582",
+        "anachroma.gui"
+      ]
+    }
+  },
+  "Freeda": {
+    "version": "1.3",
+    "commit": "89d5fb222e3a5cda45b4907a8906e8b77a81298a",
+    "packages": {
+      "Windows_x64": [
+        "Freeda_1.3_Windows_x64.zip",
+        "fdfb2d2413874630af5ec96b94938b537a47ded5ac5fdadf3cc2e5e2a3a5e16a",
+        "51070791656",
+        "freeda.gui"
+      ],
+      "Linux_x64": [
+        "Freeda_1.3_Linux_x64.tar.gz",
+        "6e3e58fe3e303e5ca26f46a15037e7204dce2dc7bd9c5c3b800952068ba2773b",
+        "51072245710",
+        "freeda.gui"
+      ],
+      "macOS_AppleSilicon": [
+        "Freeda_1.3_macOS_AppleSilicon.zip",
+        "5210b9be393d33c6d5f7c9e74c8781b860e0861dfade1ab8f639216e344ece8f",
+        "51091509083",
+        "freeda.gui"
+      ],
+      "macOS_Intel": [
+        "Freeda_1.3_macOS_Intel.zip",
+        "632346dbafc5228fb01295bcaaab206796b975d8785dc62bb5cd8955acc73f41",
+        "51072819978",
+        "freeda.gui"
+      ]
+    }
+  },
+  "Wigglinde": {
+    "version": "1.1",
+    "commit": "5087cc4bd3da36f8442be3a4e8eb0d2f4bc00a8c",
+    "packages": {
+      "Windows_x64": [
+        "Wigglinde_1.1_Windows_x64.zip",
+        "b639d1777f1d15425010b1b8f373271167dc88b6286e116d99c0d78f9ec04fc6",
+        "51070793631",
+        "wigglinde.app"
+      ],
+      "Linux_x64": [
+        "Wigglinde_1.1_Linux_x64.tar.gz",
+        "483d214f7d0bd4f52365c47fc129dd4c53fc9d1147e5c7c915b59ed7c8e078a7",
+        "51072277296",
+        "wigglinde.app"
+      ],
+      "macOS_AppleSilicon": [
+        "Wigglinde_1.1_macOS_AppleSilicon.zip",
+        "9ad89bae391347a91747389e8f9cf94dac89601b84979aa67d8f519cb0941fea",
+        "51132326191",
+        "wigglinde.app"
+      ],
+      "macOS_Intel": [
+        "Wigglinde_1.1_macOS_Intel.zip",
+        "98f8e292674224b74415e507d31ca386556177f64a2d255ca6a060e86d0d9a16",
+        "51072855365",
+        "wigglinde.app"
+      ]
+    }
+  }
+}

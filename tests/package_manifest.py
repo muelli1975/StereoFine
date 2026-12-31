@@ -25,6 +25,8 @@ def verify(path, expected):
 
 def role(path, app):
     p = PurePosixPath(path.lower())
+    if "__pycache__" in p.parts and p.suffix in {".pyc",".pyo"}:
+        return "bytecode-cache"
     if re.search(r"licen[sc]e|third.party|copying|notice|copyright|legal", str(p)):
         return "notice"
     if p.name in {app.lower(), app.lower()+".exe", "app.py", "__main__.py"}:
@@ -150,11 +152,12 @@ def compare(old,new):
     a,b=index(old),index(new)
     added=sorted(b.keys()-a.keys())
     removed=sorted(a.keys()-b.keys())
-    changed=sorted(k for k in a.keys() & b.keys() if a[k]!=b[k])
+    changed=sorted(k for k in a.keys() & b.keys() if [v[:2] for v in a[k]]!=[v[:2] for v in b[k]])
+    mode_only=sorted(k for k in (a.keys() & b.keys()) - set(changed) if a[k]!=b[k])
     notices=[k for k in added+removed+changed if any(r[-1]=="notice" for r in a.get(k,[])+b.get(k,[]))]
     packages=[k for k in sorted(old["packages"].keys() | new["packages"].keys())
               if old["packages"].get(k)!=new["packages"].get(k)]
-    return dict(added=added,removed=removed,changed=changed,notices=notices,metadata=packages)
+    return dict(added=added,removed=removed,changed=changed,notices=notices,metadata=packages,mode_only=mode_only)
 
 
 def main():
@@ -175,6 +178,16 @@ def main():
     changes=report["difference"]=compare(report["previous"],report["candidate"])
     for kind,paths in changes.items():
         print("DIFF",kind,len(paths),json.dumps(paths[:12],ensure_ascii=True)[:1500])
+    if spec.get("check_license_cache"):
+        def notices(side):
+            return {f["path"]:f["sha256"] for f in report[side]["files"]
+                    if "/licenses/" in f["path"].lower() and f["role"]!="bytecode-cache"}
+        a,b = notices("previous"),notices("candidate")
+        assert a and b, "Missing license tree"
+        cache=[x["path"] for x in report["candidate"]["files"]
+               if "/licenses/" in x["path"].lower() and x["role"]=="bytecode-cache"]
+        print("LICENSE CHECK",len(a),len(b),"cache",len(cache),"absent",sorted(a.keys()-b.keys())[:12])
+        assert not cache and not (a.keys()-b.keys()), "License tree incomplete or polluted by generated caches"
     with gzip.open(args.out,"wt",encoding="utf-8") as f:
         json.dump(report,f,ensure_ascii=False,sort_keys=True)
 

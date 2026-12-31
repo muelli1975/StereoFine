@@ -10,6 +10,13 @@ from package_manifest import compare, digest, scan
 
 
 class Inventory(unittest.TestCase):
+    def test_mode_is_not_a_file_change(self):
+        item=dict(path="App/LICENSE",sha256="aa",size=5,mode=0,role="notice")
+        other=dict(item,mode=420)
+        result=compare(dict(files=[item],packages={}),dict(files=[other],packages={}))
+        self.assertEqual(result["mode_only"],["App/LICENSE"])
+        self.assertFalse(result["notices"] or result["changed"])
+
     def test_inventory(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder)
