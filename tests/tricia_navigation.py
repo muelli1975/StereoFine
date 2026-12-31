@@ -134,6 +134,62 @@ def check(folder, dpi, lang):
         assert walk("restored")==normal
         assert not errors, errors
         assert all(returned), returned
+        # Exercise optional settings without applying a draft. Invoke the actual
+        # menu entry or focused button, never a direct dialog constructor.
+        if app == "DepthTricia":
+            target = root.preset_menu
+            labels = ("preset.create", "preset.edit")
+            before = root.current_profile()
+        else:
+            target = root.wiggle_button
+            labels = ("wiggle.title",)
+            original = root.save_wiggle.get()
+            if not original:
+                root.save_wiggle_check.invoke()
+            before = root.wiggle_options
+        settle(root,.2)
+        route = walk("editor-access")
+        assert target in route
+        for label in labels:
+            for iteration in range(2):
+                tk.Misc.focus_set(first)
+                settle(root,.08)
+                for _ in range(route.index(target)):
+                    key(root,"Tab")
+                assert root.focus_get() is target
+                visible(target)
+                if app == "DepthTricia":
+                    index = list(target.cget("values")).index(root.tr(label))
+                    tk.Menu.invoke(target._dropdown_menu, index)
+                else:
+                    key(root,"Return")
+                settle(root,.45)
+                assert not errors, errors
+                dialog, = [child for child in root.winfo_children()
+                           if isinstance(child,tk.Toplevel) and child.winfo_viewable()]
+                owner = root.focus_get()
+                print("EDITOR OPEN",prefix,label,iteration,dialog.title(),owner,flush=True)
+                assert dialog.title()==root.tr(label)
+                assert owner is not None and owner.winfo_toplevel() is dialog
+                if app == "SplatTricia":
+                    assert dialog.grab_current() is dialog
+                start = monotonic()
+                owner.event_generate("<KeyPress-Escape>")
+                while dialog.winfo_exists() or root.focus_get() is not target:
+                    root.update()
+                    assert monotonic()-start < 1, (label,dialog.winfo_exists(),root.focus_get(),target)
+                elapsed = round(1000*(monotonic()-start),1)
+                settle(root,.22)
+                assert root.focus_get() is target and not root.grab_current()
+                assert not any(isinstance(w,tk.Toplevel) and w.winfo_viewable()
+                               for w in root.winfo_children())
+                assert not errors, errors
+                assert before == (root.current_profile() if app=="DepthTricia" else root.wiggle_options)
+                print("EDITOR ESCAPE MS",prefix,label,iteration,elapsed,flush=True)
+        if app=="SplatTricia" and not original:
+            root.save_wiggle_check.invoke()
+            settle(root,.12)
+            assert target.cget("state")=="disabled" and not root.save_wiggle.get()
     finally:
         root.destroy()
 
