@@ -27,6 +27,8 @@ def role(path, app):
     p = PurePosixPath(path.lower())
     if "__pycache__" in p.parts and p.suffix in {".pyc",".pyo"}:
         return "bytecode-cache"
+    if p.suffix in {".py",".pyc",".pyw"} and "licenses" not in p.parts:
+        return "python"
     if re.search(r"licen[sc]e|third.party|copying|notice|copyright|legal", str(p)):
         return "notice"
     if p.name in {app.lower(), app.lower()+".exe", "app.py", "__main__.py"}:

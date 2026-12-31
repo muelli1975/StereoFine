@@ -119,6 +119,12 @@ jobs:
         path: desktop-evidence/
         retention-days: 1
         if-no-files-found: warn
+    - name: Compare packaged files, installed sizes and notices
+      if: contains(github.event.head_commit.message, '[contents-test]')
+      uses: ./.github/actions/package-inventory
+      with:
+        platform: ${{ steps.package.outputs.target == 'linux' && 'Linux_x64' || steps.package.outputs.target == 'arm' && 'macOS_AppleSilicon' || 'macOS_Intel' }}
+        archive: 'native/StereoFine_1.6_*'
     if: github.event.repository.private == false && contains(github.event.head_commit.message, '[native-ui-test]')
 
   controls:

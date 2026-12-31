@@ -154,6 +154,13 @@ jobs:
         compression-level: 0
       if: always()
 
+    - name: Compare packaged files, installed sizes and notices
+      if: env.BUILD_MODE == 'regular' && contains(github.event.head_commit.message, '[contents-test]')
+      uses: ./.github/actions/package-inventory
+      with:
+        platform: Windows_x64
+        archive: 'ui-package/*.zip'
+
   repeat:
     if: github.event.repository.private == false && contains(github.event.head_commit.message, '[compare-test]')
     permissions:
