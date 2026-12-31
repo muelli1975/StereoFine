@@ -15,10 +15,9 @@ import zipfile
 sys.path.append(str(Path("tests").resolve()))
 from ui_display import info, scale, u
 
-spec = json.loads(Path("inventory-spec.json").read_text(encoding="utf-8"))
-app = spec["app"]
 build = json.loads(Path("ui-package/build.json").read_text(encoding="utf-8-sig"))
-assert __debug__ and app==build["app"] and app in ("Dreamhild","RestoRenate")
+app = build["app"]
+assert __debug__ and app in ("Dreamhild","RestoRenate")
 assert build["mode"]=="regular" and not os.getenv("GH_TOKEN") and not os.getenv("GITHUB_TOKEN")
 assert build["platform"]=="Windows_x64"
 
@@ -94,7 +93,7 @@ def instrument(executable, lang, phase):
         root.destroy()
 
 
-def measure(binary, phase, lang, title, coords):
+def measure(binary, phase, lang, title, coords, dpi=96):
     from ui_regular import focused, wait_for, windows, press
     from PIL import ImageGrab, ImageChops
     rows = []
@@ -103,7 +102,7 @@ def measure(binary, phase, lang, title, coords):
     try:
         hwnd = wait_for(lambda:next((w for w,t,_ in windows(proc.pid) if app in t and focused(w)),None),35)
         time.sleep(.9)
-        assert u.GetDpiForWindow(hwnd)==96
+        assert u.GetDpiForWindow(hwnd)==dpi
         cr,pt = W.RECT(),W.POINT()
         assert u.GetClientRect(hwnd,ctypes.byref(cr)) and u.ClientToScreen(hwnd,ctypes.byref(pt))
         width,height,x,y,w,h = coords
@@ -150,7 +149,51 @@ def measure(binary, phase, lang, title, coords):
     return rows
 
 
+def compare_development():
+    """Compare two unchanged layouts in one desktop session at all real DPIs."""
+    old = json.loads(Path("reference-package/build.json").read_text(encoding="utf-8-sig"))
+    for k in ("app", "repository", "mode", "platform", "version", "executable"):
+        assert old[k] == build[k], k
+    assert old["commit"] != build["commit"] and old["archive_sha256"] != build["archive_sha256"]
+    paths = {}
+    for phase, source, folder, record in (
+        ("previous","reference-package","reference-app",old),
+        ("candidate","ui-package","ui-unpacked",build),
+    ):
+        src=Path(source,record["archive"])
+        assert digest(src)==record["archive_sha256"] and not Path(folder).exists()
+        with zipfile.ZipFile(src) as package:
+            package.extractall(folder)
+        binary=Path(folder,record["executable"]).resolve()
+        assert binary.is_relative_to(Path(folder).resolve()) and digest(binary)==record["exe_sha256"]
+        paths[phase]=binary
+        print("PAIR SOURCE",phase,record["run"],record["archive_sha256"],record["exe_sha256"],flush=True)
+    os.environ["UI05_REUSE"]="1"
+    sys.argv[1:]=[app,build["version"]]
+    from ui_regular import CASES
+    assert info()[:2]==(1920,1080)
+    try:
+        for dpi in (96,144,120):
+            scale(dpi)
+            for lang,order in (("de",("previous","candidate")),("en",("candidate","previous"))):
+                size,buttons=CASES[dpi,lang]
+                title="Modelle vorab laden …" if lang=="de" else "Download models …"
+                for phase in order:
+                    binary=paths[phase]
+                    settings=binary.parent/"settings.json"
+                    settings.write_text(json.dumps(dict(language=lang,schema_version=2)))
+                    rows=measure(binary,phase,lang,title,[*size,*buttons[title]],dpi)
+                    assert len(rows)==3
+                    print("PAIR MS",dpi,lang,phase,json.dumps(rows),flush=True)
+        assert digest(paths["previous"])==old["exe_sha256"]
+        assert digest(paths["candidate"])==build["exe_sha256"]
+    finally:
+        scale(96)
+
+
 def run():
+    spec = json.loads(Path("inventory-spec.json").read_text(encoding="utf-8"))
+    assert app==spec["app"]
     paths = {}
     for phase in ("previous","candidate"):
         (filename,expected), = spec[phase]["files"]
@@ -185,7 +228,9 @@ def run():
 
 
 if __name__=="__main__":
-    if len(sys.argv)==4:
+    if sys.argv[1:]==["--pair"]:
+        compare_development()
+    elif len(sys.argv)==4:
         instrument(Path(sys.argv[1]),sys.argv[2],sys.argv[3])
     else:
         run()
