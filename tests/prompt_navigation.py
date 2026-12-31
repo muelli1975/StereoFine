@@ -68,6 +68,96 @@ def profile_resize(root, lang):
     assert root.geometry()==initial,(initial,root.geometry())
 
 
+def model_rows(root, gui, main, prefix):
+    """Exercise actual captions and indicators in a disposable, offline window."""
+    from keyboard_navigation import controls
+    import theme
+    import preload_models as models
+
+    starts = []
+    if app=="Dreamhild":
+        win = models.PreloadDialog(gui, lambda *args: starts.append(True))
+        end = monotonic()+12
+        while win.timer is not None and monotonic()<end:
+            settle(root,.04)
+        assert win.timer is None and not win.errors, win.errors
+    else:
+        win = models.PreloadDialog(root, exe.parent, main.CPU, False)
+        win.grab_set()
+        win.focus_set()
+    settle(root,.2)
+    canvas = win.list_canvas
+    checks = [w for w in controls(win) if isinstance(w,theme.ctk.CTkCheckBox)]
+    assert len(checks)>5
+    initial = (win.winfo_width(), win.winfo_height(), canvas.winfo_width(), canvas.winfo_height())
+    clicks = locked = 0
+    sizes = set()
+
+    def click(child):
+        x,y = child.winfo_width()//2,child.winfo_height()//2
+        assert win.winfo_containing(child.winfo_rootx()+x,child.winfo_rooty()+y) is child
+        for sequence in ("<Enter>","<Button-1>","<ButtonRelease-1>","<Leave>"):
+            child.event_generate(sequence, x=x, y=y)
+        root.update()
+
+    for check in checks:
+        field, box, var = check._text_label,check._canvas,check._variable
+        name = check.cget("text")
+        assert name and field.winfo_reqwidth()<=field.winfo_width(), (name, field.winfo_reqwidth(),field.winfo_width())
+        sizes.add((box.winfo_width(),box.winfo_height()))
+        height = canvas.bbox("all")[3]
+        top = check.winfo_rooty()-canvas.winfo_rooty()
+        target = canvas.canvasy(0)+top+(check.winfo_height()-canvas.winfo_height())/2
+        canvas.yview_moveto(max(0,target/height))
+        root.update()
+        for child in (field,box):
+            visible(child)
+            x = child.winfo_rootx()-canvas.winfo_rootx()
+            assert 0<=x and x+child.winfo_width()<=canvas.winfo_width(), (prefix,name,x)
+        disabled = check.cget("state")=="disabled"
+        before = bool(var.get())
+        changes = []
+        trace = var.trace_add("write",lambda *_:changes.append(bool(var.get())))
+        try:
+            if not disabled:
+                # Visit checked state even for controls initially selected.
+                if before:
+                    click(box)
+                    assert changes==[False], (prefix,name,changes)
+                    changes.clear()
+                click(field)
+                assert changes==[True], (prefix,name,changes)
+                theme.set_control_state(check,"disabled")
+                root.update()
+            assert var.get(), (prefix,name)
+            assert {box.itemcget(i,"fill").lower() for i in box.find_withtag("checkmark")}=={theme.TEXT}
+            previous = list(changes)
+            click(field)
+            click(box)
+            assert changes==previous and var.get(), (prefix,name,changes)
+            locked+=1
+            if not disabled:
+                theme.set_control_state(check,"normal")
+                root.update()
+                click(box)
+                assert changes==[True,False] and not box.find_withtag("checkmark"), (prefix,name,changes)
+                if before:
+                    click(field)
+                    assert changes==[True,False,True]
+                clicks+=1
+            assert bool(var.get())==before
+        finally:
+            var.trace_remove("write",trace)
+    assert clicks>5 and locked==len(checks)
+    assert initial==(win.winfo_width(),win.winfo_height(),canvas.winfo_width(),canvas.winfo_height())
+    assert not starts and getattr(win,"result",None) is None
+    win.focus_set()
+    settle(root)
+    key(root,"Escape")
+    assert not win.winfo_exists() and not starts
+    print("MODEL ROWS",prefix,len(checks),clicks,locked,sorted(sizes),flush=True)
+
+
 def check(dpi, lang):
     import ctypes
     import tkinter as tk
@@ -134,6 +224,8 @@ def check(dpi, lang):
             print("FOCUS RETURN MS",prefix,symbol,elapsed,root.focus_get(),help_button,flush=True)
             assert not dialog.winfo_exists()
             assert len(elapsed)==1 and root.focus_get() is help_button
+        model_rows(root,gui,main,prefix)
+        assert not attempts and not errors, (attempts,errors)
         # Keep an inert worker open while exercising the real busy controls.
         if dream:
             gui.run(lambda store:finish.wait(25))
