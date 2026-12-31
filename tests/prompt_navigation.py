@@ -1,6 +1,7 @@
 """Test the shipped prompt editor, keyboard help and busy state offline."""
 from importlib import import_module
 import json
+import os
 from pathlib import Path
 import sys
 from threading import Event
@@ -97,7 +98,7 @@ def check(dpi, lang):
         prefix = f"{app}-{dpi}-{lang}"
         assert u.GetDpiForWindow(ctypes.c_void_p(root.winfo_id()))==dpi
         assert gui.language==lang and not errors, errors
-        if dpi==96 and app=="RestoRenate":
+        if dpi==96 and app=="RestoRenate" and os.getenv("RESIZE_PROFILE")=="true":
             profile_resize(root,lang)
         prompt = gui.prompt
         before = prompt.get("1.0","end-1c")
@@ -154,6 +155,9 @@ def check(dpi, lang):
         assert not (gui.busy if dream else gui.action)
         assert cycle(root,gui.language_button,prefix+"-restored")==normal
         assert prompt.get("1.0","end-1c")==before
+        if dpi==96 and app=="RestoRenate" and lang=="de" and os.getenv("RESIZE_PROFILE")=="true":
+            from resize_comparison import compare
+            compare(root,lang)
         assert not errors and not attempts,(errors,attempts)
     finally:
         finish.set()

@@ -28,6 +28,7 @@ runs:
       shell: pwsh
       env:
         PYTHONUTF8: '1'
+        RESIZE_PROFILE: ${{ contains(github.event.head_commit.message, '[resize-profile]') }}
       run: |
         $env:NAVIGATION_SUPPORT = (Resolve-Path "$env:GITHUB_ACTION_PATH/../../../tests").Path
         python -m zipfile -e (Get-ChildItem ui-package -Filter *.zip).FullName ui-unpacked
