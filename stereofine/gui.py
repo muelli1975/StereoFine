@@ -892,7 +892,9 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         self.status_separator = self._separator(self.sidebar_bottom, 0)
 
         self.status_frame = ctk.CTkFrame(self.sidebar_bottom, fg_color="transparent")
-        self.status_frame.grid(row=1, column=0, sticky="ew", padx=ui.INSET, pady=(ui.GAP_CONTROL, ui.GAP_LABEL))
+        # Keep the fixed area compact so the scrollable controls retain their
+        # minimum height. Status lines and action targets keep their full sizes.
+        self.status_frame.grid(row=1, column=0, sticky="ew", padx=ui.INSET, pady=ui.GAP_LABEL)
         self.status_frame.grid_columnconfigure(0, weight=1)
         self.status_frame.grid_columnconfigure(1, minsize=STATUS_SYMBOL_COLUMN_WIDTH)
 
@@ -968,7 +970,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         self.save_button.grid(row=5, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_LABEL))
 
         help_footer = ctk.CTkFrame(self.sidebar_bottom, fg_color="transparent")
-        help_footer.grid(row=6, column=0, sticky="ew", padx=ui.INSET, pady=(1, ui.INSET))
+        help_footer.grid(row=6, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_CONTROL))
         help_footer.grid_columnconfigure(0, weight=1)
         footer_font = self._font(12, "bold")
         self.help_footer_label = ui_widgets.CTkButton(

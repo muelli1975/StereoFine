@@ -88,7 +88,10 @@ class ControlsGuide(AppWindow):
                     return user.GetSystemMetrics(index)
             frame_w = 2 * (metric(32) + metric(92))
             frame_h = 2 * (metric(33) + metric(92)) + metric(4)
-        height = min(b-t-max(70, frame_h + 16), max(round(540*self.scale), content_height+chrome_height+round(8*self.scale)))
+        # Include the complete heading, outer margins and canvas clearance.
+        # Compact themes can report a smaller frame before the first map.
+        overhead = max(round(100 * self.scale), chrome_height + round(ui.GAP_CONTROL * self.scale))
+        height = min(b-t-max(70, frame_h + 16), max(round(540*self.scale), content_height + overhead))
         scrollbar = self.content._scrollbar
         if content_height <= height-chrome_height+2:
             scrollbar.grid_remove()
