@@ -91,7 +91,8 @@ def check_sidebar(app,row):
             require(record.get('enabled') is False and popup is None,'unexpected inactive menu state')
             continue
         require(record.get('enabled') is True and popup and inside(popup,row['work'])
-                and popup[0]<bounds[2] and bounds[0]<popup[2], f'wrong popup {index}')
+                and popup[0]<bounds[2] and bounds[0]<popup[2]
+                and popup[1] <= bounds[3] + 12 and bounds[1] <= popup[3] + 12, f'wrong popup {index}')
         labels=record['options']
         require(labels and record.get('shown')==labels and field[2].strip() in labels,
                 f'wrong contents {index}')

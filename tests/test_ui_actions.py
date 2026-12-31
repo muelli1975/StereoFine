@@ -134,6 +134,7 @@ class RequiredActions(unittest.TestCase):
             row['probe']['covered_fields']=[row['probe']['fields'].pop()]
             check_actions(app,row)
             for key,value in (('pointer',False),('hit',False),('path','.menu0'),('index',0),
+                              ('popup',[20,300,150,330]),('popup',[20,2,150,23]),
                               ('popup',None),('popup',[5,710,200,772]),('shown',['wrong']),
                               ('enabled',False),('focus',False),('closed',False),('unchanged',False)):
                 bad=deepcopy(row)
