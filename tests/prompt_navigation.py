@@ -15,7 +15,7 @@ from keyboard_navigation import cycle, key, settle, visible
 from navigation_scales import app, exe, run
 
 
-def from_package():
+def from_package(exe=exe):
     import marshal
     from PyInstaller.archive.readers import CArchiveReader
     bundle = exe.parent/"_internal"

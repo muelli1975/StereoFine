@@ -143,7 +143,7 @@ jobs:
     - run: python tests/control_edges.py
     - run: python3 tests/test_package_manifest.py -v
     - run: python3 -m py_compile tests/package_build_inventory.py tests/package_sources.py
-    - run: python3 -m py_compile tests/ui_review.py tests/ui_probe.py tests/wheel_timing.py tests/packaged_modules.py tests/modal_focus.py tests/keyboard_navigation.py tests/navigation_host.py tests/tricia_navigation.py tests/sidebar_package_navigation.py tests/navigation_scales.py tests/prompt_navigation.py tests/resize_comparison.py tests/interaction_timing.py tests/batch_export.py tests/stereo_batch.py
+    - run: python3 -m py_compile tests/ui_review.py tests/ui_probe.py tests/wheel_timing.py tests/packaged_modules.py tests/modal_focus.py tests/keyboard_navigation.py tests/navigation_host.py tests/tricia_navigation.py tests/sidebar_package_navigation.py tests/navigation_scales.py tests/prompt_navigation.py tests/preload_cost.py tests/resize_comparison.py tests/interaction_timing.py tests/batch_export.py tests/stereo_batch.py
 
   windows-test:
     if: github.event.repository.private == false && (contains(github.event.head_commit.message, '[ui05-test]') || contains(github.event.head_commit.message, '[regular-test]'))
