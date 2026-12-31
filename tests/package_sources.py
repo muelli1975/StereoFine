@@ -29,7 +29,16 @@ def select_artifact(items, run, commit, name, requested=None):
     return item["id"]
 
 
-def fetch_package(repository, run, commit, name, requested):
+def check_wrapper(wrapper, expected):
+    files = wrapper.namelist()
+    archives = [path for path in files if re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9_.-]*[.]zip", path)]
+    require(len(archives) == 1 and len(files) == 3)
+    require(set(files) == {"build.json", "SHA256SUMS.txt", archives[0]})
+    require(wrapper.getinfo("SHA256SUMS.txt").file_size <= 1024)
+    require(wrapper.read("SHA256SUMS.txt").decode("ascii").splitlines() == [f"{expected}  {archives[0]}"])
+
+
+def fetch_package(repository, run, commit, name, requested, expected):
     listing = json.loads(gh("api", f"repos/{repository}/actions/runs/{run}/artifacts?per_page=100"))
     require(listing["total_count"] == len(listing["artifacts"]))
     number = select_artifact(listing["artifacts"], run, commit, name, requested)
@@ -39,10 +48,10 @@ def fetch_package(repository, run, commit, name, requested):
                        check=True, stdout=stream)
         stream.seek(0)
         with zipfile.ZipFile(stream) as wrapper:
+            check_wrapper(wrapper, expected)
             Path("current").mkdir()
             for member in wrapper.infolist():
                 path = member.filename
-                require(path == "build.json" or re.fullmatch(r"[A-Za-z0-9_.-]+[.]zip", path))
                 with wrapper.open(member) as source, Path("current", path).open("xb") as dest:
                     shutil.copyfileobj(source, dest, 1024 * 1024)
 
@@ -67,7 +76,7 @@ if __name__=="__main__":
         artifact=f"{app}-{version}-Windows-Test"
     ids = re.findall(r"\[artifact-id\] ([0-9]+)\b", os.environ["NOTE"])
     require(len(ids) <= 1)
-    fetch_package(repository, run, info["head_sha"], artifact, ids[0] if ids else None)
+    fetch_package(repository, run, info["head_sha"], artifact, ids[0] if ids else None, expected)
     build=json.loads(Path("current/build.json").read_text(encoding="utf-8-sig"))
     for key,value in dict(app=app,repository=repository,version=version,run=run,platform="Windows_x64",
                           commit=info["head_sha"],mode="regular",archive_sha256=expected).items():
