@@ -99,7 +99,15 @@ jobs:
     - run: python3 tests/test_package_sources.py -v
     - name: Parse shared package test actions before pinning them
       run: |
-        ruby -ryaml -e 'ARGV.each { |p| abort p unless YAML.load_file(p).dig("runs","steps").is_a?(Array) }' .github/actions/*/action.yml
+        ruby -ryaml -e '
+          ARGV.each do |path|
+            steps = YAML.load_file(path).dig("runs","steps")
+            abort path unless steps.is_a?(Array)
+            steps.each do |step|
+              bad = step.keys - %w[name id if run shell uses with env working-directory continue-on-error]
+              abort "#{path} unsupported step fields #{bad}" unless bad.empty?
+            end
+          end' .github/actions/*/action.yml
     - uses: actions/setup-python@v5
       with:
         python-version: 3.12.10

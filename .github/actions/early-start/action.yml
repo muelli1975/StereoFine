@@ -44,7 +44,6 @@ runs:
       run: python "$env:GITHUB_ACTION_PATH/../../../tests/wheel_timing.py"
     - name: Verify modal focus in the packaged dialog implementation
       shell: pwsh
-      timeout-minutes: 4
       run: |
         $python = 'python'
         if ($env:GITHUB_REPOSITORY -eq 'muelli1975/Scalerina') {
