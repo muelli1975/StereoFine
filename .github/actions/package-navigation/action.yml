@@ -59,6 +59,10 @@ runs:
           if ($build.app -eq 'RestoRenate') {
             python -m pip install PyInstaller==6.22.2 Pillow==11.3.0 numpy==2.4.1 websocket-client==1.8.0 truststore==0.10.4 customtkinter==5.2.2 langdetect==1.0.9
             if ($LASTEXITCODE) { throw 'Incomplete UI dependencies' }
+            if ($env:RESIZE_PROFILE -eq 'true') {
+              python -u "$env:NAVIGATION_SUPPORT/button_tiles.py" --package
+              if ($LASTEXITCODE) { throw 'Packaged button rendering changed' }
+            }
           }
           python -u "$env:NAVIGATION_SUPPORT/prompt_navigation.py"
         } elseif ($build.app -in 'StereoFine','Freeda','AnaChroma') {

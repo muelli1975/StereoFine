@@ -42,9 +42,12 @@ def render(ui, size):
                 if size != 14:
                     options.update(width=14,height=14)
                 return create(name,*args,**options)
-            with patch.object(ui,"_tile",lambda w,spec:tile(w,spec,size)), \
-                 patch.object(style,"element_create",element):
+            if size is None:
                 ui._button_style(root,style,name,menu)
+            else:
+                with patch.object(ui,"_tile",lambda w,spec:tile(w,spec,size)), \
+                     patch.object(style,"element_create",element):
+                    ui._button_style(root,style,name,menu)
             x = 10
             for width,height in dimensions:
                 widget = (ttk.Menubutton if menu else ttk.Button)(root,style=name,text="Test")
@@ -72,8 +75,8 @@ def render(ui, size):
         root.destroy()
 
 
-def check(ui):
-    before,after = render(ui,14),render(ui,64)
+def check(ui, candidate=64):
+    before,after = render(ui,14),render(ui,candidate)
     assert before.keys()==after.keys()
     for key,(size,image) in before.items():
         other,pixels = after[key]
@@ -84,6 +87,15 @@ def check(ui):
 
 
 if __name__=="__main__":
+    import sys
+    if sys.argv[1:]==["--package"]:
+        from navigation_scales import exe
+        from packaged_modules import load_shipped
+        loader = load_shipped(exe, ("ui_standard",))
+        import ui_standard as ui
+        assert ui.__loader__ is loader
+        check(ui, None)
+        raise SystemExit(0)
     parser = argparse.ArgumentParser()
     parser.add_argument("module",type=Path)
     args = parser.parse_args()
