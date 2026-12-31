@@ -37,7 +37,11 @@ runs:
         if ((Get-FileHash $program).Hash -ne $build.exe_sha256) { throw 'Unexpected EXE' }
         if ($build.app -eq 'Wigglinde') {
           $info = Get-Content (Join-Path (Split-Path $program) 'build-info.json') -Raw | ConvertFrom-Json
-          if ($info.commit -ne $build.commit) { throw 'Unexpected build revision' }
+          # The portable runtime retains its base commit. ui_pack records the
+          # application revision independently when replacing the executable.
+          if ($info.source_commit -ne $build.commit -or $info.version -ne $build.version -or $info.test_build -ne $true) {
+            throw 'Unexpected application revision'
+          }
           $requirements = foreach ($name in 'numpy','pillow','customtkinter') {
             $version = $info.packages.$name
             if ($version -notmatch '^[0-9]+(\.[0-9]+){2}$') { throw "Missing version for $name" }
