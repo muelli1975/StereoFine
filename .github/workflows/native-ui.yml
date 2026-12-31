@@ -148,6 +148,7 @@ jobs:
     - name: Observe first launch and restart on the native desktop
       env:
         CHECK_X11_ROOT: '1'
+        CHECK_NATIVE_INPUT: '1'
       uses: ./.github/actions/release-desktop
       with:
         mode: native

@@ -54,11 +54,15 @@ def check(exe,label,base):
      if ms>=2500:break
     if p.poll() is not None and not matches and not any(psutil.pid_exists(n) for n in pidset):break
     time.sleep(.007)
+   if sizes and ms>=2500 and os.environ.get("CHECK_NATIVE_INPUT")=="1":
+    from session import exercise
+    exercise(p,pid,b,windows,out)
   finally:
-   try:os.killpg(p.pid,signal.SIGTERM)
-   except ProcessLookupError:pass
-   try:p.wait(timeout=3)
-   except sp.TimeoutExpired:p.kill()
+   if p.poll() is None:
+    try:os.killpg(p.pid,signal.SIGTERM)
+    except ProcessLookupError:pass
+    try:p.wait(timeout=3)
+    except sp.TimeoutExpired:p.kill()
   if not sizes:raise RuntimeError('No native main window: '+str(windows())[:400])
   if not first or ms<2500 or len(images)<2:raise RuntimeError('Desktop capture unavailable')
   from visual import check_panel, visible_samples
