@@ -1,0 +1,38 @@
+name: Test window constraints and menu geometry in a verified Windows ZIP
+description: Use test-only coordinates as hints. Never change or publish the original archive.
+inputs:
+  token:
+    required: true
+    description: Read access to the test artifacts
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: 3.12.10
+    - shell: powershell
+      run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+    - shell: pwsh
+      run: python -m pip install Pillow==11.3.0
+    - name: Authenticate the regular ZIP and the separate geometry evidence
+      shell: pwsh
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        NOTE: ${{ github.event.head_commit.message }}
+      run: |
+        $env:NOTE = $env:NOTE.Replace('[layout-test]', '[startup-test]')
+        python "$env:GITHUB_ACTION_PATH/../../../tests/package_sources.py" --startup
+        if ($LASTEXITCODE) { throw 'Regular package mismatch' }
+        python "$env:GITHUB_ACTION_PATH/../../../tests/layout_reference.py"
+    - name: Measure minimum size, restore, popup visibility and live scale changes
+      shell: pwsh
+      env:
+        PYTHONUTF8: '1'
+      run: python "$env:GITHUB_ACTION_PATH/../../../tests/package_layout.py"
+    - uses: actions/upload-artifact@v4
+      if: always() && hashFiles('ui-results/layout.json') != ''
+      with:
+        name: ${{ github.event.repository.name }}-Windows-layout
+        path: ui-results/layout.json
+        retention-days: 7
+        if-no-files-found: error

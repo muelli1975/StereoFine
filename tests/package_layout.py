@@ -1,0 +1,223 @@
+"""Exercise ordinary Windows archives on disposable desktops, without editing the app."""
+import ctypes as c
+from ctypes import wintypes as W
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+import traceback
+
+assert __debug__ and not os.getenv("GH_TOKEN") and not os.getenv("UI04_TEST_EXE")
+build = json.loads(Path("ui-package/build.json").read_text(encoding="utf-8-sig"))
+sys.argv[1:] = [build["app"],build["version"]]
+sys.path.insert(0,str(Path("tests").resolve()))
+from ui_windows import APP, archive, exe, sha, info, monitor, out, scale, u, windows
+from ui_actions import check_menu_targets, inside
+from ui_review import box
+from ui_ready import sample
+from ui_evidence import digest
+
+assert build["mode"]=="regular" and build["exe_sha256"]==sha
+assert exe == Path("ui-unpacked",build["executable"]).resolve()
+ref = json.loads(Path("geometry.json").read_text(encoding="utf-8"))
+settings = exe.parent/"settings.json"
+if APP == "DiaDoris":
+    settings = Path(os.environ["LOCALAPPDATA"])/"StereoTools"/APP/"settings.json"
+    settings.parent.mkdir(parents=True,exist_ok=True)
+results = []
+
+
+def wait(predicate, seconds=4):
+    until = time.monotonic()+seconds
+    while time.monotonic() < until:
+        result = predicate()
+        if result:
+            return result
+        time.sleep(.025)
+    raise TimeoutError(predicate.__name__)
+
+
+def active(h):
+    s = sample(h, time.monotonic())
+    return all(s[k] for k in ("enabled","focus","active","responded","foreground"))
+
+
+def area():
+    r=W.RECT()
+    assert u.SystemParametersInfoW(48,0,c.byref(r),0)
+    return [r.left,r.top,r.right,r.bottom]
+
+
+def client(h):
+    p,r=W.POINT(),W.RECT()
+    assert u.ClientToScreen(h,c.byref(p)) and u.GetClientRect(h,c.byref(r))
+    return p.x,p.y,r.right,r.bottom
+
+
+def raw(h):
+    r=W.RECT()
+    assert u.GetWindowRect(h,c.byref(r))
+    return r.left,r.top,r.right-r.left,r.bottom-r.top
+
+
+def extra_windows(pid,h):
+    found={}
+    @c.WINFUNCTYPE(W.BOOL,W.HWND,W.LPARAM)
+    def visit(other,_):
+        p=W.DWORD()
+        u.GetWindowThreadProcessId(other,c.byref(p))
+        if p.value==pid and other!=h and u.IsWindowVisible(other):
+            name=c.create_unicode_buffer(128)
+            u.GetClassNameW(other,name,128)
+            if name.value not in ("tooltips_class32","SysShadow"):
+                found[other]=(name.value,raw(other))
+        return True
+    assert u.EnumWindows(visit,0)
+    return found
+
+
+def observe_choices(h,pid,row,source):
+    check_menu_targets(source)
+    x,y,w,t = client(h)
+    ox,oy,ow,ot = source["client"]
+    row["matches"] = [w,t] == [ow,ot]
+    row["menus"] = []
+    row["expected"] = len(source["menus"])
+    if not row["matches"]:
+        return
+    for i,_,(x1,y1,x2,y2) in source["menus"]:
+        assert active(h) and client(h)==(x,y,w,t)
+        region=(x+x1-ox,y+y1-oy,x+x2-ox,y+y2-oy)
+        assert inside(region,(x,y,x+w,y+t)) and inside(region,area())
+        before=extra_windows(pid,h)
+        assert u.SetCursorPos(region[2]-10,(region[1]+region[3])//2)
+        time.sleep(.12)
+        assert active(h)
+        start=time.monotonic()
+        u.mouse_event(2,0,0,0,0)
+        time.sleep(.055)
+        u.mouse_event(4,0,0,0,0)
+        seen=[]
+        while time.monotonic()-start < .75:
+            shown=extra_windows(pid,h)
+            seen=[v for handle,v in shown.items() if handle not in before and min(v[1][-2:])>10]
+            if seen:
+                break
+            time.sleep(.018)
+        elapsed=round((time.monotonic()-start)*1000,1)
+        time.sleep(.18)
+        shown=extra_windows(pid,h)
+        visible=[v for handle,v in shown.items() if handle not in before and min(v[1][-2:])>10]
+        # Record the observed window class. A click alone is not proof of a popup.
+        limits=area()
+        fits=bool(visible) and all(inside((l,b,l+cw,b+ch),limits) for _,(l,b,cw,ch) in visible)
+        current=source["probe"]["fields"][i]
+        detail=dict(index=i,kind=current[1],dimensions=current[3:5],popup=visible,
+                    fits=fits,open_ms=elapsed if seen else None)
+        row["menus"].append(detail)
+        u.SetCursorPos(4,4)
+        if visible or seen:
+            start=time.monotonic()
+            u.keybd_event(27,0,0,0)
+            time.sleep(.045)
+            u.keybd_event(27,0,2,0)
+            wait(lambda: active(h) and not (set(extra_windows(pid,h))-set(before)))
+            detail["return_ms"]=round((time.monotonic()-start)*1000,1)
+        time.sleep(.14)
+        assert active(h)
+
+
+def record(row):
+    print("LAYOUT",json.dumps(row,ensure_ascii=True),flush=True)
+    results.append(row)
+    (out/"layout.json").write_text(json.dumps(dict(build=build,results=results)),encoding="utf-8")
+
+
+def change(h,rect):
+    assert u.SetWindowPos(h,0,*rect,0x0004)
+    time.sleep(.65)
+    wait(lambda: active(h))
+
+
+def assess(h,pid,row,source):
+    dpi=source["target"]
+    initial=raw(h)
+    row.update(frame=box(h),work=area(),client=client(h),maximized=bool(u.IsZoomed(h)))
+    assert inside(row["frame"],area()) and monitor(h)==u.GetDpiForWindow(h)==dpi
+    observe_choices(h,pid,row,source)
+    assert raw(h)==initial
+    u.ShowWindowAsync(h,6)
+    wait(lambda: u.IsIconic(h))
+    u.ShowWindowAsync(h,9)
+    wait(lambda: not u.IsIconic(h) and active(h))
+    time.sleep(.5)
+    row["restored"]=raw(h)==initial
+    assert row["restored"]
+    # WM_GETMINMAXINFO asks the application for its tracking limits. Do not
+    # force a small rectangle if the application has no explicit minimum.
+    points=(W.POINT*5)()
+    reply=c.c_size_t()
+    assert u.SendMessageTimeoutW(h,0x24,0,c.byref(points),2,2000,c.byref(reply))
+    mw,mh=points[3].x,points[3].y
+    row["tracking"]=[mw,mh]
+    if mw>=240 and mh>=180 and not u.IsZoomed(h) and mw<=initial[2] and mh<=initial[3]:
+        change(h,(*initial[:2],mw,mh))
+        row["minimum"]=raw(h)
+        row["min_inside"]=inside(box(h),area())
+        change(h,initial)
+        row["roundtrip"]=raw(h)==initial
+        assert row["roundtrip"] and row["min_inside"]
+    if dpi==96:
+        row["switch"]=[]
+        for new in (120,144,96):
+            scale(new)
+            time.sleep(.7)
+            view=box(h)
+            observed=dict(target=new,window=u.GetDpiForWindow(h),monitor=monitor(h),
+                          frame=view,work=area(),inside=inside(view,area()),active=active(h))
+            row["switch"].append(observed)
+            assert observed["monitor"]==new and observed["window"]==new
+        row["same_after_dpi"]=raw(h)==initial
+
+
+def run(source):
+    dpi,lang=source["target"],source["lang"]
+    scale(dpi)
+    assert info()[:2]==(1920,1080)
+    u.SetCursorPos(4,4)
+    settings.write_text(json.dumps(dict(language=lang,schema_version=2)),encoding="utf-8")
+    row=dict(dpi=dpi,lang=lang)
+    proc=subprocess.Popen([str(exe)],cwd=exe.parent)
+    try:
+        h,title,_=wait(lambda:next((v for v in windows(proc.pid)
+                              if APP.lower() in v[1].lower() and active(v[0])),None),30)
+        time.sleep(3 if APP in ("SplatTricia","DepthTricia") else 1.4)
+        assert title == source["title"], (title,source["title"])
+        assess(h,proc.pid,row,source)
+    except Exception:
+        row["error"]=traceback.format_exc()
+    finally:
+        for hw,_,_ in windows(proc.pid):
+            u.PostMessageW(hw,16,0,0)
+        try:
+            proc.wait(8)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+        row["exit"]=proc.returncode
+        record(row)
+
+
+if __name__=="__main__":
+    print("LAYOUT BUILD",json.dumps(build),flush=True)
+    try:
+        for source in ref:
+            run(source)
+    finally:
+        scale(96)
+    assert digest(exe)==sha and digest(archive)==build["archive_sha256"]
+    assert len(results)==6 and all(not r.get("error") and not r["exit"] for r in results)
+    print("POPUP COVERAGE",sum(bool(m["popup"]) for r in results for m in r["menus"]),
+          "OF",sum(r["expected"] for r in results),flush=True)
