@@ -49,6 +49,22 @@ def check(folder, dpi, lang):
         # The lower panel corners are below the initial viewport at 150%.
         # Measure the actual desktop at both ends, with the footer fixed.
         from PIL import ImageGrab
+        from control_states import check_states
+        # The new EXE opens at its initial scroll position. A full Tab cycle
+        # may have scrolled even if its last target is the first entry.
+        photos = root.photos_button
+        def photos_bounds():
+            visible(photos)
+            return [photos.winfo_rootx()-root.winfo_rootx(),
+                    photos.winfo_rooty()-root.winfo_rooty(),
+                    photos.winfo_width(), photos.winfo_height()]
+        u.SetCursorPos(3,3)
+        settle(root,.15)
+        opening = photos_bounds()
+        px,py,pw,ph = opening
+        px += root.winfo_rootx()
+        py += root.winfo_rooty()
+        ImageGrab.grab(bbox=(px,py,px+pw,py+ph)).save(prefix+"-photos.png")
         panels = sorted(root.main_area.grid_slaves(row=0),key=lambda item:item.winfo_rootx())
         assert len(panels)==3 and all(panel.cget("corner_radius")==0 for panel in panels)
         view = root.main_canvas
@@ -108,6 +124,10 @@ def check(folder, dpi, lang):
         assert root.focus_get() is path
         key(root,"space")
         assert root.output_entry._entry in walk("output")
+        view.yview_moveto(0)
+        settle(root,.25)
+        for index, field in enumerate((root.input_file_entry,root.input_folder_entry,root.output_entry)):
+            check_states(field, field._entry, f"{prefix}-path{index}", 0)
         path.invoke()
         settle(root,.12)
         assert walk("defaults")==normal
@@ -117,12 +137,9 @@ def check(folder, dpi, lang):
                       button=[start_button.winfo_rootx()-root.winfo_rootx(),
                               start_button.winfo_rooty()-root.winfo_rooty(),
                               start_button.winfo_width(), start_button.winfo_height()])
-        photos = root.photos_button
         assert photos in normal
-        visible(photos)
-        layout["photos"] = [photos.winfo_rootx()-root.winfo_rootx(),
-                            photos.winfo_rooty()-root.winfo_rooty(),
-                            photos.winfo_width(), photos.winfo_height()]
+        print("PHOTOS LAYOUT",prefix,"initial",opening,"after Tab",photos_bounds(),flush=True)
+        layout["photos"] = opening
         if app == "DepthTricia":
             preset = root.preset_menu
             visible(preset)
@@ -224,6 +241,13 @@ def check(folder, dpi, lang):
                 assert isinstance(child,gui.WiggleDialog) and child.master is options
                 assert child.title() == root.tr("wiggle.title")
                 assert root.focus_get().winfo_toplevel() is child
+                if not iteration:
+                    if child.options.format != "mp4":
+                        child.format_menu.set(child.formats["mp4"])
+                        child._format_changed(child.formats["mp4"])
+                        settle(root,.12)
+                    for index, field in enumerate((child.duration,child.cycles)):
+                        check_states(field, field._entry, f"{prefix}-wiggle{index}", 0)
                 start = monotonic()
                 root.focus_get().event_generate("<KeyPress-Escape>")
                 while child.winfo_exists() or root.focus_get() is not target or root.grab_current() is not options:
@@ -272,7 +296,6 @@ def check(folder, dpi, lang):
                 assert dialog.title()==root.tr(label)
                 assert owner is not None and owner.winfo_toplevel() is dialog
                 if label == "preset.create" and not iteration:
-                    from control_states import check_states
                     entries = [w for w in controls(dialog) if isinstance(w, ctk.CTkEntry)]
                     assert len(entries) == 3
                     for i, field in enumerate(entries + [dialog.res_menu]):

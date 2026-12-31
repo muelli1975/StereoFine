@@ -8,7 +8,7 @@ import subprocess
 import sys
 from time import monotonic, sleep
 
-from PIL import ImageChops, ImageGrab
+from PIL import Image, ImageChops, ImageGrab
 
 from navigation_scales import app, build, exe, run
 from ui_display import info, u
@@ -82,8 +82,21 @@ def check(dpi, lang):
         x,y,w,t = layout["photos"]
         assert 0 <= x < x+w <= size.right and 0 <= y < y+t <= size.bottom
         assert focused(h) and not other()
+        # Verify the actual button against the caption and edges from the
+        # packaged controls at the opening scroll position, before clicking.
+        assert u.SetCursorPos(4,4)
+        sleep(.2)
+        rect = (origin.x+x,origin.y+y,origin.x+x+w,origin.y+y+t)
+        with Image.open(prefix+"-photos.png") as target:
+            before = ImageGrab.grab(bbox=rect).convert("RGB")
+            delta = ImageChops.difference(before,target.convert("RGB"))
+            changed = sum(count for count,rgb in delta.getcolors(w*t) if max(rgb)>8)
+        print("PHOTOS TARGET",prefix,rect,changed,w*t,flush=True)
+        assert changed < w*t*.01, (prefix,rect,changed)
         assert u.SetCursorPos(origin.x+x+w//2,origin.y+y+t//2)
-        sleep(.18)
+        sleep(.25)
+        hit = ImageChops.difference(before, ImageGrab.grab(bbox=rect).convert("RGB")).getbbox()
+        assert hit and hit[2]-hit[0] >= .8*w and hit[3]-hit[1] >= .8*t, (prefix,rect,hit)
         u.mouse_event(2,0,0,0,0)
         try:
             sleep(.06)
