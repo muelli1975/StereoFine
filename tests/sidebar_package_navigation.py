@@ -53,10 +53,12 @@ def check(dpi, lang):
             return path
         normal = walk("initial")
         assert help_button in normal
-        mapped = []
+        # Tk maps the transparent geometry pass and the visible frame of
+        # the same window. Count dialog instances, retaining their identity.
+        mapped = set()
         def record(event):
             if isinstance(event.widget,tk.Toplevel) and event.widget.title()==title:
-                mapped.append(str(event.widget))
+                mapped.add(event.widget)
         root.bind_all("<Map>",record,add="+")
         for index,symbol in enumerate(("Return","KP_Enter","space","F1"),1):
             tk.Misc.focus_set(root.language_menu)
@@ -71,7 +73,7 @@ def check(dpi, lang):
             dialog = root._shortcut_help_window if app=="StereoFine" else root.controls_guide
             assert dialog and dialog.winfo_viewable() and dialog.title()==title
             assert root.focus_get().winfo_toplevel() is dialog
-            assert len(mapped)==index, (symbol,mapped)
+            assert dialog in mapped and len(mapped)==index, (symbol,mapped)
             elapsed = []
             def on_focus(event):
                 elapsed.append(round(1000*(monotonic()-start),1))
