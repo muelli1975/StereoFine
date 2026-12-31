@@ -66,6 +66,21 @@ def inspect(app, number, report):
     old, new = summarize(a, app), summarize(b, app)
     prior, current = a["consumers"], b["consumers"]
     before, after = (set(s["imports"]) for s in (prior, current))
+    spec = report["spec"]
+    package, = b["archives"]
+    archive, = spec["candidate"]["files"]
+    assert PurePosixPath(archive[0]).name == package["name"] and archive[1] == package["sha256"]
+    names = {app, app+".exe", "Start.sh"}
+    entries = {item["path"]: item["sha256"] for item in b["files"]
+               if PurePosixPath(item["path"]).name in names and item["role"] != "link"
+               and item["archive"] == package["name"] and item["size"] > 0}
+    if spec.get("platform", "").startswith(("macOS", "Linux")) or spec["candidate"].get("executable"):
+        assert entries and all(re.fullmatch(r"[a-f0-9]{64}", value) for value in entries.values())
+    if spec["candidate"].get("executable"):
+        assert entries[spec["candidate"]["executable"]] == spec["candidate"]["exe_sha256"]
+    print("ENTRIES", app, number, json.dumps(dict(run=spec["candidate"]["run"],
+          commit=spec["candidate"]["commit"], archive=package, entries=entries,
+          previous=a["archives"], previous_commit=spec["previous"]["commit"], totals=b["totals"])), flush=True)
     print("PACKAGE", app, number, b["archives"], flush=True)
     print("AUDIT", app, number, json.dumps(dict(
         old=old, new=new, imports_added=sorted(after-before), imports_removed=sorted(before-after)
