@@ -6,7 +6,6 @@ process without waiting for a callback to declare the UI responsive.
 """
 import ctypes as c
 import hashlib
-import importlib.util
 import json
 import os
 from pathlib import Path
@@ -24,26 +23,8 @@ user = c.windll.user32
 
 
 def load_shipped():
-    from PyInstaller.archive.readers import CArchiveReader
-    pyz = CArchiveReader(str(exe)).open_embedded_archive("PYZ.pyz")
-
-    class Modules:
-        def find_spec(self, name, path=None, target=None):
-            if name.split(".")[0] in ("wigglinde", "diadoris", "transcora"):
-                assert name in pyz.toc, name
-                return importlib.util.spec_from_loader(name, self, is_package=pyz.toc[name][0] in (1, 3))
-
-        def create_module(self, spec):
-            return None
-
-        def exec_module(self, module):
-            name = module.__name__
-            module.__file__ = str(dist.joinpath(*name.split("."))) + ".py"
-            code = pyz.extract(name)
-            if code is not None:
-                exec(code, module.__dict__)
-
-    sys.meta_path.insert(0, Modules())
+    from packaged_modules import load_shipped as load
+    load(exe)
 
 
 def host(folder, dpi, lang, keyboard=None):
