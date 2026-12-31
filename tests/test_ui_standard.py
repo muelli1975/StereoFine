@@ -392,6 +392,11 @@ class StandardTests(unittest.TestCase):
         self.assertEqual(choice.get(), value)
         self.tk.Misc.focus_force(first)
         root.update()
+        # Establish keyboard-only state after the timer and window changes.
+        first._canvas.event_generate("<Leave>")
+        root.update()
+        self.assertIs(root.focus_get(), first)
+        self.assertFalse(first._over)
         self.assertEqual(check.cget("corner_radius"), 2)
         self.assertEqual(check.cget("checkbox_width"), 24)
         self.assertEqual(check.cget("checkbox_height"), 24)
