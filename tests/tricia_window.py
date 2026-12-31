@@ -77,6 +77,46 @@ def check(dpi, lang):
             print("EXE WARNING MS",prefix,index,title,round(opening*1000,1),
                   round(closing*1000,1),region,flush=True)
             assert opening <= 2 and closing <= 2
+        # Drive the first selector before sending any Tab or mouse input
+        # inside Output options. A focused text label cannot open this list.
+        x,y,w,t = layout["photos"]
+        assert 0 <= x < x+w <= size.right and 0 <= y < y+t <= size.bottom
+        assert focused(h) and not other()
+        assert u.SetCursorPos(origin.x+x+w//2,origin.y+y+t//2)
+        sleep(.18)
+        u.mouse_event(2,0,0,0,0)
+        try:
+            sleep(.06)
+        finally:
+            u.mouse_event(4,0,0,0,0)
+        dh,title,_ = wait_for(other,5)
+        assert title == ("Ausgabeoptionen" if lang=="de" else "Output options")
+        sleep(.35)
+        def send(vk):
+            u.keybd_event(vk,0,0,0)
+            u.keybd_event(vk,0,2,0)
+        assert focused(dh)
+        send(40)
+        u.FindWindowW.restype=W.HWND
+        def own_popup():
+            popup = u.FindWindowW("#32768",None)
+            pid = W.DWORD()
+            if (popup and u.GetWindowThreadProcessId(popup,c.byref(pid))
+                    and pid.value==proc.pid and u.IsWindowVisible(popup)):
+                return popup
+        popup = wait_for(own_popup)
+        u.SendMessageW.restype=c.c_ssize_t
+        menu = W.HMENU(u.SendMessageW(W.HWND(popup),0x01E1,0,0))
+        count = u.GetMenuItemCount(menu)
+        assert count >= 3, (prefix,count)
+        send(27)
+        wait_for(lambda: not own_popup() and focused(dh))
+        sleep(.15)
+        assert other()[0]==dh
+        send(27)
+        wait_for(lambda: not u.IsWindowVisible(dh) and focused(h))
+        assert not other() and windows(proc.pid)[0][2]==frame
+        print("EXE OUTPUT DOWN",prefix,count,flush=True)
         if app == "DepthTricia":
             # Use the real native dropdown. The two final menu items create
             # and edit profiles. Neither path should save on Escape.

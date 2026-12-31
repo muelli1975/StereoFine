@@ -74,6 +74,12 @@ def check(folder, dpi, lang):
                       button=[start_button.winfo_rootx()-root.winfo_rootx(),
                               start_button.winfo_rooty()-root.winfo_rooty(),
                               start_button.winfo_width(), start_button.winfo_height()])
+        photos = root.photos_button
+        assert photos in normal
+        visible(photos)
+        layout["photos"] = [photos.winfo_rootx()-root.winfo_rootx(),
+                            photos.winfo_rooty()-root.winfo_rooty(),
+                            photos.winfo_width(), photos.winfo_height()]
         if app == "DepthTricia":
             preset = root.preset_menu
             visible(preset)
@@ -141,19 +147,63 @@ def check(folder, dpi, lang):
         assert walk("restored")==normal
         assert not errors, errors
         assert all(returned), returned
-        # Exercise optional settings without applying a draft. Invoke the actual
-        # menu entry or focused button, never a direct dialog constructor.
-        if app == "DepthTricia":
-            target = root.preset_menu
-            labels = ("preset.create", "preset.edit")
-            before = root.current_profile()
-        else:
-            target = root.wiggle_button
-            labels = ("wiggle.title",)
-            original = root.save_wiggle.get()
+        # Output options now own the Wiggle editor. Return to the invoking
+        # button at both levels without applying a draft.
+        before = (root.photos, root.save_cross.get(), getattr(root, "wiggle_options", None))
+        tk.Misc.focus_set(photos)
+        settle(root,.1)
+        key(root,"Return")
+        settle(root,.42)
+        options = root.grab_current()
+        assert isinstance(options, gui.PhotoDialog) and options.winfo_viewable()
+        assert root.focus_get() is options.sbs, (prefix, root.focus_get())
+        assert options.sbs._focused and options.sbs._canvas.find_withtag("standard04")
+        assert "Standard04Keys" in options.sbs.bindtags()
+        print("OUTPUT FOCUS", prefix, "SBS", flush=True)
+        if app == "SplatTricia":
+            target = options.wiggle_button
+            original = options.flags["wiggle"].get()
             if not original:
-                root.save_wiggle_check.invoke()
-            before = root.wiggle_options
+                options.wiggle_box.invoke()
+            settle(root,.15)
+            path = cycle(options, options.sbs, prefix+"-editor-access")
+            assert target in path
+            for iteration in range(2):
+                tk.Misc.focus_set(options.sbs)
+                settle(root,.08)
+                for _ in range(path.index(target)):
+                    key(root,"Tab")
+                assert root.focus_get() is target
+                visible(target)
+                key(root,"Return")
+                settle(root,.45)
+                child = root.grab_current()
+                assert isinstance(child,gui.WiggleDialog) and child.master is options
+                assert child.title() == root.tr("wiggle.title")
+                assert root.focus_get().winfo_toplevel() is child
+                start = monotonic()
+                root.focus_get().event_generate("<KeyPress-Escape>")
+                while child.winfo_exists() or root.focus_get() is not target or root.grab_current() is not options:
+                    root.update()
+                    assert monotonic()-start < 1, (prefix,root.focus_get(),root.grab_current())
+                print("EDITOR ESCAPE MS",prefix,"wiggle.title",iteration,round(1000*(monotonic()-start),1),flush=True)
+                assert options.wiggle == before[2] and not errors, errors
+            if not original:
+                options.wiggle_box.invoke()
+                assert target.cget("state")=="disabled" and not options.flags["wiggle"].get()
+        tk.Misc.focus_set(options.sbs)
+        settle(root,.08)
+        key(root,"Escape")
+        settle(root,.35)
+        assert not options.winfo_exists() and root.grab_current() is None
+        assert root.focus_get() is photos and not errors, (prefix,root.focus_get(),errors)
+        assert before == (root.photos, root.save_cross.get(), getattr(root,"wiggle_options",None))
+        print("OUTPUT RETURN", prefix, flush=True)
+        if app == "SplatTricia":
+            return
+        target = root.preset_menu
+        labels = ("preset.create", "preset.edit")
+        before = root.current_profile()
         settle(root,.2)
         route = walk("editor-access")
         assert target in route
@@ -178,9 +228,7 @@ def check(folder, dpi, lang):
                 print("EDITOR OPEN",prefix,label,iteration,dialog.title(),owner,flush=True)
                 assert dialog.title()==root.tr(label)
                 assert owner is not None and owner.winfo_toplevel() is dialog
-                if app == "SplatTricia":
-                    assert dialog.grab_current() is dialog
-                if app == "DepthTricia" and label == "preset.create" and not iteration:
+                if label == "preset.create" and not iteration:
                     from control_states import check_states
                     entries = [w for w in controls(dialog) if isinstance(w, ctk.CTkEntry)]
                     assert len(entries) == 3
@@ -197,12 +245,8 @@ def check(folder, dpi, lang):
                 assert not any(isinstance(w,tk.Toplevel) and w.winfo_viewable()
                                for w in root.winfo_children())
                 assert not errors, errors
-                assert before == (root.current_profile() if app=="DepthTricia" else root.wiggle_options)
+                assert before == root.current_profile()
                 print("EDITOR ESCAPE MS",prefix,label,iteration,elapsed,flush=True)
-        if app=="SplatTricia" and not original:
-            root.save_wiggle_check.invoke()
-            settle(root,.12)
-            assert target.cget("state")=="disabled" and not root.save_wiggle.get()
     finally:
         root.destroy()
 
