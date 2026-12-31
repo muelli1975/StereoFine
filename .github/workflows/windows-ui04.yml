@@ -6,6 +6,54 @@ name: StereoFine 1.6 · Windows UI 0.5 test only
 permissions:
   contents: read
 jobs:
+  package-inventory:
+    if: github.event.repository.private == false && contains(github.event.head_commit.message, '[inventory-test]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+        path: checks
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          /tests/package_manifest.py
+          /tests/test_package_manifest.py
+          /tests/package_sources.py
+    - run: python3 checks/tests/test_package_manifest.py -v
+    - name: Identify both packages and download without starting the programs
+      id: files
+      env:
+        GH_TOKEN: ${{ github.token }}
+        NOTE: ${{ github.event.head_commit.message }}
+        PREDECESSOR: '{"version":"1.5","commit":"54135a72cfd72f215ac5f697d2161a21ed6662d5","files":[["StereoFine_1.5_Windows_x64.zip","37db864a2a6d96db5c5cfe4b4f8216372f107e7cac8202e286956115cd6698c5"]]}'
+      run: python3 checks/tests/package_sources.py
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ steps.files.outputs.previous }}
+        path: old-code
+        persist-credentials: false
+        sparse-checkout-cone-mode: false
+        sparse-checkout: '**/*.py'
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ steps.files.outputs.candidate }}
+        path: new-code
+        persist-credentials: false
+        sparse-checkout-cone-mode: false
+        sparse-checkout: '**/*.py'
+    - run: python3 checks/tests/package_manifest.py inventory-spec.json
+    - uses: actions/upload-artifact@v4
+      with:
+        name: ${{ github.event.repository.name }}-Windows-inventory
+        path: inventory.json.gz
+        retention-days: 7
+        if-no-files-found: error
+        compression-level: 0
+
   offline-checks:
     if: github.event.repository.private == false && contains(github.event.head_commit.message, '[contract-test]')
     runs-on: ubuntu-24.04
