@@ -161,6 +161,9 @@ def model_rows(root, gui, main, prefix):
         # Include both ends of the scrolled list and the compact Dreamhild
         # layout. No state change may move the caption or its click target.
         edge = check.cget("checkbox_width")
+        if prefix.endswith("-trial24"):
+            assert edge == 24 and box.winfo_width() == box.winfo_height() == round(check._apply_widget_scaling(24))
+            assert check.winfo_height() >= box.winfo_height()
         assert edge == check.cget("checkbox_height") and check.cget("corner_radius")==2
         assert edge == 24 or (app == "Dreamhild" and edge == 17), (prefix, name, edge)
         assert all(abs(v-check._apply_widget_scaling(edge))<=1
@@ -211,6 +214,50 @@ def model_rows(root, gui, main, prefix):
     key(root,"Escape")
     assert not win.winfo_exists() and not starts
     print("MODEL ROWS",prefix,len(checks),clicks,locked,sorted(sizes),flush=True)
+
+
+def dream_inputs(root, gui, main, prefix, neutral):
+    """Check the real controls in an offline instance, without submitting a prompt."""
+    import theme
+    from control_states import check_states
+    assert gui.prompt_model in main.DETAIL_MODELS and gui.prompt_model in main.GLASSES_MODELS
+    for box, name in ((gui.detail_check, "detail"), (gui.feet_check, "feet"),
+                      (gui.glasses_check, "glasses")):
+        check_states(box, box._text_label, prefix+"-"+name, 2,
+                     configure=theme.set_control_state, neutral=neutral)
+    gui.open_assistant()
+    settle(root, .5)
+    assistant = gui.get_assistant()
+    try:
+        box = assistant.include_box
+        check_states(box, box._text_label, prefix+"-include", 2,
+                     configure=theme.set_control_state, neutral=assistant.send_button)
+    finally:
+        assistant.close()
+        settle(root, .2)
+    assert not assistant.winfo_viewable() and not assistant.working
+
+
+def compare_compact_rows(root, gui, main, prefix):
+    """Isolated layout experiment. Only the second disposable window is adjusted."""
+    from unittest.mock import patch
+    import preload_models
+    factory = preload_models.checkbox
+
+    def standard(*args, **kwargs):
+        box = factory(*args, **kwargs)
+        configure = box.configure
+
+        def standard_size(*args, **kwargs):
+            if kwargs.get("checkbox_width") == 17:
+                kwargs.update(height=24, checkbox_height=24, checkbox_width=24)
+            return configure(*args, **kwargs)
+
+        box.configure = standard_size
+        return box
+
+    with patch.object(preload_models, "checkbox", standard):
+        model_rows(root, gui, main, prefix+"-trial24")
 
 
 def check(dpi, lang):
@@ -280,6 +327,10 @@ def check(dpi, lang):
             assert not dialog.winfo_exists()
             assert len(elapsed)==1 and root.focus_get() is help_button
         model_rows(root,gui,main,prefix)
+        if dream:
+            dream_inputs(root, gui, main, prefix, help_button)
+            if dpi > 96 and os.getenv("VISIBLE_OPTIONS") == "true":
+                compare_compact_rows(root, gui, main, prefix)
         assert not attempts and not errors, (attempts,errors)
         # Keep an inert worker open while exercising the real busy controls.
         if dream:
