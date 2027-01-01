@@ -89,6 +89,38 @@ class OutputPreferencesTests(unittest.TestCase):
                 self.assertFalse(target.exists())
         self.assertEqual(validate_sbs_suffix(''), '')
 
+    def test_single_and_multiple_sources_keep_selected_precision(self):
+        import tifffile
+        from stereofine.settings import AppSettings
+        image = np.arange(32 * 64 * 3, dtype=np.uint16).reshape(32, 64, 3)
+        for count in (1, 2):
+            for key in ('tif', 'tif16'):
+                with self.subTest(count=count, key=key), tempfile.TemporaryDirectory() as directory:
+                    folder = Path(directory)
+                    sources = [SimpleNamespace(
+                        base_name=str(i), display_name=str(i), metadata_source=None,
+                        left_path=folder/f'{i}_l.tif', right_path=folder/f'{i}_r.tif',
+                        input_root=folder, sidecar_path=folder/f'{i}.sfin') for i in range(count)]
+                    saved = AppSettings.from_dict(dict(tiff_sbs=True, photos=Photos(
+                        sbs=key, sbs_suffix='_lr', enabled=False).dump()))
+                    options = BatchRunOptions(processing=ProcessingOptions(save_sidecar=False),
+                        output_folder=folder, save_anaglyph=False, photos=Photos.load(saved.photos))
+                    def process(*args, **kwargs):
+                        return SimpleNamespace(state=PairState(), analysis_record=object(),
+                            preview_pair=None, loaded_pair=SimpleNamespace(icc_profile=None))
+                    with patch('stereofine.batch.validate_source_names'), \
+                            patch('stereofine.batch.process_source', side_effect=process), \
+                            patch('stereofine.batch.render_final_pair', return_value=(image, image, None)):
+                        result = run_batch(sources, options)
+                    self.assertEqual(result.failed, [])
+                    self.assertEqual(len(result.items), count)
+                    for i, item in enumerate(result.items):
+                        self.assertEqual(item.export.sbs_path.name, f'{i}_lr.tif')
+                        pixels = tifffile.imread(item.export.sbs_path)
+                        self.assertEqual(pixels.dtype, np.uint16 if key == 'tif16' else np.uint8)
+                        if key == 'tif16':
+                            np.testing.assert_array_equal(pixels, np.concatenate((image, image), axis=1))
+
     def test_batch_skip_anaglyph_still_writes_sbs_and_cross_and_keeps_preview(self):
         source = SimpleNamespace(base_name='photo', display_name='photo', metadata_source=None,
                                  left_path=Path('source_l.jpg'), right_path=Path('source_r.jpg'))
