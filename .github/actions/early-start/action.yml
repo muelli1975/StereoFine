@@ -7,7 +7,7 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: actions/setup-python@v5
+    - uses: actions/setup-python@v6
       with:
         python-version: 3.12.10
     - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
@@ -54,7 +54,7 @@ runs:
         }
         & $python -I -B "$env:GITHUB_ACTION_PATH/../../../tests/modal_focus.py" --package
         if ($LASTEXITCODE) { throw 'Incorrect focus after a packaged error message' }
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v6
       if: always() && hashFiles('ui-results/early-start.json') != ''
       with:
         name: ${{ github.event.repository.name }}-Windows-startup
