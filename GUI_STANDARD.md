@@ -56,7 +56,7 @@ StereoFine ist die Referenz für den Zeilenabstand. Alle Maße gelten bei 100 % 
 
 ## Geltungsbereich und Nachweise
 
-- Die [lokale Normfassung 0.10](docs/Gestaltungs-und-Bedienstandard_0.10.md) entspricht dem [festen Stand in StereoFine](https://github.com/muelli1975/StereoFine/blob/8e0d1252da6f81817bb52036827ceb2e16095954/docs/Gestaltungs-und-Bedienstandard_0.10.md). Die Git-Dateikennung lautet `90a03f633439ec91d6ef7999cd6343ceb539255e`. Der Abgleich funktioniert ohne Netzwerk.
+- Die [lokale Normfassung 0.10](docs/Gestaltungs-und-Bedienstandard_0.10.md) entspricht dem [festen Stand in StereoFine](https://github.com/muelli1975/StereoFine/blob/80ab266d29675539762022d30ab98b1ce2ab050c/docs/Gestaltungs-und-Bedienstandard_0.10.md). Die Git-Dateikennung lautet `9c4a3bf6aac3c0d8093f73068f4bbfd006d340e2`. Der Abgleich funktioniert ohne Netzwerk.
 - Die Konstante `STANDARD` in [`ui_standard.py`](stereofine/ui_standard.py) nennt die Fassung des gemeinsamen Tk-Bausteins. Für Kopfzeilen und das Anwendungsfenster ist der jeweilige Aufrufer zuständig.
 - Der lokale CustomTkinter-Adapter in [`stereofine/ui_ctk.py`](stereofine/ui_ctk.py) setzt die Interaktion für zusammengesetzte Felder um. Die lokale Prüfsumme in `tests/test_ui_standard.py` erfasst seine programmspezifische Fassung.
 - Die Windows-Messung 0.5 prüft in der Messfassung zusätzliche interne Zustände. Die reguläre Fassung wird von außen auf Fensterstart, Bedienung und Schließen geprüft. Maßgeblich sind die tatsächlich ausgeführten Fälle mit Archivprüfsumme. Eine bestandene Quellprüfung lässt noch keine Aussage über den Paketstart zu.

@@ -15,7 +15,6 @@ from .i18n import aspect_label, format_exposure
 from .looks import builtin_looks, look_label
 from .sources import discover_pair_sources, discover_stereo_file_sources
 from .theme import APP_BG, PANEL_RADIUS, SECONDARY_BG, BORDER, TEXT_PRIMARY, TEXT_SECONDARY, GOLD_DARK, GOLD_LIGHT
-from .hover_menu import work_area
 
 
 class FolderSettingsDialog(AppWindow):
@@ -90,11 +89,7 @@ class FolderSettingsDialog(AppWindow):
         width, height = 620, max(350, round(frame.winfo_reqheight()/scale)+36)
         self.geometry(f'{width}x{height}')
         self.update_idletasks()
-        l, t, r, b = work_area(app)
-        px, py = app.winfo_rootx()+(app.winfo_width()-width*scale)/2, app.winfo_rooty()+(app.winfo_height()-height*scale)/2
-        import tkinter as tk
-        tk.Toplevel.geometry(self, f'{round(width*scale)}x{round(height*scale)}'
-            f'{round(max(l+8,min(r-width*scale-8,px))):+d}{round(max(t+8,min(b-height*scale-8,py))):+d}')
+        ui.place_dialog(self, 'folder', (round(width*scale), round(height*scale)))
         if app.state() != 'withdrawn':
             self.deiconify()
             self.finish_opening()

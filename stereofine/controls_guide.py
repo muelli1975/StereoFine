@@ -76,7 +76,7 @@ class ControlsGuide(AppWindow):
         chrome_height = self.winfo_reqheight() - self.content._parent_frame.winfo_reqheight()
         # Tk geometry takes client dimensions but the origin is the outer frame.
         # Reserve the DPI-scaled caption and borders before the first map.
-        frame_w = frame_h = 0
+        frame_h = 0
         if self.tk.call("tk", "windowingsystem") == "win32":
             import ctypes
             user = ctypes.windll.user32
@@ -86,7 +86,6 @@ class ControlsGuide(AppWindow):
                     return user.GetSystemMetricsForDpi(index, dpi)
                 except AttributeError:
                     return user.GetSystemMetrics(index)
-            frame_w = 2 * (metric(32) + metric(92))
             frame_h = 2 * (metric(33) + metric(92)) + metric(4)
         # Include the complete heading, outer margins and canvas clearance.
         # Compact themes can report a smaller frame before the first map.
@@ -99,9 +98,8 @@ class ControlsGuide(AppWindow):
         self.initial_content_height = content_height
         self.initial_window_size = (width, height)
         self._window_size = self.initial_window_size
-        x = round(max(l+16, min(r-width-frame_w-16, app.winfo_rootx()+(app.winfo_width()-width-frame_w)/2)))
-        y = round(max(t+8, min(b-height-frame_h-8, app.winfo_rooty()+(app.winfo_height()-height-frame_h)/2)))
-        tk.Toplevel.geometry(self, f'{width}x{height}{x:+d}{y:+d}')
+        tk.Toplevel.geometry(self, f'{width}x{height}')
+        ui.place_dialog(self, 'help', (width, height))
         self.minsize(min(520, self._reverse_window_scaling(width)),
                      min(360, self._reverse_window_scaling(height)))
         if app.state() != 'withdrawn':

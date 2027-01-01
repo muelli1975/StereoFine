@@ -391,7 +391,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         self._bind_shortcuts()
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         if sys.platform != "win32":
-            self._center_window()
+            self._fit_screen_size()
         self.after(20, self._poll_worker_messages)
         self._refresh_output_state()  # also refreshes the control states
 
@@ -3813,7 +3813,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
                 pass
         self._shortcut_help_window = None
 
-    def _center_window(self) -> None:
+    def _fit_screen_size(self) -> None:
         self.update_idletasks()
         screen_w = max(1, self.winfo_screenwidth())
         screen_h = max(1, self.winfo_screenheight())
@@ -3824,9 +3824,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         width = min(WINDOW_WIDTH, max(1, int((screen_w - 40) / scale)))
         height = min(WINDOW_HEIGHT, max(1, int((screen_h - 90) / scale)))
         self.minsize(min(1100, width), min(700, height))
-        x = max(0, (screen_w - round(width * scale)) // 2)
-        y = max(0, (screen_h - round(height * scale)) // 2)
-        self.geometry(f"{width}x{height}+{x}+{y}")
+        self.geometry(f"{width}x{height}")
 
     def _on_close(self) -> None:
         if self.busy_state != "idle":
