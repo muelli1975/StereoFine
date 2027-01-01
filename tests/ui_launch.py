@@ -1,5 +1,6 @@
 """Normal first start and restart, observed exclusively from a second process."""
 from ui_windows import *
+from ui_icons import check_icon
 from ui_review import box
 from PIL import ImageChops
 from ui_ready import sample
@@ -92,6 +93,7 @@ def observe(dpi,iteration):
             result['images'].append([stamp,change])
         result['settled']=sample(h,start)
         result['tab_seconds']=first_tab(h,result['frame'])
+        check_icon(h, APP, dpi, 'main')
         if iteration==1 and result['tab_seconds']:
             for j in range(2):
                 if not press(h,112):
@@ -111,6 +113,7 @@ def observe(dpi,iteration):
                     time.sleep(.025)
                 result.setdefault('help_seconds', []).append(round(time.monotonic() - sent, 3))
                 dh, caption, _ = dlg
+                check_icon(dh, APP, dpi, 'F1')
                 bounds = box(dh)
                 time.sleep(.35)
                 assert bounds == box(dh), ('F1 moved after opening', bounds, box(dh))

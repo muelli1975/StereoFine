@@ -40,6 +40,10 @@ def _tag_orientation_after_encoding(path: Path, orientation: int) -> None:
         entry = data[offset + 2 + 12 * index:offset + 14 + 12 * index]
         tag = struct.unpack_from(endian + "H", entry)[0]
         entries[tag] = entry
+    # OpenCV may omit ExtraSamples when writing BGRA. The fourth channel
+    # here is associated alpha (all RGB samples are below alpha). Preserve compressed strips.
+    if 277 in entries and struct.unpack_from(endian + "H", entries[277], 8)[0] == 4:
+        entries[338] = struct.pack(endian + "HHIHxx", 338, 3, 1, 1)
     entries[274] = struct.pack(endian + "HHI", 274, 3, 1) + struct.pack(endian + "H", orientation) + b"\0\0"
     struct.pack_into(endian + "I", data, 4, len(data))
     data += struct.pack(endian + "H", len(entries))
