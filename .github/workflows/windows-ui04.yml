@@ -149,6 +149,7 @@ jobs:
       run: test "$(git ls-files 'docs/*Gestaltungs-und-Bedienstandard_*.md' | wc -l)" -eq 1
     - run: python3 tests/test_portable_layout.py -v
     - run: python3 tests/test_ui_actions.py -v
+    - run: python3 tests/test_ui_evidence.py -v
     - run: python3 tests/test_log_retention.py -v
     - run: python3 tests/test_package_sources.py -v
     - name: Parse shared package test actions before pinning them

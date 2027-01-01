@@ -10,7 +10,7 @@ from time import monotonic, perf_counter, sleep
 import traceback
 
 from PIL import ImageChops, ImageGrab
-from ui_evidence import check_speed, check_window, digest
+from ui_evidence import check_speed, check_window, digest, assess_startup, ROUNDS
 
 # Use the tested program's own DPI and window helpers, also when called remotely.
 sys.path.insert(0, str(Path("tests").resolve()))
@@ -113,9 +113,9 @@ def measure(row, active):
         assert all(row[t][k] for t in ("first", "settled")
                    for k in ("foreground", "focus", "active", "enabled", "responded"))
         if active:
-            check_speed(row, reference)
+            check_speed(row)
         else:
-            check_window(row, reference)
+            check_window(row)
     finally:
         for win, _, _ in windows(process.pid):
             u.PostMessageW(win, 16, 0, 0)
@@ -132,26 +132,36 @@ def run():
     rows = []
     try:
         for active, order in ((False, (96, 120, 144)), (True, (120, 144, 96))):
-            for dpi in order:
-                scale(dpi)
-                assert info()[:2] == (1920, 1080)
-                settings.unlink(missing_ok=True)
-                for i in (0, 1):
-                    if i and APP in ("Freeda", "AnaChroma"):
-                        settings.write_text('{"language":"en","schema_version":2}', encoding="utf-8")
-                    row = dict(target=dpi, iteration=i, immediate=active, existing=settings.exists())
-                    rows.append(row)
-                    try:
-                        assert row["existing"] == bool(i)
-                        measure(row, active)
-                    except Exception:
-                        row["error"] = traceback.format_exc()
-                    print("EARLY", json.dumps(row), flush=True)
-                    (out / "early-start.json").write_text(
-                        json.dumps(dict(build=build, rows=rows), indent=2), encoding="utf-8")
+            protocol = 'immediate' if active else 'passive'
+            series = []
+            for name in ROUNDS:
+                records = []
+                series.append(records)
+                for dpi in order:
+                    scale(dpi)
+                    assert info()[:2] == (1920, 1080)
+                    settings.unlink(missing_ok=True)
+                    for i in (0, 1):
+                        if i and APP in ("Freeda", "AnaChroma"):
+                            settings.write_text('{"language":"en","schema_version":2}', encoding="utf-8")
+                        row = dict(target=dpi, iteration=i, immediate=active, existing=settings.exists(),
+                                   round=name, exe_sha256=sha)
+                        records.append(row)
+                        rows.append(row)
+                        try:
+                            assert row["existing"] == bool(i)
+                            measure(row, active)
+                        except Exception:
+                            row["error"] = traceback.format_exc()
+                            raise
+                        finally:
+                            print("EARLY", json.dumps(row), flush=True)
+                            (out / "early-start.json").write_text(
+                                json.dumps(dict(build=build, rows=rows), indent=2), encoding="utf-8")
+            assess_startup(out, series, reference, build, protocol, order)
     finally:
         scale(96)
-    assert digest(exe) == sha and len(rows) == 12 and not any("error" in r for r in rows)
+    assert digest(exe) == sha and len(rows) == 12 * len(ROUNDS)
 
 
 if __name__ == "__main__":
