@@ -105,7 +105,8 @@ def save_case(app, root, name, timing, mode, tiff=False, detail=False, fresh=Fal
     pump(app, lambda: native_ready(app))
     app.preview_mode.set(mode)
     app._on_preview_mode_changed()
-    app.tiff_sbs.set(tiff)
+    from stereofine.photo_profiles import Photos
+    app.settings.photos=Photos(sbs="tif16" if tiff else "jpg95").dump()
     destination = root/name
     app._effective_output_folder = lambda _root: destination
     gate = threading.Event()

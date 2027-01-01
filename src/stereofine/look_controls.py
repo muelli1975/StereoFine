@@ -368,7 +368,7 @@ class LookControlsMixin:
             (self.analysis_method,fresh.analysis_method), (self.output_aspect,fresh.default_aspect),
             (self.color_match_enabled,fresh.color_match_enabled),
             (self.gray_anaglyph,fresh.gray_anaglyph), (self.save_cross,fresh.save_cross),
-            (self.tiff_sbs,fresh.tiff_sbs), (self.save_anaglyph,fresh.save_anaglyph),
+            (self.save_anaglyph,fresh.save_anaglyph),
             (self.append_deviation_to_filename,fresh.append_deviation_to_filename),
             (self.use_custom_sbs_suffix,fresh.use_custom_sbs_suffix),
             (self.look_enabled,False), (self.look_strength,100),

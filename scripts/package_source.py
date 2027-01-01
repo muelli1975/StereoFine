@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIRECTORIES = {"src", "assets", "tests", "experiments", "docs", "licenses", "scripts", "native", ".github"}
-FILES = {".gitignore", ".gitattributes", "AGENTS.md", "DESIGN_STANDARD_STEREOTOOLS.txt", "StereoFine.py", "StereoFine.spec",
+FILES = {".gitignore", ".gitattributes", "AGENTS.md", "GUI_STANDARD.md", "StereoFine.py", "StereoFine.spec",
          "version_info.txt", "build_windows.ps1", "requirements-lock.txt", "requirements-build.txt", "requirements-heif.txt",
          "README.md", "README_DE.md", "LICENSE.txt", "THIRD_PARTY_NOTICES.md",
          "BUILD_WINDOWS.md"}

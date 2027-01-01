@@ -1,4 +1,5 @@
 """Native depth, profile, final-crop colour and momentary-view regressions."""
+from stereofine.photo_profiles import Photos
 from copy import deepcopy
 import ctypes as C
 from pathlib import Path
@@ -61,7 +62,7 @@ class TiffDepthTests(unittest.TestCase):
             for dtype in (np.uint8, np.uint16):
                 left = np.random.default_rng(4).integers(0, np.iinfo(dtype).max+1, (40, 80, 3), dtype=dtype)
                 right = np.flip(left, axis=1).copy()
-                result = save_pair_outputs(left, right, root/np.dtype(dtype).name, 'photo', tiff_sbs=True,
+                result = save_pair_outputs(left, right, root/np.dtype(dtype).name, 'photo', photos=Photos(sbs="tif16" if dtype==np.uint16 else "tif"),
                                            icc_profile=profile, save_cross=True)
                 np.testing.assert_array_equal(tifffile.imread(result.sbs_path), np.concatenate([left,right], axis=1))
                 with tifffile.TiffFile(result.sbs_path) as image:
@@ -88,8 +89,8 @@ class TiffDepthTests(unittest.TestCase):
             self.assertEqual(pair.left.dtype, np.uint16)
             np.testing.assert_array_equal(pair.left, a.astype(np.uint16)*257)
             np.testing.assert_array_equal(pair.right, b)
-            self.assertEqual(AppSettings.from_dict({'tiff_sbs':True}).tiff_sbs, True)
-            self.assertFalse(AppSettings.from_dict({}).tiff_sbs)
+            self.assertEqual(Photos.load(AppSettings.from_dict({'tiff_sbs':True}).photos).sbs, 'tif16')
+            self.assertEqual(Photos.load(AppSettings.from_dict({}).photos).sbs, "jpg95")
 
     def test_profile_conversion_retains_more_than_256_levels(self):
         profile = linear_rgb_profile()

@@ -110,7 +110,6 @@ def save_pair_outputs(
     output_mode: OutputMode = "both",
     gray_anaglyph: bool = False,
     save_cross: bool = False,
-    tiff_sbs: bool = False,
     sbs_suffix: str = "_sbs",
     icc_profile: bytes | None = None,
     metadata_source: Path | None = None,
@@ -129,9 +128,8 @@ def save_pair_outputs(
     sbs_suffix = validate_sbs_suffix(sbs_suffix)
     result = ExportResult()
     output_stem = base_name + deviation_filename_suffix(filename_deviation_permille)
-    legacy_tiff = tiff_sbs and photos is None
     if photos is None:
-        photos = Photos(sbs="tif" if tiff_sbs else "jpg95", sbs_suffix=sbs_suffix)
+        photos = Photos(sbs_suffix=sbs_suffix)
     sbs, ana, cross = photos.paths(folder, output_stem, save_cross)
     if output_mode in {"both", "sbs"}:
         result.sbs_path = sbs
@@ -173,8 +171,7 @@ def save_pair_outputs(
         check_cancelled()
         if key in ("tif", "tif16", "png16"):
             convert = high if key.endswith("16") else to_uint8_output
-            if not (legacy_tiff and kind == "SBS"):
-                first, second = convert(first), convert(second)
+            first, second = convert(first), convert(second)
             pair = np.concatenate((first, second), axis=1)
             if key == "png16":
                 write_photo(path, pair, key, icc_profile)

@@ -74,7 +74,6 @@ class BatchRunOptions:
     output_folder: Path | None = None
     gray_anaglyph: bool = False
     save_cross: bool = False
-    tiff_sbs: bool = False
     preview_mode: str = "Farbig"
     report_path: Path | None = None
     language: str = "de"
@@ -322,7 +321,6 @@ def _run_batch(source_list, options, cancellation, progress, activity, pool, wor
                 output_mode="both" if options.save_anaglyph else "sbs",
                 gray_anaglyph=options.gray_anaglyph,
                 save_cross=options.save_cross,
-                tiff_sbs=options.tiff_sbs,
                 photos=options.photos,
                 sbs_suffix=options.sbs_suffix,
                 icc_profile=getattr(_render_info, 'output_icc_profile', processed.loaded_pair.icc_profile),

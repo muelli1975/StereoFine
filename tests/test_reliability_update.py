@@ -329,7 +329,7 @@ class ReliabilityUpdateTests(unittest.TestCase):
         app=test_preview_stability.PreviewStabilityTests().app(); app.settings=AppSettings()
         values=dict(analysis_method='AKAZE',color_match_enabled=False,output_aspect='original',
                     use_input_subfolder=True,append_deviation_to_filename=False,gray_anaglyph=False,
-                    save_cross=False,tiff_sbs=False,save_anaglyph=True,use_custom_sbs_suffix=False)
+                    save_cross=False,save_anaglyph=True,use_custom_sbs_suffix=False)
         for key,value in values.items(): setattr(app,key,SimpleNamespace(get=lambda value=value:value))
         app._schedule_state_save=lambda **kw:None; app._refresh_preview=lambda:None
         app._t=lambda key,**kw:key

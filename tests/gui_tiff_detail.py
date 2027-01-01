@@ -148,8 +148,9 @@ def main():
                     app.current.loaded_pair=LoadedStereoPair(
                         pixels,pixels.copy(),old.left_path,old.right_path,'pair',w,h,w,h,w,h)
                     app._sync_vars_from_current();app._refresh_preview();app._refresh_control_states()
-                    app.tiff_sbs.set(True);app._persist_settings()
-                    assert app.settings.tiff_sbs
+                    from stereofine.photo_profiles import Photos
+                    app.settings.photos=Photos(sbs="tif16").dump();app._persist_settings()
+                    assert app._photo_options().sbs == "tif16"
                     dialog = app._open_photos()
                     assert dialog.sbs.get() == dialog.labels['tif16']
                     dialog.cancel_button.invoke()
@@ -311,7 +312,8 @@ def main():
                     app.use_custom_sbs_suffix.set(not anaglyph)
                     app.sbs_suffix_display.set(suffix)
                     app._on_export_options_changed()
-                    app.tiff_sbs.set(tiff);app.save_current_result()
+                    from stereofine.photo_profiles import Photos
+                    app.settings.photos=Photos(sbs="tif16" if tiff else "jpg95").dump();app.save_current_result()
                     pump(app,lambda:app.busy_state=='idle',timeout=45)
                     np.testing.assert_array_equal(np.asarray(app._preview_pil),np.asarray(stable))
                     assert app.current is session and app._native_cache is cache

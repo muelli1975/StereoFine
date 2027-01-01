@@ -26,6 +26,26 @@ def preview_border_px(displayed_image_width: int) -> int:
     width = max(0, int(displayed_image_width))
     return max(16, round(width * 0.030) + 2)
 
+
+def preview_size(image_size, viewport):
+    """Fit in physical display pixels, reserving the complete black surround."""
+    iw, ih = image_size
+    w, h = (max(1, int(n)) for n in viewport)
+    # A monotone search avoids rounding oscillations around the 3% boundary.
+    low, high = 0., min(w/iw, h/ih)
+    for _ in range(40):
+        factor = (low + high)/2
+        size = (max(1, round(iw*factor)), max(1, round(ih*factor)))
+        border = preview_border_px(size[0])
+        if size[0] + 2*border <= w and size[1] + 2*border <= h:
+            low = factor
+        else:
+            high = factor
+    size = (max(1, round(iw*low)), max(1, round(ih*low)))
+    border = preview_border_px(size[0])
+    return size, border
+
+
 TRAFFIC_GREEN = "#3fa34d"
 TRAFFIC_ORANGE = "#d89000"
 TRAFFIC_RED = "#d24a43"

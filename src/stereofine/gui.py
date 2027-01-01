@@ -103,7 +103,7 @@ from .theme import (
     TRAFFIC_GREEN,
     TRAFFIC_ORANGE,
     TRAFFIC_RED,
-    preview_border_px,
+    preview_size,
 )
 from .worker import CancellationToken, WorkerManager, WorkerMessageKind
 
@@ -297,7 +297,6 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         self._last_anaglyph_preview_mode = "Farbig"
         self.gray_anaglyph = ctk.BooleanVar(value=self.settings.gray_anaglyph)
         self.save_cross = ctk.BooleanVar(value=self.settings.save_cross)
-        self.tiff_sbs = ctk.BooleanVar(value=self.settings.tiff_sbs)
         self.save_anaglyph = ctk.BooleanVar(value=self.settings.save_anaglyph)
         self.use_custom_sbs_suffix = ctk.BooleanVar(value=self.settings.use_custom_sbs_suffix)
         self.sbs_suffix_display = ctk.StringVar(value=suffix_label(self.settings.sbs_suffix, self.settings.language))
@@ -416,6 +415,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             if self.current is None and self._preview_pil is None:
                 self._load_start_image(start_pair)
                 self.update_idletasks()
+            ui.fit_initial_position(self)
             self.attributes("-alpha", 1.0)
 
     # ------------------------------------------------------------------
@@ -1538,7 +1538,6 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         self.settings.append_deviation_to_filename = bool(self.append_deviation_to_filename.get())
         self.settings.gray_anaglyph = bool(self.gray_anaglyph.get())
         self.settings.save_cross = bool(self.save_cross.get())
-        self.settings.tiff_sbs = bool(self.tiff_sbs.get())
         self.settings.save_anaglyph = bool(self.save_anaglyph.get())
         self.settings.use_custom_sbs_suffix = bool(self.use_custom_sbs_suffix.get())
         option = getattr(self, 'show_deviation_points', None)
@@ -1635,8 +1634,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         self._refresh_control_states()
 
     def _photo_options(self):
-        photos = (Photos.load(self.settings.photos) if self.settings.photos
-                  else Photos(sbs="tif16" if self.tiff_sbs.get() else "jpg95"))
+        photos = Photos.load(self.settings.photos)
         return replace(photos, enabled=bool(self.save_anaglyph.get()), sbs_suffix=self._effective_sbs_suffix())
 
     def _open_photos(self):
@@ -1646,7 +1644,6 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
 
         def accept(photos, flags, wiggle):
             self.settings.photos = photos.dump()
-            self.tiff_sbs.set(photos.sbs in {"tif", "tif16"})
             self.save_anaglyph.set(photos.enabled)
             for key, var in variables.items():
                 var.set(flags[key])
@@ -2597,21 +2594,12 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
 
     @staticmethod
     def _image_bounds(width: int, height: int) -> tuple[int, int]:
-        if width < 300 or height < 300:
+        if width <= 1 or height <= 1:
             width = max(300, WINDOW_WIDTH - SIDEBAR_WIDTH)
             height = max(300, WINDOW_HEIGHT)
 
-        # The black preview border is outside the image and must never cover the
-        # image edge.  Reserve enough room for the shared Stereo-Tool rule
-        # (3% of displayed image width + 2 px, minimum 16 px) before scaling
-        # the image.  The previous modular code subtracted only 40 px total and
-        # added the dynamic border afterwards; at normal window sizes that could
-        # clip the complete 30‰ Floating-Window area on screen.
-        border_reserve = preview_border_px(width)
-        return (
-            max(200, width - border_reserve * 2),
-            max(200, height - border_reserve * 2),
-        )
+        # Cache the complete viewport. The final image aspect determines its surround.
+        return width, height
 
     def _build_fitted_preview_base(self, loaded: LoadedStereoPair, state: PairState) -> PreviewBasePair:
         return self._fit_preview_base(loaded, state, self._preview_bounds())
@@ -2707,13 +2695,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         if source_image is None:
             return
 
-        max_width, max_height = self._preview_bounds()
-        source_w, source_h = source_image.size
-        scale = min(max_width / max(1, source_w), max_height / max(1, source_h))
-        display_size = (
-            max(1, int(round(source_w * scale))),
-            max(1, int(round(source_h * scale))),
-        )
+        display_size, border = preview_size(source_image.size, self._preview_bounds())
         image = self._preview_display_cache.scaled(source_image, display_size, resampling)
 
         # Overlays belong to the visible preview and therefore stay crisp and
@@ -2746,7 +2728,6 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         if draft is not None:
             image = self._decorate_geometry_draft(image, draft)
 
-        border = preview_border_px(display_size[0])
         self.preview_label.grid_configure(padx=border, pady=border)
         scaling = self.preview_label._get_widget_scaling()
         logical_size = (image.width / scaling, image.height / scaling)
@@ -2927,8 +2908,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             output_folder=output_folder,
             gray_anaglyph=bool(self.gray_anaglyph.get()),
             save_cross=bool(self.save_cross.get()),
-            tiff_sbs=bool(self.tiff_sbs.get()),
-            photos=self._photo_options() if self.settings.photos else None,
+            photos=self._photo_options(),
             save_anaglyph=bool(self.save_anaglyph.get()),
             sbs_suffix=self._effective_sbs_suffix(),
             preview_mode=self.preview_mode.get(),
@@ -2971,8 +2951,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             output_folder=output_folder,
             gray_anaglyph=bool(self.gray_anaglyph.get()),
             save_cross=bool(self.save_cross.get()),
-            tiff_sbs=bool(self.tiff_sbs.get()),
-            photos=self._photo_options() if self.settings.photos else None,
+            photos=self._photo_options(),
             save_anaglyph=bool(self.save_anaglyph.get()),
             sbs_suffix=self._effective_sbs_suffix(),
             preview_mode=self.preview_mode.get(),

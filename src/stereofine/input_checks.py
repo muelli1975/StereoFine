@@ -1,6 +1,7 @@
 """Run actual packaged input/session checks without creating a GUI or user state."""
 from __future__ import annotations
 
+from .photo_profiles import Photos
 import hashlib
 import json
 from pathlib import Path
@@ -108,7 +109,7 @@ def check_inputs(destination: Path, fixtures: Path) -> None:
             if dtype==np.uint16:
                 assert len(np.unique(converted))>256
             result=save_pair_outputs(master,master,root/'native-output',np.dtype(dtype).name,
-                                     tiff_sbs=True,icc_profile=profile,save_cross=True)
+                                     photos=Photos(sbs="tif16" if dtype==np.uint16 else "tif"),icc_profile=profile,save_cross=True)
             np.testing.assert_array_equal(tifffile.imread(result.sbs_path),
                                           np.concatenate([master,master],axis=1))
             with tifffile.TiffFile(result.sbs_path) as image:

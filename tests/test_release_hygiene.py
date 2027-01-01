@@ -116,8 +116,6 @@ class ReleaseHygieneTests(unittest.TestCase):
         self.assertIn("ACTIVITY_SPINNER_PERIOD_SEC = 1.0", gui_source)
         self.assertIn("ACTIVITY_MIN_VISIBLE_MS = 200", gui_source)
         self.assertIn("_ensure_status_widgets", gui_source)
-        self.assertIn("border_reserve = preview_border_px(width)", gui_source)
-        self.assertIn("width - border_reserve * 2", gui_source)
         self.assertNotIn("CTkScrollableFrame(window", gui_source)
 
     def test_f_shortcut_toggles_existing_favorite_action(self):

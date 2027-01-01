@@ -1,4 +1,5 @@
 """Persistent export choices, portable suffixes and independent previews."""
+from stereofine.photo_profiles import Photos
 from copy import deepcopy
 from pathlib import Path
 from types import SimpleNamespace
@@ -68,10 +69,10 @@ class OutputPreferencesTests(unittest.TestCase):
             left = rng.integers(0, np.iinfo(dtype).max, (12, 18, 3), dtype=dtype)
             with tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
-                reference = save_pair_outputs(left, left, root/'reference', 'photo', tiff_sbs=tiff,
+                reference = save_pair_outputs(left, left, root/'reference', 'photo', photos=Photos(sbs="tif16" if tiff else "jpg95"),
                                               filename_deviation_permille=30, save_cross=True)
                 for index, suffix in enumerate([s for s, _ in SBS_SUFFIXES]+['', '_custom']):
-                    actual = save_pair_outputs(left, left, root/str(index), 'photo', tiff_sbs=tiff,
+                    actual = save_pair_outputs(left, left, root/str(index), 'photo', photos=Photos(sbs="tif16" if tiff else "jpg95", sbs_suffix=suffix),
                         filename_deviation_permille=30, save_cross=True, sbs_suffix=suffix)
                     extension = 'tif' if tiff else 'jpg'
                     self.assertEqual(actual.sbs_path.name, f'photo_030{suffix}.{extension}')

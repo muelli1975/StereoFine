@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from stereofine.photo_profiles import Photos
 import json
 import sys
 import tempfile
@@ -84,7 +85,7 @@ class FoundationTests(unittest.TestCase):
                     if ext == "tif":
                         self.assertEqual(pair.icc_profile, profile)
                     result = save_pair_outputs(pair.left, pair.right, root, ext, output_mode="sbs",
-                                               tiff_sbs=True, icc_profile=pair.icc_profile)
+                                               photos=Photos(sbs="tif16"), icc_profile=pair.icc_profile)
                     with tifffile.TiffFile(result.sbs_path) as saved:
                         full = saved.asarray()
                         self.assertEqual(full.dtype, np.uint16)
@@ -1359,8 +1360,7 @@ class GuiIntegrationLogicTests(unittest.TestCase):
         app._init_native_preview()
         for frame_w, frame_h in ((1400, 850), (1100, 700), (900, 600), (640, 480)):
             app.preview_frame = Frame(frame_w, frame_h)
-            bound_w, bound_h = app._preview_bounds()
-            border = gui.preview_border_px(bound_w)
+            (bound_w, bound_h), border = gui.preview_size((1920, 1080), app._preview_bounds())
             self.assertLessEqual(bound_w + border * 2, frame_w)
             self.assertLessEqual(bound_h + border * 2, frame_h)
             # The design-standard border always exceeds the maximum 30‰

@@ -28,7 +28,6 @@ class AppSettings:
     append_deviation_to_filename: bool = False
     gray_anaglyph: bool = False
     save_cross: bool = False
-    tiff_sbs: bool = False
     save_anaglyph: bool = True
     use_custom_sbs_suffix: bool = False
     sbs_suffix: str = "_cs"
@@ -55,7 +54,6 @@ class AppSettings:
         self.append_deviation_to_filename = bool(self.append_deviation_to_filename)
         self.gray_anaglyph = bool(self.gray_anaglyph)
         self.save_cross = bool(self.save_cross)
-        self.tiff_sbs = bool(self.tiff_sbs)
         self.save_anaglyph = bool(self.save_anaglyph)
         self.use_custom_sbs_suffix = bool(self.use_custom_sbs_suffix)
         from .state import LookState
@@ -82,6 +80,10 @@ class AppSettings:
         if (data.get("schema_version", 1) != SETTINGS_SCHEMA_VERSION
                 and not values["use_custom_sbs_suffix"] and data.get("sbs_suffix") == "_sbs"):
             values["sbs_suffix"] = "_cs"
+        # Read the former preference once. Explicit profiles always win.
+        if not values["photos"] and data.get("tiff_sbs") is True:
+            from .photo_profiles import Photos
+            values["photos"] = Photos(sbs="tif16").dump()
         return cls(**values).normalize()
 
     def to_dict(self) -> dict[str, Any]:

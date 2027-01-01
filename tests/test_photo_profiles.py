@@ -62,3 +62,31 @@ class TestOutputs(unittest.TestCase):
             np.testing.assert_array_equal(tifffile.imread(result.sbs_path), np.concatenate((a, b), axis=1))
             png = cv2.imdecode(np.fromfile(result.cross_path, dtype=np.uint8), cv2.IMREAD_UNCHANGED)
             np.testing.assert_array_equal(png[:, :, ::-1], np.concatenate((b, a), axis=1))
+
+
+class SavedPrecision(unittest.TestCase):
+    def test_preference_to_file(self):
+        from dataclasses import asdict
+        import numpy as np
+        import tifffile
+        from stereofine.settings import AppSettings
+        from stereofine.export import save_pair_outputs
+        for key in (None, 'tif', 'tif16'):
+            data = {'tiff_sbs': True}
+            if key:
+                data['photos'] = Photos(sbs=key).dump()
+            saved = asdict(AppSettings.from_dict(data))
+            self.assertNotIn('tiff_sbs', saved)
+            profile = Photos.load(AppSettings.from_dict(saved).photos)
+            self.assertEqual(profile.sbs, key or 'tif16')
+            for dtype in (np.uint8, np.uint16):
+                left = np.arange(3072).astype(dtype).reshape(32, 32, 3)
+                right = left[:, ::-1].copy()
+                with tempfile.TemporaryDirectory() as folder:
+                    output = save_pair_outputs(left, right, Path(folder), 'sample',
+                                               photos=profile, output_mode='sbs')
+                    pixels = tifffile.imread(output.sbs_path)
+                    self.assertEqual(pixels.dtype, np.uint8 if key == 'tif' else np.uint16)
+                    if key != 'tif':
+                        expected = np.concatenate((left, right), axis=1).astype(np.uint16)
+                        np.testing.assert_array_equal(pixels, expected * (257 if dtype == np.uint8 else 1))
