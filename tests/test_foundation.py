@@ -1556,7 +1556,7 @@ class ReleaseEdgeCaseTests(unittest.TestCase):
         self.assertEqual(tr.message("max_samples muss mindestens 1 sein."), "max_samples must be at least 1.")
         self.assertEqual(
             tr.message("Halbbilder haben unterschiedliche Datentypen: uint8 != uint16"),
-            "Half-images have different data types: uint8 != uint16",
+            "Views have different data types: uint8 != uint16",
         )
         self.assertEqual(
             tr.message("Unbekannte Stereoquelle: mystery"),

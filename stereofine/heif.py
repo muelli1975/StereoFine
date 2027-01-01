@@ -57,7 +57,7 @@ def decode_heif(path: Path) -> tuple[list[np.ndarray], dict]:
                         raise ValueError('Inconsistent HEIF image dimensions.')
                     images.append(sdr_rgb(image))
             if count == 2 and images[0].shape != images[1].shape:
-                raise ValueError('HEIF half-images have different dimensions.')
+                raise ValueError('HEIF views have different dimensions.')
             return images, report
     except (OSError, ValueError, KeyError, TypeError, ImageCms.PyCMSError, subprocess.SubprocessError) as exc:
         raise InputError(f'HEIF-Datei konnte nicht geladen werden: {path}: {exc}') from exc
