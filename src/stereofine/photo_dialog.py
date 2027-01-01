@@ -6,6 +6,7 @@ from .app_dialogs import cancel_dialog_timers
 
 from . import ui_standard as ui, ui_ctk as widgets
 from .dialog_buttons import DialogButton
+from .resources import asset_path
 from .photo_profiles import Photos, PROFILES, ANA
 from .theme import (APP_BG as BG_MAIN, PANEL_BG as PANEL, HOVER_BG as PANEL_HOVER,
                     TEXT_PRIMARY as TEXT, SECONDARY_BG as INPUT_BG, BORDER, TEXT_DISABLED)
@@ -24,12 +25,9 @@ class PhotoDialog(ctk.CTkToplevel):
         self.attributes('-alpha', 0)
         self.transient(owner)
         self.configure(fg_color=BG_MAIN)
-        self.app_dir = getattr(owner, 'app_dir', Path(__file__).resolve().parents[2])
         self.tr = getattr(owner, 'tr', None)
         if self.tk.call('tk', 'windowingsystem') == 'win32':
-            icon = self.app_dir / 'assets' / (__package__.split('.')[-1] + '.ico')
-            if icon.is_file():
-                self.iconbitmap(str(icon))
+            self.iconbitmap(str(asset_path('stereofine.ico')))
         self.wiggle = wiggle
         self.accept = accept
         self.en = language == 'en'
