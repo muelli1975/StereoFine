@@ -1,6 +1,7 @@
 """Program-owned CustomTkinter windows with the native application icon."""
 from pathlib import Path
 import customtkinter as ctk
+from .app_dialogs import cancel_dialog_timers
 
 from .resources import asset_path
 from .titlebar import restyle_tk_titlebar
@@ -8,6 +9,10 @@ from .titlebar import restyle_tk_titlebar
 
 class AppWindow(ctk.CTkToplevel):
     _deactivate_windows_window_header_manipulation = True
+
+    def destroy(self):
+        cancel_dialog_timers(self)
+        super().destroy()
 
     def iconbitmap(self, bitmap=None, default=None):
         # CTk 5.2 queues its packaged icon even after a custom icon was set.

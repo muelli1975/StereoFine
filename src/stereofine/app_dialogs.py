@@ -116,6 +116,22 @@ class ActionDialog(ui.DialogPlacement, simpledialog.Dialog):
         self.result = self.entry.get() if self.has_entry else True
 
 
+def cancel_dialog_timers(dialog):
+    # Tk removes the Python commands on destruction but leaves their Tcl timers
+    # queued. A newly opened dialog can reuse a command name before it fires.
+    stack = [dialog]
+    commands = set()
+    while stack:
+        widget = stack.pop()
+        commands.update(widget._tclCommands or ())
+        stack.extend(widget.children.values())
+    for timer in dialog.tk.splitlist(dialog.tk.call('after', 'info')):
+        script, _ = dialog.tk.call('after', 'info', timer)
+        if script in commands:
+            # Keep command deletion with the owning widget's destroy().
+            dialog.tk.call('after', 'cancel', timer)
+
+
 def askyesno(title, message, *, parent, language, action):
     english = language == 'en'
     return bool(ActionDialog(parent, title, message, action[english], 'Cancel' if english else 'Abbrechen').result)
