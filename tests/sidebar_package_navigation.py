@@ -87,6 +87,11 @@ def measure_inputs(root, gui, prefix, mode):
             settle(root, .1)
             check_states(root.logo_mm_entry, root.logo_mm_entry._entry, prefix+"-logo", 0)
         finally:
+            # The collapsed margin and size settings are above the logo section.
+            # Reach them through the sidebar before hiding the expanded rows.
+            gui.ui_widgets.reveal(root.precision_button)
+            settle(root, .15)
+            visible(root.precision_button)
             root.margin_mode_var.set(margin)
             root.layout_var.set(layout)
             root.caption_unit_var.set(caption_unit)
@@ -100,6 +105,10 @@ def measure_inputs(root, gui, prefix, mode):
             if expand:
                 root._toggle_print_precision()
     settle(root, .25)
+    canvas = root.sidebar._parent_canvas
+    print("SIDEBAR RESTORED", prefix, mode, root.sidebar.winfo_viewable(), canvas.yview(),
+          canvas.bbox("all"), canvas.winfo_height(), root.sidebar.winfo_geometry(), flush=True)
+    assert root.sidebar.winfo_viewable() and canvas.winfo_viewable()
 
 
 def check(dpi, lang):
@@ -309,6 +318,8 @@ def check(dpi, lang):
                 root._refresh_control_states()
                 settle(root, .12)
         loaded = walk("loaded")
+        if app == "Freeda":
+            assert loaded == walked, (prefix, len(loaded), len(walked))
         if __import__("os").environ.get("VISIBLE_OPTIONS") == "true":
             from visible_choices import verify_choices
             verify_choices(root,loaded,prefix+"-loaded")
