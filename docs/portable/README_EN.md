@@ -122,7 +122,7 @@ Without a saved folder default, browsing to an image without its own orientation
 
 View zoom only changes the preview. Crop zoom determines the exported image area. N/F labels use the same values and formatting as the status display. The markers show the corresponding image evidence, with a question mark when its location is uncertain. View and measurement annotations stay in the preview.
 
-Look sources and terms: [CREDITS](assets/luts/CREDITS.md).
+Look sources and terms: [CREDITS](Source/assets/luts/CREDITS.md).
 
 ## Input and output
 

@@ -122,7 +122,7 @@ Ohne gespeicherte Ordnervorgabe übernimmt ein Bild beim Blättern die Ausrichtu
 
 Der Ansichtszoom verändert ausschließlich die Vorschau. Der Beschnittzoom bestimmt den ausgegebenen Bildausschnitt. Bei N/F stehen dieselben Werte wie im Status. Die Kreuze markieren die zugehörigen Bildstellen. Ein Fragezeichen kennzeichnet eine unsichere Punktposition. Ansichts- und Messmarkierungen bleiben in der Vorschau.
 
-Quellen und Lizenzen der Looks: [CREDITS](assets/luts/CREDITS.md).
+Quellen und Lizenzen der Looks: [CREDITS](Source/assets/luts/CREDITS.md).
 
 ## Eingabe und Ausgabe
 
