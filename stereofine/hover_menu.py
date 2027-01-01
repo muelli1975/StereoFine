@@ -11,7 +11,7 @@ from . import ui_standard as ui
 import customtkinter as ctk
 from .app_window import AppWindow
 
-from .theme import SECONDARY_BG, HOVER_BG, BORDER, TEXT_PRIMARY, GOLD_LIGHT
+from .theme import SECONDARY_BG, HOVER_BG, TEXT_PRIMARY, GOLD_LIGHT
 
 
 def work_area(widget):
@@ -67,7 +67,7 @@ class HoverOptionMenu(ui_widgets.CTkOptionMenu):
             return
         window = AppWindow(self.winfo_toplevel())
         window.withdraw(); window.overrideredirect(True)
-        window.configure(fg_color=BORDER)
+        window.configure(fg_color=ui.MENU_EDGE)
         self.popup = window
         values = self.cget('values')
         scale = self._get_widget_scaling()
