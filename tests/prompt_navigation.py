@@ -161,11 +161,10 @@ def model_rows(root, gui, main, prefix):
         # Include both ends of the scrolled list and the compact Dreamhild
         # layout. No state change may move the caption or its click target.
         edge = check.cget("checkbox_width")
-        if prefix.endswith("-trial24"):
-            assert edge == 24 and box.winfo_width() == box.winfo_height() == round(check._apply_widget_scaling(24))
-            assert check.winfo_height() >= box.winfo_height()
         assert edge == check.cget("checkbox_height") and check.cget("corner_radius")==2
-        assert edge == 24 or (app == "Dreamhild" and edge == 17), (prefix, name, edge)
+        assert edge == 24, (prefix, name, edge)
+        assert box.winfo_width() == box.winfo_height() == round(check._apply_widget_scaling(edge))
+        assert check.winfo_height() >= box.winfo_height()
         assert all(abs(v-check._apply_widget_scaling(edge))<=1
                    for v in (box.winfo_width(),box.winfo_height())), (prefix,name,edge,sizes)
         before = bool(var.get())
@@ -238,28 +237,6 @@ def dream_inputs(root, gui, main, prefix, neutral):
     assert not assistant.winfo_viewable() and not assistant.working
 
 
-def compare_compact_rows(root, gui, main, prefix):
-    """Isolated layout experiment. Only the second disposable window is adjusted."""
-    from unittest.mock import patch
-    import preload_models
-    factory = preload_models.checkbox
-
-    def standard(*args, **kwargs):
-        box = factory(*args, **kwargs)
-        configure = box.configure
-
-        def standard_size(*args, **kwargs):
-            if kwargs.get("checkbox_width") == 17:
-                kwargs.update(height=24, checkbox_height=24, checkbox_width=24)
-            return configure(*args, **kwargs)
-
-        box.configure = standard_size
-        return box
-
-    with patch.object(preload_models, "checkbox", standard):
-        model_rows(root, gui, main, prefix+"-trial24")
-
-
 def check(dpi, lang):
     import ctypes
     import tkinter as tk
@@ -329,8 +306,6 @@ def check(dpi, lang):
         model_rows(root,gui,main,prefix)
         if dream:
             dream_inputs(root, gui, main, prefix, help_button)
-            if dpi > 96 and os.getenv("VISIBLE_OPTIONS") == "true":
-                compare_compact_rows(root, gui, main, prefix)
         assert not attempts and not errors, (attempts,errors)
         # Keep an inert worker open while exercising the real busy controls.
         if dream:
