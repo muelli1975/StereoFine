@@ -38,7 +38,7 @@ def verify(folder):
     pairs = sources.discover_pair_sources(folder)
     assert [p.base_name for p in pairs]==["scene1","scene2","scene3"]
     out = folder/"results"
-    options = batch.BatchRunOptions(output_folder=out,save_cross=True,sbs_suffix="_test",analysis_workers=2)
+    options = batch.BatchRunOptions(output_folder=out,save_cross=True,photos=batch.Photos(sbs_suffix="_test"),analysis_workers=2)
     token = worker.CancellationToken()
     def stop(event):
         if event.stage=="export":
@@ -74,6 +74,26 @@ def verify(folder):
         w,h = sizes[2]
         assert sizes[0]==sizes[1]==(2*w,h) and 0<h<2160
     from stereofine.export import save_pair_outputs
+    from stereofine.settings import AppSettings
+    from stereofine.photo_profiles import Photos
+    import tifffile
+    ramp = np.arange(64 * 64 * 3, dtype=np.uint16).reshape(64, 64, 3)
+    for dtype in (np.uint8, np.uint16):
+        left = ramp.astype(dtype)
+        right = left[:, ::-1].copy()
+        for key in (None, 'tif', 'tif16'):
+            settings = AppSettings.from_dict(dict(tiff_sbs=True, photos=(
+                Photos(sbs=key).dump() if key else None)))
+            restored = AppSettings.from_dict(settings.to_dict())
+            profile = Photos.load(restored.photos)
+            output = save_pair_outputs(left, right, folder/"precision", f"{dtype.__name__}_{key}",
+                                       photos=profile, output_mode="sbs")
+            data = tifffile.imread(output.sbs_path)
+            assert data.dtype == (np.uint8 if key == 'tif' else np.uint16)
+            if key != 'tif':
+                expected = np.concatenate((left, right), axis=1).astype(np.uint16)
+                np.testing.assert_array_equal(data, expected * (257 if dtype == np.uint8 else 1))
+            print("TIFF PROFILE", dtype.__name__, key, data.dtype, flush=True)
     tall = np.full((2400,160,3),128,dtype=np.uint8)
     large = save_pair_outputs(tall,tall,folder/"limit","tall",output_mode="anaglyph")
     with Image.open(large.anaglyph_path) as image:

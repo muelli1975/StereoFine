@@ -78,10 +78,8 @@ class BatchRunOptions:
     report_path: Path | None = None
     language: str = "de"
     append_deviation_to_filename: bool = False
-    save_anaglyph: bool = True
-    sbs_suffix: str = "_sbs"
     analysis_workers: int = 1
-    photos: Photos | None = None
+    photos: Photos = Photos()
 
 
 @dataclass
@@ -173,7 +171,7 @@ def run_batch(
 
 def _run_batch(source_list, options, cancellation, progress, activity, pool, workers):
     if not options.analysis_only:
-        validate_sbs_suffix(options.sbs_suffix)
+        validate_sbs_suffix(options.photos.sbs_suffix)
     validate_source_names(source_list, check_outputs=not options.analysis_only)
     total = len(source_list)
     result = BatchRunResult(language=options.language)
@@ -318,11 +316,10 @@ def _run_batch(source_list, options, cancellation, progress, activity, pool, wor
                 right,
                 options.output_folder,
                 source.base_name,
-                output_mode="both" if options.save_anaglyph else "sbs",
+                output_mode="both" if options.photos.enabled else "sbs",
                 gray_anaglyph=options.gray_anaglyph,
                 save_cross=options.save_cross,
                 photos=options.photos,
-                sbs_suffix=options.sbs_suffix,
                 icc_profile=getattr(_render_info, 'output_icc_profile', processed.loaded_pair.icc_profile),
                 metadata_source=source.metadata_source,
                 filename_deviation_permille=(

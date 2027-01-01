@@ -73,7 +73,7 @@ class OutputPreferencesTests(unittest.TestCase):
                                               filename_deviation_permille=30, save_cross=True)
                 for index, suffix in enumerate([s for s, _ in SBS_SUFFIXES]+['', '_custom']):
                     actual = save_pair_outputs(left, left, root/str(index), 'photo', photos=Photos(sbs="tif16" if tiff else "jpg95", sbs_suffix=suffix),
-                        filename_deviation_permille=30, save_cross=True, sbs_suffix=suffix)
+                        filename_deviation_permille=30, save_cross=True)
                     extension = 'tif' if tiff else 'jpg'
                     self.assertEqual(actual.sbs_path.name, f'photo_030{suffix}.{extension}')
                     for kind in ('sbs_path', 'anaglyph_path', 'cross_path'):
@@ -85,7 +85,7 @@ class OutputPreferencesTests(unittest.TestCase):
             with self.subTest(suffix=suffix), tempfile.TemporaryDirectory() as directory:
                 target = Path(directory)/'output'
                 with self.assertRaises(ValueError):
-                    save_pair_outputs(eye, eye, target, 'photo', sbs_suffix=suffix)
+                    save_pair_outputs(eye, eye, target, 'photo', photos=Photos(sbs_suffix=suffix))
                 self.assertFalse(target.exists())
         self.assertEqual(validate_sbs_suffix(''), '')
 
@@ -104,7 +104,7 @@ class OutputPreferencesTests(unittest.TestCase):
                     saved = AppSettings.from_dict(dict(tiff_sbs=True, photos=Photos(
                         sbs=key, sbs_suffix='_lr', enabled=False).dump()))
                     options = BatchRunOptions(processing=ProcessingOptions(save_sidecar=False),
-                        output_folder=folder, save_anaglyph=False, photos=Photos.load(saved.photos))
+                        output_folder=folder, photos=Photos.load(saved.photos))
                     def process(*args, **kwargs):
                         return SimpleNamespace(state=PairState(), analysis_record=object(),
                             preview_pair=None, loaded_pair=SimpleNamespace(icc_profile=None))
@@ -134,8 +134,8 @@ class OutputPreferencesTests(unittest.TestCase):
                                             loaded_pair=SimpleNamespace(icc_profile=None))
                 progress = []
                 options = BatchRunOptions(processing=ProcessingOptions(save_sidecar=False),
-                    output_folder=Path(directory), save_anaglyph=enabled, gray_anaglyph=True,
-                    sbs_suffix='_cs', save_cross=True)
+                    output_folder=Path(directory), gray_anaglyph=True,
+                    photos=Photos(enabled=enabled, sbs_suffix='_cs'), save_cross=True)
                 with patch('stereofine.batch.validate_source_names'), \
                         patch('stereofine.batch.process_source', return_value=processed), \
                         patch('stereofine.batch.render_final_pair', return_value=(image, image, None)):

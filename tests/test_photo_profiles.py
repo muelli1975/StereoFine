@@ -66,7 +66,6 @@ class TestOutputs(unittest.TestCase):
 
 class SavedPrecision(unittest.TestCase):
     def test_preference_to_file(self):
-        from dataclasses import asdict
         import numpy as np
         import tifffile
         from stereofine.settings import AppSettings
@@ -75,7 +74,7 @@ class SavedPrecision(unittest.TestCase):
             data = {'tiff_sbs': True}
             if key:
                 data['photos'] = Photos(sbs=key).dump()
-            saved = asdict(AppSettings.from_dict(data))
+            saved = AppSettings.from_dict(data).to_dict()
             self.assertNotIn('tiff_sbs', saved)
             profile = Photos.load(AppSettings.from_dict(saved).photos)
             self.assertEqual(profile.sbs, key or 'tif16')
@@ -90,3 +89,21 @@ class SavedPrecision(unittest.TestCase):
                     if key != 'tif':
                         expected = np.concatenate((left, right), axis=1).astype(np.uint16)
                         np.testing.assert_array_equal(pixels, expected * (257 if dtype == np.uint8 else 1))
+
+    def test_explicit_choices_win_and_inactive_suffix_survives(self):
+        from stereofine.settings import AppSettings
+        profile = Photos(sbs='png16', enabled=False, sbs_suffix='_lr')
+        prefs = AppSettings.from_dict(dict(photos=profile.dump(), tiff_sbs=True,
+            save_anaglyph=True, use_custom_sbs_suffix=False, sbs_suffix='_prior'))
+        self.assertFalse(prefs.save_anaglyph)
+        self.assertTrue(prefs.use_custom_sbs_suffix)
+        self.assertEqual(prefs.sbs_suffix, '_lr')
+        prefs.use_custom_sbs_suffix = False
+        restored = AppSettings.from_dict(prefs.to_dict())
+        self.assertEqual(restored.sbs_suffix, '_lr')
+        self.assertFalse(restored.use_custom_sbs_suffix)
+        self.assertEqual(Photos.load(restored.photos), Photos(sbs='png16', enabled=False))
+        legacy = AppSettings.from_dict(dict(tiff_sbs=True, save_anaglyph=False,
+            use_custom_sbs_suffix=True, sbs_suffix='_ll'))
+        self.assertEqual(Photos.load(legacy.to_dict()['photos']),
+                         Photos(sbs='tif16', enabled=False, sbs_suffix='_ll'))

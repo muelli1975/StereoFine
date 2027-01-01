@@ -12,6 +12,7 @@ import numpy as np
 from PIL import Image
 
 from stereofine import batch, native_preview
+from stereofine.photo_profiles import Photos
 from stereofine.batch import BatchRunOptions, run_batch
 from stereofine.color_transfer import fit_symmetric_color_transfer
 from stereofine.export import deviation_filename_suffix
@@ -102,8 +103,7 @@ class ReliabilityUpdateTests(unittest.TestCase):
                     Image.fromarray(np.concatenate(eyes, axis=1)).save(path, quality=98, subsampling=0)
                     sources.append(source_from_stereo_file(path, inputs))
                 before = {source.left_path: source.left_path.read_bytes() for source in sources}
-                result = run_batch(sources, BatchRunOptions(output_folder=root, sbs_suffix=suffix,
-                                                           save_anaglyph=False))
+                result = run_batch(sources, BatchRunOptions(output_folder=root, photos=Photos(sbs_suffix=suffix, enabled=False)))
                 self.assertTrue(result.failed)
                 for path, data in before.items(): self.assertEqual(path.read_bytes(), data)
 
@@ -111,7 +111,7 @@ class ReliabilityUpdateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             source = test_restart_alignment.RestartAlignmentTests().source(root)
-            options = BatchRunOptions(output_folder=root/'output', save_anaglyph=False)
+            options = BatchRunOptions(output_folder=root/'output', photos=Photos(enabled=False))
             first = run_batch([source], options)
             output = first.items[0].export.sbs_path
             output.write_bytes(b'previous export')
@@ -152,7 +152,7 @@ class ReliabilityUpdateTests(unittest.TestCase):
             save_browsed_state(session)
             self.assertFalse(process_source(second).state.disparity.valid)
             result = run_batch([first, second], BatchRunOptions(output_folder=root/'output',
-                               append_deviation_to_filename=True, save_anaglyph=False))
+                               append_deviation_to_filename=True, photos=Photos(enabled=False)))
             self.assertEqual(result.exported_count, 1)
             self.assertEqual(len(result.failed), 1)
             self.assertIn('dieselbe Ausgabedatei', result.failed[0][1])

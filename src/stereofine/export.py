@@ -12,7 +12,7 @@ from PIL import Image
 from .photo_profiles import Photos, write_photo
 from .anaglyph import make_anaglyph
 from .color_profiles import promote_pair, transform_rgb
-from .config import ANAGLYPH_JPEG_QUALITY, ANAGLYPH_TARGET_HEIGHT, CROSS_JPEG_QUALITY, SBS_JPEG_QUALITY
+from .config import ANAGLYPH_TARGET_HEIGHT
 from .metadata import MetadataCopyResult, copy_metadata_without_preview_or_orientation
 from .models import OutputMode
 
@@ -110,14 +110,13 @@ def save_pair_outputs(
     output_mode: OutputMode = "both",
     gray_anaglyph: bool = False,
     save_cross: bool = False,
-    sbs_suffix: str = "_sbs",
     icc_profile: bytes | None = None,
     metadata_source: Path | None = None,
     filename_deviation_permille: float | None = None,
     path_guard=None,
     output_owner=None,
     cancellation=None,
-    photos: Photos | None = None,
+    photos: Photos = Photos(),
 ) -> ExportResult:
     if left.shape != right.shape:
         raise ValueError(f"Halbbilder haben unterschiedliche Größen: {left.shape} != {right.shape}")
@@ -125,11 +124,9 @@ def save_pair_outputs(
         raise ValueError(f"Unbekannter Ausgabemodus: {output_mode}")
 
     from .output_naming import validate_sbs_suffix
-    sbs_suffix = validate_sbs_suffix(sbs_suffix)
+    validate_sbs_suffix(photos.sbs_suffix)
     result = ExportResult()
     output_stem = base_name + deviation_filename_suffix(filename_deviation_permille)
-    if photos is None:
-        photos = Photos(sbs_suffix=sbs_suffix)
     sbs, ana, cross = photos.paths(folder, output_stem, save_cross)
     if output_mode in {"both", "sbs"}:
         result.sbs_path = sbs

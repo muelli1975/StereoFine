@@ -74,7 +74,12 @@ def run(method):
     left,right,_=render_final_pair(reopened.loaded_pair,reopened.state)
     assert [digest(left),digest(right)]==preview
     dest=Path("exports")/version/method
-    outputs = save_pair_outputs(left,right,dest,"scene",save_cross=True,sbs_suffix="_meine_Ansicht")
+    if version == "1.5":
+        profile = dict(sbs_suffix="_meine_Ansicht")
+    else:
+        from stereofine.photo_profiles import Photos
+        profile = dict(photos=Photos(sbs_suffix="_meine_Ansicht"))
+    outputs = save_pair_outputs(left,right,dest,"scene",save_cross=True,**profile)
     assert outputs.sbs_path.name=="scene_meine_Ansicht.jpg"
     result = dict(plain=plain,exposed=corrected,look=preview,deviation=state.disparity.total_permille)
     for path in (outputs.sbs_path,outputs.cross_path,outputs.anaglyph_path):

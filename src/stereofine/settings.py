@@ -81,14 +81,30 @@ class AppSettings:
                 and not values["use_custom_sbs_suffix"] and data.get("sbs_suffix") == "_sbs"):
             values["sbs_suffix"] = "_cs"
         # Read the former preference once. Explicit profiles always win.
-        if not values["photos"] and data.get("tiff_sbs") is True:
-            from .photo_profiles import Photos
-            values["photos"] = Photos(sbs="tif16").dump()
+        from .photo_profiles import Photos
+        if values["photos"]:
+            try:
+                profile = Photos(**values["photos"])
+            except (TypeError, ValueError):
+                values["photos"] = None
+            else:
+                values["save_anaglyph"] = profile.enabled
+                values["use_custom_sbs_suffix"] = profile.sbs_suffix != "_sbs"
+                if values["use_custom_sbs_suffix"]:
+                    values["sbs_suffix"] = profile.sbs_suffix
+        elif data.get("tiff_sbs") is True:
+            values["photos"] = Photos(sbs="tif16", enabled=bool(values["save_anaglyph"])).dump()
         return cls(**values).normalize()
 
     def to_dict(self) -> dict[str, Any]:
-        return {name: value for name, value in asdict(self.normalize()).items()
-                if name not in _SESSION_LOOK_FIELDS}
+        result = {name: value for name, value in asdict(self.normalize()).items()
+                  if name not in _SESSION_LOOK_FIELDS}
+        if self.photos:
+            # Keep the inactive custom suffix for the next time it is enabled.
+            profile = result["photos"]
+            profile["enabled"] = result.pop("save_anaglyph")
+            profile["sbs_suffix"] = self.sbs_suffix if result.pop("use_custom_sbs_suffix") else "_sbs"
+        return result
 
     def restored_defaults(self) -> "AppSettings":
         """Reset parameters while retaining language and dialog/output choices."""

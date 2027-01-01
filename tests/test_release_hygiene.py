@@ -90,7 +90,7 @@ class ReleaseHygieneTests(unittest.TestCase):
         batch_source = (ROOT / "src/stereofine" / "batch.py").read_text(encoding="utf-8")
         self.assertNotIn("self.output_mode =", gui_source)
         self.assertNotIn("output_mode:", batch_source)
-        self.assertIn('output_mode="both" if options.save_anaglyph else "sbs"', batch_source)
+        self.assertIn('output_mode="both" if options.photos.enabled else "sbs"', batch_source)
         for readme in ("README.md", "README_DE.md", "docs/portable/README_EN.md"):
             text = (ROOT / readme).read_text(encoding="utf-8")
             self.assertNotIn("selected output mode", text.lower(), readme)

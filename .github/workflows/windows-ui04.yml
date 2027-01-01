@@ -238,6 +238,9 @@ jobs:
       name: Set up desktop capture
     - name: Normal EXE starts, restarts and repeated F1 in all three DPI modes
       run: python tests/ui_launch.py StereoFine 1.6
+    - name: Verify saved TIFF precision and batch behavior using the unpacked program modules
+      if: env.BUILD_MODE == 'regular'
+      run: .\.venv-build\Scripts\python.exe -I -B -u tests/stereo_batch.py
     - name: Verify fixed separators, wheel and keyboard traversal
       if: always() && hashFiles('ui-package/build.json') != '' && env.BUILD_MODE == 'probe'
       run: python tests/ui_sidebar.py StereoFine 1.6
