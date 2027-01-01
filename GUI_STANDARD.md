@@ -1,8 +1,8 @@
 # StereoFine 1.6 · Entwicklungsstand
 
-[Verbindliche Ergänzung zu 0.10 · Formataustausch, Bedienhilfen und Bereinigung](docs/Gestaltungs-und-Bedienstandard_0.10_Abnahme.md)
+[Programmordner, Dokumentation und Prüfablauf](docs/standards/Gestaltungs-und-Bedienstandard_0.10.md#programmordner-und-projektstruktur)
 
-Maßgeblich ist der [gemeinsame Gestaltungs- und Bedienstandard 0.10](docs/Gestaltungs-und-Bedienstandard_0.10.md). Fassung 0.10 ergänzt gemeinsame Feldmaße, Checkboxen mit 2 px Radius, den neutralen Tooltip-Rahmen sowie Prüfungen für Abbruch, Menüs und Skalierungswechsel. Die Norm beschreibt das Ziel. Die folgenden lokalen Angaben dokumentieren den jeweiligen Umsetzungsstand. Die Kopfregel ordnet den Untertitel im breiten Kopf rechts neben dem Namen an, in schmalen Seitenleisten darunter. Die Regeln für Farben und Mausrad aus Fassung 0.8 gelten weiter. Vorhandene Scrollleistenpfeile sind hellgold, gesperrte Pfeile und Griffe bleiben grau. Schieberegler und Trennlinien bleiben unverändert. Die Version steht im Hauptfenster nur in der Systemtitelleiste im Format „Programmname – Version“.
+Maßgeblich ist der [gemeinsame Gestaltungs- und Bedienstandard 0.10](docs/standards/Gestaltungs-und-Bedienstandard_0.10.md). Fassung 0.10 ergänzt gemeinsame Feldmaße, Checkboxen mit 2 px Radius, den neutralen Tooltip-Rahmen sowie Prüfungen für Abbruch, Menüs und Skalierungswechsel. Die Norm beschreibt das Ziel. Die folgenden lokalen Angaben dokumentieren den jeweiligen Umsetzungsstand. Die Kopfregel ordnet den Untertitel im breiten Kopf rechts neben dem Namen an, in schmalen Seitenleisten darunter. Die Regeln für Farben und Mausrad aus Fassung 0.8 gelten weiter. Vorhandene Scrollleistenpfeile sind hellgold, gesperrte Pfeile und Griffe bleiben grau. Schieberegler und Trennlinien bleiben unverändert. Die Version steht im Hauptfenster nur in der Systemtitelleiste im Format „Programmname – Version“.
 
 ## Ergänzung zu 0.10 · Abstände, Menüs und Ausgabeoptionen
 
@@ -52,11 +52,9 @@ StereoFine ist die Referenz für den Zeilenabstand. Alle Maße gelten bei 100 % 
 - Für Prompt- und Presetnamen in Dreamhild und RestoRenate 400 px nutzbare Feldbreite anstreben und mindestens 28 px Höhe vorsehen. Auf schmalen Bildschirmen die Breite begrenzen. Die Breite begrenzt die Zeichenanzahl nicht.
 - In Deutsch und Englisch bei 100, 125 und 150 % die tatsächliche Geometrie, Umbrüche, Sichtbarkeit der letzten Zeile und die Bedienung mit Tastatur prüfen.
 
-[Zentrale Ergänzung zur Fassung 0.10](docs/Gestaltungs-und-Bedienstandard_0.10_F1.md)
-
 ## Geltungsbereich und Nachweise
 
-- Die [lokale Normfassung 0.10](docs/Gestaltungs-und-Bedienstandard_0.10.md) entspricht dem [festen Stand in StereoFine](https://github.com/muelli1975/StereoFine/blob/7668e7e547191770d0ae425f230c2f15c47fffc0/docs/Gestaltungs-und-Bedienstandard_0.10.md). Die Git-Dateikennung lautet `30cf22e0dc2b1f424f2110f9a972dcb41b6ca1f7`. Der Abgleich funktioniert ohne Netzwerk.
+- Die [lokale Normfassung 0.10](docs/standards/Gestaltungs-und-Bedienstandard_0.10.md) entspricht dem [festen Stand in StereoFine](https://github.com/muelli1975/StereoFine/blob/ba56867b165527c1e185a07ed65174cffac12595/docs/standards/Gestaltungs-und-Bedienstandard_0.10.md). Die Git-Dateikennung lautet `d1de875d018e0906c4fb5c2b213971f645fbaa64`. Der Abgleich funktioniert ohne Netzwerk.
 - Die Konstante `STANDARD` in [`ui_standard.py`](stereofine/ui_standard.py) nennt die Fassung des gemeinsamen Tk-Bausteins. Für Kopfzeilen und das Anwendungsfenster ist der jeweilige Aufrufer zuständig.
 - Der lokale CustomTkinter-Adapter in [`stereofine/ui_ctk.py`](stereofine/ui_ctk.py) setzt die Interaktion für zusammengesetzte Felder um. Die lokale Prüfsumme in `tests/test_ui_standard.py` erfasst seine programmspezifische Fassung.
 - Die Windows-Messung 0.5 prüft in der Messfassung zusätzliche interne Zustände. Die reguläre Fassung wird von außen auf Fensterstart, Bedienung und Schließen geprüft. Maßgeblich sind die tatsächlich ausgeführten Fälle mit Archivprüfsumme. Eine bestandene Quellprüfung lässt noch keine Aussage über den Paketstart zu.
