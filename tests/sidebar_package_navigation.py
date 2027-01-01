@@ -86,6 +86,10 @@ def measure_inputs(root, gui, prefix, mode):
             gui.ui_widgets.reveal(root.logo_mm_entry)
             settle(root, .1)
             check_states(root.logo_mm_entry, root.logo_mm_entry._entry, prefix+"-logo", 0)
+            variables = (root.margin_mode_var, root.layout_var, root.caption_unit_var,
+                         root.color_preset_var, root.caption_mode_var, root.logo_unit_var,
+                         root.print_format_var)
+            expanded = [v.get() for v in variables]
         finally:
             # The collapsed margin and size settings are above the logo section.
             # Reach them through the sidebar before hiding the expanded rows.
@@ -104,6 +108,28 @@ def measure_inputs(root, gui, prefix, mode):
             root._print_format_changed(paper)
             if expand:
                 root._toggle_print_precision()
+        settle(root, .25)
+        assert root.sidebar.winfo_viewable()
+        # Also exercise switching a full preset in one operation with the
+        # viewport still at the very bottom. Do not scroll back to recover.
+        initial = [v.get() for v in variables]
+        def apply_settings(values):
+            for var, value in zip(variables, values):
+                var.set(value)
+            root._refresh_preset_controls()
+            if expand:
+                root._toggle_print_precision()
+            settle(root, .25)
+
+        apply_settings(expanded)
+        scroll = root.sidebar._parent_canvas
+        scroll.yview_moveto(1)
+        settle(root, .12)
+        offset = scroll.canvasy(0)
+        apply_settings(initial)
+        height = scroll.bbox("all")[3]
+        print("PRINT COLLAPSE", prefix, offset, height, scroll.canvasy(0), flush=True)
+        assert scroll.canvasy(0) < height and root.sidebar.winfo_viewable()
     settle(root, .25)
     canvas = root.sidebar._parent_canvas
     print("SIDEBAR RESTORED", prefix, mode, root.sidebar.winfo_viewable(), canvas.yview(),
