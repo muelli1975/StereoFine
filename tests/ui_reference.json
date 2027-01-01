@@ -12,5 +12,68 @@
     1.484
   ],
   "mode": "probe",
-  "workflow_commit": "82616ceff6555a3dafe910196c1c26fe233800e4"
+  "workflow_commit": "82616ceff6555a3dafe910196c1c26fe233800e4",
+  "regular_timing_run": {
+    "commit": "b6ecbdaff1c64b676f6b852fdeeb69484252892c",
+    "archive_sha256": "e00848700e74b8ff3f87d4f39aae66f1910a833de3adc1a165ce1b689f257c03",
+    "exe_sha256": "c9a5abea7128317c4a46b71964bd789532dd468dc05cb44af20af5d73e43c888",
+    "first": 2.0,
+    "workflow_job": "https://github.com/muelli1975/StereoFine/actions/runs/53194372931/job/164726839136"
+  },
+  "medians": {
+    "StereoFine/1.6/Windows_x64/regular/normal/144-96-120/144/0": {
+      "seconds": 1.843,
+      "samples": [
+        1.843,
+        1.86,
+        1.812
+      ],
+      "evidence": "https://github.com/muelli1975/StereoFine/actions/runs/53194372931/job/164726839136"
+    },
+    "StereoFine/1.6/Windows_x64/regular/normal/144-96-120/144/1": {
+      "seconds": 1.813,
+      "samples": [
+        1.797,
+        1.813,
+        1.844
+      ],
+      "evidence": "https://github.com/muelli1975/StereoFine/actions/runs/53194372931/job/164726839136"
+    },
+    "StereoFine/1.6/Windows_x64/regular/normal/144-96-120/96/0": {
+      "seconds": 1.641,
+      "samples": [
+        1.609,
+        1.641,
+        1.656
+      ],
+      "evidence": "https://github.com/muelli1975/StereoFine/actions/runs/53194372931/job/164726839136"
+    },
+    "StereoFine/1.6/Windows_x64/regular/normal/144-96-120/96/1": {
+      "seconds": 1.578,
+      "samples": [
+        1.578,
+        1.625,
+        1.562
+      ],
+      "evidence": "https://github.com/muelli1975/StereoFine/actions/runs/53194372931/job/164726839136"
+    },
+    "StereoFine/1.6/Windows_x64/regular/normal/144-96-120/120/0": {
+      "seconds": 1.828,
+      "samples": [
+        1.797,
+        1.828,
+        1.828
+      ],
+      "evidence": "https://github.com/muelli1975/StereoFine/actions/runs/53194372931/job/164726839136"
+    },
+    "StereoFine/1.6/Windows_x64/regular/normal/144-96-120/120/1": {
+      "seconds": 1.782,
+      "samples": [
+        1.844,
+        1.782,
+        1.75
+      ],
+      "evidence": "https://github.com/muelli1975/StereoFine/actions/runs/53194372931/job/164726839136"
+    }
+  }
 }
