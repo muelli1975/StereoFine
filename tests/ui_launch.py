@@ -82,17 +82,35 @@ def observe(dpi,iteration):
         result['tab_seconds']=first_tab(h,result['frame'])
         if iteration==1 and result['tab_seconds']:
             for j in range(2):
-                press(h,112)
-                time.sleep(.8)
-                dlgs=[w for w in windows(proc.pid) if w[0]!=h and w[1]]
-                if not dlgs:break
-                dh,caption,_=dlgs[0]
-                bounds=box(dh)
-                capture(tag+'-help'+str(j),bounds)
-                press(dh,27)
+                if not press(h,112):
+                    raise AssertionError('Main window lost focus before F1')
+                sent = time.monotonic()
+                # The first F1 also imports the guide module. Observe the actual
+                # foreground dialog instead of sampling one frame at 800 ms.
+                while True:
+                    visible = windows(proc.pid)
+                    dlg = next((w for w in visible if w[0] != h and
+                                w[1] in ('StereoFine – Bedienhilfe', 'StereoFine – Controls')
+                                and u.GetForegroundWindow() == w[0]), None)
+                    if dlg:
+                        break
+                    if time.monotonic() - sent >= 3:
+                        raise AssertionError(('F1 did not open', j, visible, u.GetForegroundWindow()))
+                    time.sleep(.025)
+                result.setdefault('help_seconds', []).append(round(time.monotonic() - sent, 3))
+                dh, caption, _ = dlg
+                bounds = box(dh)
                 time.sleep(.35)
+                assert bounds == box(dh), ('F1 moved after opening', bounds, box(dh))
+                capture(tag+'-help'+str(j),bounds)
+                if not press(dh,27):
+                    raise AssertionError('Help lost focus before Escape')
+                deadline = time.monotonic() + 3
+                while u.IsWindowVisible(dh) or u.GetForegroundWindow() != h:
+                    if time.monotonic() >= deadline:
+                        raise AssertionError(('Escape did not restore focus', windows(proc.pid)))
+                    time.sleep(.025)
                 result.setdefault('help',[]).append([caption,bounds,not u.IsWindowVisible(dh),u.GetForegroundWindow()==h])
-                if u.IsWindowVisible(dh):break
         return result
     finally:
         for hw,_,_ in windows(proc.pid):u.PostMessageW(hw,16,0,0)
