@@ -1,6 +1,7 @@
 name: Archived RC3 build recipe (publication disabled)
 
 env:
+  PYTHONPATH: src
   EXIFTOOL_VERSION: '13.59'
 
 on:
@@ -25,7 +26,7 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_*.py'
       - name: Compile and import
         run: |
-          python -m compileall -q StereoFine.py stereofine tests
+          python -m compileall -q StereoFine.py src tests
           python - <<'PY'
           import importlib, pkgutil, stereofine
           mods = [m.name for m in pkgutil.iter_modules(stereofine.__path__, stereofine.__name__ + '.')]
@@ -38,8 +39,8 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y xvfb
-          PYTHONPATH=. STEREOFINE_TEST_LANGUAGE=de xvfb-run -a -s '-screen 0 1920x1080x24' python tests/gui_smoke_xvfb.py
-          PYTHONPATH=. STEREOFINE_TEST_LANGUAGE=en xvfb-run -a -s '-screen 0 1920x1080x24' python tests/gui_smoke_xvfb.py
+          PYTHONPATH=.:src STEREOFINE_TEST_LANGUAGE=de xvfb-run -a -s '-screen 0 1920x1080x24' python tests/gui_smoke_xvfb.py
+          PYTHONPATH=.:src STEREOFINE_TEST_LANGUAGE=en xvfb-run -a -s '-screen 0 1920x1080x24' python tests/gui_smoke_xvfb.py
 
   windows:
     needs: test
@@ -96,15 +97,16 @@ jobs:
       - name: Build Linux x64
         run: |
           python scripts/package_source.py "$RUNNER_TEMP/StereoFine-Source"
-          python -m PyInstaller --noconfirm --clean --onedir --windowed \
+          python -m PyInstaller --paths src --noconfirm --clean --onedir --windowed \
             --name StereoFine \
             --collect-data customtkinter \
             --add-data 'assets:assets' \
             StereoFine.py
           mkdir -p dist/StereoFine/tools
           cp -R portable-tools/* dist/StereoFine/tools/
-          cp README_DE.md README_EN.md LICENSE.txt THIRD_PARTY_NOTICES.md dist/StereoFine/
+          cp THIRD_PARTY_NOTICES.md dist/StereoFine/
           cp -R licenses dist/StereoFine/licenses
+          python scripts/portable_layout.py dist/StereoFine --install
           cp -R "$RUNNER_TEMP/StereoFine-Source" dist/StereoFine/Source
           python scripts/package_source.py --verify dist/StereoFine/Source
           tar -C dist -czf StereoFine_1.1-rc3_Linux_x64.tar.gz StereoFine
@@ -138,7 +140,7 @@ jobs:
       - name: Build macOS Apple Silicon
         run: |
           python scripts/package_source.py "$RUNNER_TEMP/StereoFine-Source"
-          python -m PyInstaller --noconfirm --clean --onedir --windowed \
+          python -m PyInstaller --paths src --noconfirm --clean --onedir --windowed \
             --name StereoFine \
             --collect-data customtkinter \
             --add-data 'assets:assets' \
@@ -150,8 +152,9 @@ jobs:
           cp -R portable-tools/* "$APP/Contents/MacOS/tools/"
           mkdir -p package/StereoFine
           cp -R "$APP" package/StereoFine/
-          cp README_DE.md README_EN.md LICENSE.txt THIRD_PARTY_NOTICES.md package/StereoFine/
+          cp THIRD_PARTY_NOTICES.md package/StereoFine/
           cp -R licenses package/StereoFine/licenses
+          python scripts/portable_layout.py package/StereoFine --install
           cp -R "$RUNNER_TEMP/StereoFine-Source" package/StereoFine/Source
           python scripts/package_source.py --verify package/StereoFine/Source
           ditto -c -k --sequesterRsrc --keepParent package/StereoFine StereoFine_1.1-rc3_macOS_AppleSilicon.zip
@@ -185,7 +188,7 @@ jobs:
       - name: Build macOS Intel
         run: |
           python scripts/package_source.py "$RUNNER_TEMP/StereoFine-Source"
-          python -m PyInstaller --noconfirm --clean --onedir --windowed \
+          python -m PyInstaller --paths src --noconfirm --clean --onedir --windowed \
             --name StereoFine \
             --collect-data customtkinter \
             --add-data 'assets:assets' \
@@ -197,8 +200,9 @@ jobs:
           cp -R portable-tools/* "$APP/Contents/MacOS/tools/"
           mkdir -p package/StereoFine
           cp -R "$APP" package/StereoFine/
-          cp README_DE.md README_EN.md LICENSE.txt THIRD_PARTY_NOTICES.md package/StereoFine/
+          cp THIRD_PARTY_NOTICES.md package/StereoFine/
           cp -R licenses package/StereoFine/licenses
+          python scripts/portable_layout.py package/StereoFine --install
           cp -R "$RUNNER_TEMP/StereoFine-Source" package/StereoFine/Source
           python scripts/package_source.py --verify package/StereoFine/Source
           ditto -c -k --sequesterRsrc --keepParent package/StereoFine StereoFine_1.1-rc3_macOS_Intel.zip

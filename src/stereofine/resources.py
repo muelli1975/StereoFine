@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 def source_root() -> Path:
-    return Path(__file__).resolve().parent.parent
+    return Path(__file__).resolve().parents[2]
 
 
 def bundle_root() -> Path:
@@ -18,7 +18,10 @@ def bundle_root() -> Path:
 def writable_app_root() -> Path:
     """Portable writable root: next to the executable, or project root in source runs."""
     if getattr(sys, "frozen", False):
-        return Path(sys.executable).resolve().parent
+        folder = Path(sys.executable).resolve().parent
+        if sys.platform == 'darwin' and folder.name == 'MacOS' and folder.parents[1].suffix == '.app':
+            return folder.parents[2]
+        return folder
     return source_root()
 
 
@@ -36,7 +39,8 @@ def start_image_bytes() -> bytes:
 
 def tool_path(name: str) -> Path:
     # In onedir builds tools are intentionally visible next to the executable.
-    frozen_visible = writable_app_root() / "tools" / name
+    base = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else source_root()
+    frozen_visible = base / "tools" / name
     if frozen_visible.exists():
         return frozen_visible
     return bundle_root() / "tools" / name

@@ -7,6 +7,7 @@ permissions:
   contents: read
   actions: read
 env:
+  PYTHONPATH: src
   OPENBLAS_NUM_THREADS: '1'
 jobs:
   inventory-review:
@@ -153,7 +154,7 @@ jobs:
         target: ${{ steps.package.outputs.target }}
         sha256: ${{ steps.stage.outputs.sha256 }}
     - uses: actions/upload-artifact@v4
-      if: always()
+      if: (always()) && contains(github.event.head_commit.message, '[structure-test]') == false
       with:
         name: StereoFine-1.6-${{ runner.os }}-${{ runner.arch }}-Desktop
         path: desktop-evidence/

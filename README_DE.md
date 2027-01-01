@@ -1,5 +1,7 @@
 # StereoFine 1.5
 
+[Bedienungsanleitung](docs/portable/README_DE.md)
+
 [Downloads und SHA-256](https://github.com/muelli1975/StereoFine/releases/tag/v1.5) · [English](README.md) · [Änderungen](docs/releases/1.5.md)
 
 **Version 1.5.** Der Stapel zeigt aktive und fertige Paare an. StereoFine prüft die Justage an den Bildrändern genauer und verwendet vorbereitete Vorschauen sowie gespeicherte Nah- und Fernpunkte beim Blättern wieder.

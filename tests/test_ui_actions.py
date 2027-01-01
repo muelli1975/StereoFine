@@ -61,7 +61,7 @@ class OfflineReference(unittest.TestCase):
         for token in ("Fassung 0.10", "### Tooltips", "#858585", "2 px Eckenradius",
                       "### Abbruch und Leerlauf", "96 × 28", "### Kästchen und verzweigte Listen"):
             self.assertIn(token, data.decode("utf-8"))
-        module = (root / "stereofine/ui_standard.py").read_bytes().replace(b"\r\n", b"\n")
+        module = (root / "src/stereofine/ui_standard.py").read_bytes().replace(b"\r\n", b"\n")
         self.assertEqual(sha256(module).hexdigest(),
                          "c7971d6cfe4bccbf42668bbcb80ffe77f5c04afcb68902fb7ab5f2a4d7098c6e")
 

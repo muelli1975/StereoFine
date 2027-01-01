@@ -12,8 +12,8 @@ class CandidatePackagingTests(unittest.TestCase):
     def test_version_guard_rejects_dev_and_inconsistent_windows_metadata(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            (root/'stereofine').mkdir()
-            config = root/'stereofine/config.py'
+            (root/'src/stereofine').mkdir(parents=True)
+            config = root/'src/stereofine/config.py'
             info = root/'version_info.txt'
             final = "flags=0x0,\nStringStruct('FileVersion', '1.5')\nStringStruct('ProductVersion', '1.5')"
             config.write_text("APP_VERSION = '1.5-dev'\n")

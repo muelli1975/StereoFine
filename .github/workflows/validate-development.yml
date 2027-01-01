@@ -14,6 +14,8 @@ on:
 permissions:
   contents: read
 
+env:
+  PYTHONPATH: src
 jobs:
   validate:
     name: Tests (${{ matrix.os }})
@@ -38,7 +40,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y xvfb
-          PYTHONPATH=. xvfb-run -a -s '-screen 0 4096x2400x24' python tests/gui_status_compact.py
+          PYTHONPATH=.:src xvfb-run -a -s '-screen 0 4096x2400x24' python tests/gui_status_compact.py
       - name: Compact status layout and exact native previews
         if: runner.os != 'Linux'
         run: python -m tests.gui_status_compact
@@ -58,7 +60,7 @@ jobs:
       - name: StereoFine 1.3 controls (Linux)
         if: runner.os == 'Linux'
         timeout-minutes: 4
-        run: PYTHONPATH=. xvfb-run -a -s '-screen 0 1920x1080x24' python tests/gui_controls_13.py
+        run: PYTHONPATH=.:src xvfb-run -a -s '-screen 0 1920x1080x24' python tests/gui_controls_13.py
       - name: StereoFine 1.3 controls
         if: runner.os == 'Windows'
         timeout-minutes: 4
@@ -67,27 +69,27 @@ jobs:
         run: python -m unittest discover -s experiments/tests -p 'test_*.py'
       - name: Compile and verify original assets
         run: |
-          python -m compileall -q StereoFine.py stereofine tests experiments scripts native
+          python -m compileall -q StereoFine.py src tests experiments scripts native
           python -c "import hashlib,pathlib; p=pathlib.Path('assets'); rows=[s.split() for s in (p/'ASSET_HASHES.txt').read_text().splitlines() if s.strip() and not s.startswith('#')]; assert all(hashlib.sha256((p/name).read_bytes()).hexdigest()==digest for digest,name in rows); print('Original assets verified')"
       - name: Linux GUI smoke in German and English
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y xvfb
-          PYTHONPATH=. STEREOFINE_TEST_LANGUAGE=de xvfb-run -a -s '-screen 0 1920x1080x24' python tests/gui_smoke_xvfb.py
-          PYTHONPATH=. STEREOFINE_TEST_LANGUAGE=en xvfb-run -a -s '-screen 0 1920x1080x24' python tests/gui_smoke_xvfb.py
+          PYTHONPATH=.:src STEREOFINE_TEST_LANGUAGE=de xvfb-run -a -s '-screen 0 1920x1080x24' python tests/gui_smoke_xvfb.py
+          PYTHONPATH=.:src STEREOFINE_TEST_LANGUAGE=en xvfb-run -a -s '-screen 0 1920x1080x24' python tests/gui_smoke_xvfb.py
       - name: Uncertainty warning layout at normal and enlarged scale
         if: runner.os == 'Linux'
         run: |
-          PYTHONPATH=. xvfb-run -a -s '-screen 0 4096x2400x24' python tests/gui_warning_xvfb.py
-          PYTHONPATH=. xvfb-run -a -s '-screen 0 4096x2400x24' python tests/gui_warning_xvfb.py --scale 1.5
+          PYTHONPATH=.:src xvfb-run -a -s '-screen 0 4096x2400x24' python tests/gui_warning_xvfb.py
+          PYTHONPATH=.:src xvfb-run -a -s '-screen 0 4096x2400x24' python tests/gui_warning_xvfb.py --scale 1.5
       - name: Native uncertainty warning layout
         if: runner.os != 'Linux'
         run: python -m tests.gui_warning_xvfb
 
       - name: Native reticle and fullscreen regression checks (Linux)
         if: runner.os == 'Linux'
-        run: PYTHONPATH=. xvfb-run -a -s '-screen 0 1920x1080x24' python tests/gui_final_update.py
+        run: PYTHONPATH=.:src xvfb-run -a -s '-screen 0 1920x1080x24' python tests/gui_final_update.py
       - name: Native reticle and fullscreen regression checks
         if: runner.os != 'Linux'
         run: python -m tests.gui_final_update
@@ -99,7 +101,7 @@ jobs:
 
       - name: Keyboard focus recovery and filename option (Linux)
         if: runner.os == 'Linux'
-        run: PYTHONPATH=. xvfb-run -a -s '-screen 0 1920x1080x24' python tests/gui_keyboard_filename.py
+        run: PYTHONPATH=.:src xvfb-run -a -s '-screen 0 1920x1080x24' python tests/gui_keyboard_filename.py
       - name: Keyboard focus recovery and filename option
         if: runner.os != 'Linux'
         run: python -m tests.gui_keyboard_filename
@@ -111,7 +113,7 @@ jobs:
 
       - name: Fixed UI geometry throughout editing and calculation (Linux)
         if: runner.os == 'Linux'
-        run: PYTHONPATH=. xvfb-run -a -s '-screen 0 4096x2400x24' python tests/gui_geometry_stability.py
+        run: PYTHONPATH=.:src xvfb-run -a -s '-screen 0 4096x2400x24' python tests/gui_geometry_stability.py
       - name: Fixed UI geometry throughout editing and calculation
         if: runner.os != 'Linux'
         run: python -m tests.gui_geometry_stability
@@ -124,7 +126,7 @@ jobs:
 
       - name: Actual save pixels, image rectangles and native pan performance (Linux)
         if: runner.os == 'Linux'
-        run: PYTHONPATH=. xvfb-run -a -s '-screen 0 4096x2400x24' python tests/gui_save_detail.py
+        run: PYTHONPATH=.:src xvfb-run -a -s '-screen 0 4096x2400x24' python tests/gui_save_detail.py
       - name: Actual save pixels, image rectangles and native pan performance
         if: runner.os != 'Linux'
         run: python -m tests.gui_save_detail
@@ -137,7 +139,7 @@ jobs:
 
       - name: Independent cross-view output, preview and crop refresh (Linux)
         if: runner.os == 'Linux'
-        run: PYTHONPATH=. xvfb-run -a -s '-screen 0 1920x1080x24' python tests/gui_cross_measurement.py
+        run: PYTHONPATH=.:src xvfb-run -a -s '-screen 0 1920x1080x24' python tests/gui_cross_measurement.py
       - name: Independent cross-view output, preview and crop refresh
         if: runner.os != 'Linux'
         run: python -m tests.gui_cross_measurement
@@ -149,7 +151,7 @@ jobs:
 
       - name: Native TIFF option, pixel-for-pixel detail and DPI checks (Linux)
         if: runner.os == 'Linux'
-        run: PYTHONPATH=. xvfb-run -a -s '-screen 0 4096x2400x24' python tests/gui_tiff_detail.py
+        run: PYTHONPATH=.:src xvfb-run -a -s '-screen 0 4096x2400x24' python tests/gui_tiff_detail.py
       - name: Native TIFF option, pixel-for-pixel detail and DPI checks
         if: runner.os != 'Linux'
         run: python -m tests.gui_tiff_detail

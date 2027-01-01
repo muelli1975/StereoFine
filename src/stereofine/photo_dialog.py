@@ -23,7 +23,7 @@ class PhotoDialog(ctk.CTkToplevel):
         self.attributes('-alpha', 0)
         self.transient(owner)
         self.configure(fg_color=BG_MAIN)
-        self.app_dir = getattr(owner, 'app_dir', Path(__file__).parent.parent)
+        self.app_dir = getattr(owner, 'app_dir', Path(__file__).resolve().parents[2])
         self.tr = getattr(owner, 'tr', None)
         if self.tk.call('tk', 'windowingsystem') == 'win32':
             icon = self.app_dir / 'assets' / (__package__.split('.')[-1] + '.ico')

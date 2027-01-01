@@ -3,6 +3,7 @@ Set-StrictMode -Version Latest
 
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $Root
+$env:PYTHONPATH = Join-Path $Root "src"
 
 $Venv = Join-Path $Root ".venv-build"
 $BuildDir = Join-Path $Root "build"
@@ -65,7 +66,7 @@ $Python = Join-Path $Venv "Scripts\python.exe"
 # target Windows desktop because display scaling and dialogs are part of it.
 & $Python -m unittest discover -s tests -p "test_*.py"
 if ($LASTEXITCODE -ne 0) { throw "Unit tests failed; release build stopped." }
-& $Python -m compileall -q StereoFine.py stereofine tests
+& $Python -m compileall -q StereoFine.py src tests
 if ($LASTEXITCODE -ne 0) { throw "Compilation checks failed; release build stopped." }
 & $Python -c "import importlib, pkgutil, stereofine; mods=[m.name for m in pkgutil.iter_modules(stereofine.__path__, stereofine.__name__+'.')]; [importlib.import_module(n) for n in sorted(mods)]; print(f'Imported {len(mods)} StereoFine modules')"
 if ($LASTEXITCODE -ne 0) { throw "Module import checks failed; release build stopped." }
@@ -99,8 +100,6 @@ Copy-Item -Recurse -Force $ToolsSource (Join-Path $Dist "tools")
 
 # Public documentation and StereoFine's own MIT license.
 foreach ($File in @(
-    "README_DE.md",
-    "README_EN.md",
     "LICENSE.txt",
     "THIRD_PARTY_NOTICES.md"
 )) {
@@ -194,6 +193,8 @@ New-Item -ItemType Directory -Force $ReleaseDir | Out-Null
 if (Test-Path $ZipPath) {
     Remove-Item -Force $ZipPath
 }
+& $Python scripts/portable_layout.py $Dist --install
+if ($LASTEXITCODE -ne 0) { throw "Portable layout failed." }
 Compress-Archive -Path $Dist -DestinationPath $ZipPath -CompressionLevel Optimal
 
 $Hash = (Get-FileHash -Algorithm SHA256 $ZipPath).Hash.ToLowerInvariant()

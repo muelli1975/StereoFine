@@ -15,7 +15,7 @@ datas += [("assets", "assets")]
 
 a = Analysis(
     ["StereoFine.py"],
-    pathex=[str(embedded)],
+    pathex=[str(root / "src"), str(embedded)],
     binaries=[],
     datas=datas,
     hiddenimports=[],

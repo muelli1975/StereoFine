@@ -3,7 +3,7 @@ name: Verify StereoFine title bars
 on:
   pull_request:
     paths:
-      - 'stereofine/titlebar.py'
+      - 'src/stereofine/titlebar.py'
       - 'tests/gui_final_update.py'
       - 'tests/gui_macos_title_bar.py'
       - '.github/workflows/title-bar-check.yml'

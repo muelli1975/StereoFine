@@ -10,7 +10,7 @@ else:
     from desktop_cleanup import close_ctk
 
 ROOT = Path(__file__).resolve().parents[1]
-ADAPTER = ROOT / "stereofine"
+ADAPTER = ROOT / "src/stereofine"
 
 
 class StandardTests(unittest.TestCase):

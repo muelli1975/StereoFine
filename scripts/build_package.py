@@ -19,12 +19,6 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def portable_readme(text):
-    """Point the portable README to the files included alongside it or under Source."""
-    text = text.replace('](README.md)', '](README_EN.md)')
-    return re.sub(r'\]\((?=BUILD_WINDOWS\.md\)|(?:assets/|docs/(?!releases/)))', '](Source/', text)
-
-
 def archive_spec(candidate, commit, system, machine, version="1.5"):
     if not candidate:
         return f'StereoFine_{version}-dev_{commit[:8]}_{system}_{machine}', 'zip'
@@ -41,7 +35,7 @@ def archive_spec(candidate, commit, system, machine, version="1.5"):
 def application_version(root):
     import ast
     values = {}
-    for statement in ast.parse((root/'stereofine/config.py').read_text('utf-8')).body:
+    for statement in ast.parse((root/'src/stereofine/config.py').read_text('utf-8')).body:
         if isinstance(statement, ast.Assign):
             for target in statement.targets:
                 if isinstance(target, ast.Name) and target.id == 'APP_VERSION':
@@ -96,7 +90,7 @@ def main():
     arguments = [sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--onedir',
                  '--windowed', '--name', 'StereoFine', '--collect-data', 'customtkinter',
                  '--exclude-module', 'pillow_heif', '--add-data', str(ROOT/'assets')+':assets',
-                 '--paths', str(embedded),
+                 '--paths', str(ROOT/'src'), '--paths', str(embedded),
                  '--specpath', f'build/{build_kind}-spec']
     if sys.platform.startswith('linux'):
         arguments += ['--hidden-import', 'PIL._tkinter_finder']
@@ -125,16 +119,7 @@ def main():
         target = tools_root/path.name
         if path.is_dir(): shutil.copytree(path, target)
         else: shutil.copy2(path, target)
-    documents = ['README_DE.md', 'README_EN.md', 'LICENSE.txt', 'THIRD_PARTY_NOTICES.md']
-    release_notes = f'docs/releases/{version}.md'
-    if (ROOT/release_notes).is_file():
-        documents.append(release_notes)
-    for name in documents:
-        (package/name).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(ROOT/name, package/name)
-        if name in {'README_DE.md', 'README_EN.md'}:
-            text = (ROOT/name).read_text(encoding='utf-8')
-            (package/name).write_text(portable_readme(text), encoding='utf-8')
+    shutil.copy2(ROOT/'THIRD_PARTY_NOTICES.md', package/'THIRD_PARTY_NOTICES.md')
     shutil.copytree(ROOT/'licenses', package/'licenses')
     python_license = next((path for path in (
         Path(sys.base_prefix)/'LICENSE.txt',
@@ -165,6 +150,8 @@ def main():
     if not all(row.get('metadata_success', True) for row in checked['checks']):
         raise RuntimeError('Packaged metadata export failed')
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    from portable_layout import install
+    install(package)
     marker = 'BUILD_INFO.txt' if args.candidate else 'DEVELOPMENT_BUILD.txt'
     (package/marker).write_text(
         f'StereoFine {version}\nCommit: {commit}\nPlatform: {platform.system()} {platform.machine()}\n'

@@ -21,7 +21,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+    sys.path.insert(0, str(ROOT / 'src'))
 
 from stereofine.disparity import (analyze_horizontal_disparity,
     render_pair_for_disparity_analysis_from_arrays, _rgb_to_luma_uint8)

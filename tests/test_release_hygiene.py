@@ -26,7 +26,7 @@ class ReleaseHygieneTests(unittest.TestCase):
             "LICENSE.txt",
             "README.md",
             "README_DE.md",
-            "README_EN.md",
+            "docs/portable/README_EN.md",
             "THIRD_PARTY_NOTICES.md",
             "BUILD_WINDOWS.md",
             "docs/releases/1.5.md",
@@ -61,7 +61,7 @@ class ReleaseHygieneTests(unittest.TestCase):
         self.assertNotIn("window_back_permille", text)
 
     def test_runtime_contains_no_release_todos_or_dev_version(self):
-        runtime_files = [ROOT / "StereoFine.py", *sorted((ROOT / "stereofine").glob("*.py"))]
+        runtime_files = [ROOT / "StereoFine.py", *sorted((ROOT / "src/stereofine").glob("*.py"))]
         for path in runtime_files:
             text = path.read_text(encoding="utf-8")
             self.assertNotIn("1.0-dev", text, path.name)
@@ -86,12 +86,12 @@ class ReleaseHygieneTests(unittest.TestCase):
         self.assertIn("portable-tools/lib", workflow)
 
     def test_public_gui_keeps_sbs_with_independent_optional_outputs(self):
-        gui_source = (ROOT / "stereofine" / "gui.py").read_text(encoding="utf-8")
-        batch_source = (ROOT / "stereofine" / "batch.py").read_text(encoding="utf-8")
+        gui_source = (ROOT / "src/stereofine" / "gui.py").read_text(encoding="utf-8")
+        batch_source = (ROOT / "src/stereofine" / "batch.py").read_text(encoding="utf-8")
         self.assertNotIn("self.output_mode =", gui_source)
         self.assertNotIn("output_mode:", batch_source)
         self.assertIn('output_mode="both" if options.save_anaglyph else "sbs"', batch_source)
-        for readme in ("README.md", "README_DE.md", "README_EN.md"):
+        for readme in ("README.md", "README_DE.md", "docs/portable/README_EN.md"):
             text = (ROOT / readme).read_text(encoding="utf-8")
             self.assertNotIn("selected output mode", text.lower(), readme)
             self.assertNotIn("je nach einstellung entstehen", text.lower(), readme)
@@ -102,10 +102,10 @@ class ReleaseHygieneTests(unittest.TestCase):
         self.assertIn("export choices work independently of preview mode", build_text)
 
     def test_gui_contains_recovered_responsiveness_and_scroll_contract(self):
-        gui_source = (ROOT / "stereofine" / "gui.py").read_text(encoding="utf-8")
+        gui_source = (ROOT / "src/stereofine" / "gui.py").read_text(encoding="utf-8")
         self.assertNotIn('_bind_sidebar_mousewheel', gui_source)
         self.assertNotIn('_on_sidebar_mousewheel', gui_source)
-        metadata_source = (ROOT / 'stereofine' / 'metadata.py').read_text(encoding='utf-8')
+        metadata_source = (ROOT / 'src/stereofine' / 'metadata.py').read_text(encoding='utf-8')
         self.assertIn('("exiftool.exe", "exiftool")', metadata_source)
         self.assertIn("_save_series_input", gui_source)
         self.assertIn("_schedule_status_refresh", gui_source)
@@ -121,8 +121,8 @@ class ReleaseHygieneTests(unittest.TestCase):
         self.assertNotIn("CTkScrollableFrame(window", gui_source)
 
     def test_f_shortcut_toggles_existing_favorite_action(self):
-        gui_source = (ROOT / "stereofine" / "gui.py").read_text(encoding="utf-8")
-        i18n_source = (ROOT / "stereofine" / "controls_help.py").read_text(encoding="utf-8")
+        gui_source = (ROOT / "src/stereofine" / "gui.py").read_text(encoding="utf-8")
+        i18n_source = (ROOT / "src/stereofine" / "controls_help.py").read_text(encoding="utf-8")
         self.assertIn('bind_all("<f>", self._on_f)', gui_source)
         self.assertIn('bind_all("<F>", self._on_f)', gui_source)
         self.assertIn('bind_all("<KeyRelease-f>", lambda e: self._release_shortcut_key("f"))', gui_source)
@@ -133,13 +133,13 @@ class ReleaseHygieneTests(unittest.TestCase):
         self.assertRegex(i18n_source, r'F\s{2,}Favorit setzen/entfernen')
         self.assertRegex(i18n_source, r'F\s{2,}Toggle favorite')
         self.assertIn('`F` – toggle favorite', (ROOT / "README.md").read_text(encoding="utf-8"))
-        self.assertIn('`F` – toggle favorite', (ROOT / "README_EN.md").read_text(encoding="utf-8"))
+        self.assertIn('`F` – toggle favorite', (ROOT / "docs/portable/README_EN.md").read_text(encoding="utf-8"))
         self.assertIn('`F` – Favorit setzen/entfernen', (ROOT / "README_DE.md").read_text(encoding="utf-8"))
 
     def test_release_ui_regressions_are_explicitly_guarded(self):
-        gui_source = (ROOT / "stereofine" / "gui.py").read_text(encoding="utf-8")
-        i18n_source = (ROOT / "stereofine" / "i18n.py").read_text(encoding="utf-8")
-        batch_source = (ROOT / "stereofine" / "batch.py").read_text(encoding="utf-8")
+        gui_source = (ROOT / "src/stereofine" / "gui.py").read_text(encoding="utf-8")
+        i18n_source = (ROOT / "src/stereofine" / "i18n.py").read_text(encoding="utf-8")
+        batch_source = (ROOT / "src/stereofine" / "batch.py").read_text(encoding="utf-8")
         self.assertIn('"start_batch": "Alle justieren"', i18n_source)
         self.assertIn('"start_batch": "Align all"', i18n_source)
         # StereoFine deliberately uses one compact primary-action slot: start in
@@ -158,7 +158,7 @@ class ReleaseHygieneTests(unittest.TestCase):
 
     def test_panel_and_control_edges_follow_standard_010(self):
         # Verify the assigned values. An obsolete comment must not pass the check.
-        folder = ROOT / "stereofine"
+        folder = ROOT / "src/stereofine"
         tree = ast.parse((folder / "theme.py").read_text(encoding="utf-8"))
         for name in ("PANEL_RADIUS", "CONTROL_RADIUS"):
             values = [ast.literal_eval(node.value) for node in tree.body
@@ -175,7 +175,7 @@ class ReleaseHygieneTests(unittest.TestCase):
             self.assertTrue(all(v in shared or ast.literal_eval(v) == 0 for v in edges))
 
     def test_theme_matches_splattricia_family_reference(self):
-        theme = (ROOT / "stereofine" / "theme.py").read_text(encoding="utf-8")
+        theme = (ROOT / "src/stereofine" / "theme.py").read_text(encoding="utf-8")
         expected = {
             'APP_BG = "#111111"',
             'SECONDARY_BG = "#181818"',

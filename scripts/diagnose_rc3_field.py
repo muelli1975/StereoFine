@@ -20,7 +20,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+    sys.path.insert(0, str(ROOT / 'src'))
 
 from stereofine.alignment import resize_pair_for_analysis, _analyze_matched_points, _assess_spatial_holdout
 from stereofine.alignment_refinement import (refine_alignment, patch_correlations,

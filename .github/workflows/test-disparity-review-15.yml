@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  PYTHONPATH: src
 jobs:
   regressions:
     strategy:
@@ -26,7 +28,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq && sudo apt-get install -y xvfb xauth
-          PYTHONPATH=. xvfb-run -a -s '-screen 0 4096x2400x24' python tests/gui_warning_xvfb.py
+          PYTHONPATH=.:src xvfb-run -a -s '-screen 0 4096x2400x24' python tests/gui_warning_xvfb.py
   calibration:
     runs-on: ubuntu-24.04
     timeout-minutes: 12

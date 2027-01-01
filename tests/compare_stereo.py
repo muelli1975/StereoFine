@@ -9,10 +9,10 @@ from PIL import Image
 
 version = sys.argv[1]
 if version == "1.5":
-    package, = Path("reference").rglob("stereofine/processing.py")
+    package, = Path("reference").rglob("src/stereofine/processing.py")
     sys.path.insert(0,str(package.resolve().parents[1]))
 elif version=="1.6":
-    sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from stereofine import APP_VERSION
 from stereofine.export import save_pair_outputs
 from stereofine.processing import ProcessingOptions, process_source

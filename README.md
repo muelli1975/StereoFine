@@ -1,5 +1,7 @@
 # StereoFine 1.5
 
+[User guide](docs/portable/README_EN.md)
+
 [Downloads and SHA-256](https://github.com/muelli1975/StereoFine/releases/tag/v1.5) · [Deutsch](README_DE.md) · [Changes](docs/releases/1.5.md)
 
 **Version 1.5.** See active and completed pairs during a batch. StereoFine checks alignment at the edges more closely and reuses prepared previews and confirmed near and far points while browsing.

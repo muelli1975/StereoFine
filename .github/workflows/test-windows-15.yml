@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  PYTHONPATH: src
 jobs:
   portable:
     runs-on: windows-2022
