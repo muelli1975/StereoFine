@@ -43,6 +43,26 @@ def column_groups(groups, columns):
     return result
 
 
+def _fit_native_frame(dialog, area):
+    """Check the final Windows frame while this guide is still transparent."""
+    import ctypes as ct
+    from ctypes import wintypes as wt
+    user = ct.WinDLL('user32', use_last_error=True)
+    user.GetAncestor.restype = wt.HWND
+    hwnd = user.GetAncestor(wt.HWND(dialog.winfo_id()), 2)  # GA_ROOT
+    rect = wt.RECT()
+    if not hwnd or not user.GetWindowRect(wt.HWND(hwnd), ct.byref(rect)):
+        raise ct.WinError(ct.get_last_error())
+    left, top, right, bottom = area
+    x = max(left, min(rect.left, right - (rect.right - rect.left)))
+    y = max(top, min(rect.top, bottom - (rect.bottom - rect.top)))
+    if (x, y) != (rect.left, rect.top):
+        # Keep the measured client size, focus and stacking order.
+        if not user.SetWindowPos(wt.HWND(hwnd), None, x, y, 0, 0, 0x0015):
+            raise ct.WinError(ct.get_last_error())
+        dialog.update_idletasks()
+
+
 class ControlsGuide(AppWindow):
     # The shared titlebar handler can apply the dark frame without CTk's delayed
     # withdraw/deiconify cycle. Keep CTk's per-monitor scaling for the contents.
@@ -111,6 +131,10 @@ class ControlsGuide(AppWindow):
             self._update_scrollbar()
             self.update_idletasks()
             restore_dark_titlebar(self)
+            if self.tk.call("tk", "windowingsystem") == "win32":
+                # Tk's logical frame allowance can differ from the actual
+                # per-monitor caption after CTk has applied its scale.
+                _fit_native_frame(self, work_area(app))
             self._window_size = self.winfo_width(), self.winfo_height()
             self.attributes('-alpha', 1)
             self.lift()
