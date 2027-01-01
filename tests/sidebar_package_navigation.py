@@ -14,6 +14,80 @@ from navigation_scales import app, exe, run
 name = app.lower()
 
 
+def measure_inputs(root, gui, prefix, mode):
+    """Visit editable fields without committing settings or writing a preset."""
+    import customtkinter as ctk
+    from control_states import check_states
+    def measure(top, label):
+        settle(root, .3)
+        entries = [w for w in controls(top) if isinstance(w, ctk.CTkEntry)
+                   and w.cget("state") == "normal"]
+        assert entries, (prefix, label)
+        for i, field in enumerate(entries):
+            gui.ui_widgets.reveal(field)
+            settle(root, .1)
+            check_states(field, field._entry, f"{prefix}-{label}{i}", 0)
+        return entries
+
+    if mode == "custom":
+        assert root.pixel_entry in measure(root, mode)
+        original = root.selected_method()
+        root.editor = gui.PresetEditor(root, next(m for m in gui.BUILTINS if m.editable))
+        root._state()
+        editor = root.editor
+        try:
+            editor.correct.set(True)
+            editor._changed()
+            assert len(measure(editor, "preset")) == 2 + 18 + 3
+        finally:
+            editor.cancel()
+            settle(root, .25)
+        assert root.editor is None and root.selected_method() == original
+        return
+
+    if mode == "Web":
+        size, aspect = root.size_var.get(), root.aspect_var.get()
+        try:
+            root.size_var.set("Benutzerdefiniert")
+            root._size_changed(root.size_var.get())
+            root.aspect_var.set("Benutzerdefiniert")
+            root._aspect_changed(root.aspect_var.get(), clear=False)
+            fields = measure(root, "web")
+            assert root.custom_width in fields and root.custom_aspect_entry in fields
+        finally:
+            root.size_var.set(size)
+            root._size_changed(size)
+            root.aspect_var.set(aspect)
+            root._aspect_changed(aspect, clear=False)
+    else:
+        paper = root.print_format_var.get()
+        caption, unit = root.caption_mode_var.get(), root.logo_unit_var.get()
+        expand = not root.print_precision.winfo_manager()
+        try:
+            if expand:
+                root._toggle_print_precision()
+            root.print_format_var.set("Benutzerdefiniert")
+            root._print_format_changed(root.print_format_var.get())
+            fields = measure(root, "print")
+            assert all(w in fields for w in (root.bleed_entry, root.dpi_entry, root.caption_points_entry))
+            root.caption_mode_var.set("Logo")
+            root.logo_unit_var.set("Millimeter (mm)")
+            root._refresh_layout_controls()
+            settle(root, .25)
+            gui.ui_widgets.reveal(root.logo_mm_entry)
+            settle(root, .1)
+            check_states(root.logo_mm_entry, root.logo_mm_entry._entry, prefix+"-logo", 0)
+        finally:
+            root.caption_mode_var.set(caption)
+            root.logo_unit_var.set(unit)
+            root._refresh_layout_controls()
+            root.print_format_var.set(paper)
+            root._print_format_changed(paper)
+            if expand:
+                root._toggle_print_precision()
+    settle(root, .25)
+
+
 def check(dpi, lang):
     import tkinter as tk
     import customtkinter as ctk
@@ -168,12 +242,14 @@ def check(dpi, lang):
             root._size_changed()
             settle(root,.15)
             assert root.pixel_entry._entry in walk("custom")
+            measure_inputs(root, gui, prefix, "custom")
         if app=="Freeda":
             for mode in ("Web","Print"):
                 root.mode_var.set(mode)
                 root._mode_changed(mode)
                 settle(root,.3)
                 walked = walk(mode)
+                measure_inputs(root, gui, prefix, mode)
                 if mode == 'Web':
                     web_path = walked
         if app == "StereoFine":
