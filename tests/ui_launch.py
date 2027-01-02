@@ -1,5 +1,7 @@
 """Normal first start and restart, observed exclusively from a second process."""
 from ui_windows import *
+import ui_opening
+from ui_actions import HELP
 from ui_icons import check_icon
 from ui_review import box
 from PIL import ImageChops
@@ -57,7 +59,7 @@ def observe(dpi,iteration,prefix=""):
     u.SetCursorPos(4,4)
     start=time.monotonic()
     proc=subprocess.Popen([str(exe)],cwd=exe.parent)
-    images=[]
+    opening=[]
     frames=[]
     try:
         until=start+40
@@ -67,16 +69,22 @@ def observe(dpi,iteration,prefix=""):
                 h,title,_=wins[-1]
                 b=box(h)
                 stamp=time.monotonic()
+                elapsed = stamp-start
+                age = elapsed-opening[0][0] if opening else 0
+                if age < .65 or age >= 2.5 or elapsed-opening[-1][0] >= .15:
+                    opening.append((elapsed, *ui_opening.capture_client(h,out,tag)))
                 if not frames:
                     result['first']=sample(h,start)
                     until=stamp+3.1
                 if not frames or frames[-1][1:]!=[title,b]:frames.append([round(stamp-start,3),title,b])
-                if len(images)<8 or stamp-start-frames[0][0]>2.5:
-                    if b[2]>b[0] and b[3]>b[1]:
-                        images.append((round(stamp-start,3),ImageGrab.grab(bbox=tuple(b))))
-                if len(images)>=9:break
+                if age >= 2.5:
+                    break
+            elif frames:
+                raise ValueError('startup window disappeared')
             elif proc.poll() is not None:break
-            time.sleep(.025)
+            time.sleep(.012)
+        result['main_opening']=ui_opening.evaluate(opening,out,tag)
+        images=[(round(t,3),img) for t,_,img in opening]
         result['visible']=frames
         h,title,_=windows(proc.pid)[-1]
         result.update(monitor=monitor(h),window=u.GetDpiForWindow(h),title=title,frame=box(h),responsive=not u.IsHungAppWindow(h))
@@ -87,53 +95,16 @@ def observe(dpi,iteration,prefix=""):
             if i==0 or i==len(images)-1 or change:
                 img.save(out/(tag+'-'+str(i)+'.png'))
             result['images'].append([stamp,change])
+        del images, opening
         result['settled']=sample(h,start)
         result['tab_seconds']=first_tab(h,result['frame'])
         check_icon(h, APP, dpi, 'main')
         if iteration==1 and result['tab_seconds']:
             for j in range(2):
-                if not press(h,112):
-                    raise AssertionError('Main window lost focus before F1')
-                sent = time.monotonic()
-                # The first F1 also imports the guide module. Observe the actual
-                # foreground dialog instead of sampling one frame at 800 ms.
-                while True:
-                    visible = windows(proc.pid)
-                    dlg = next((w for w in visible if w[0] != h and
-                                w[1] in ('StereoFine – Bedienhilfe', 'StereoFine – Controls')
-                                and u.GetForegroundWindow() == w[0]), None)
-                    if dlg:
-                        break
-                    if time.monotonic() - sent >= 3:
-                        raise AssertionError(('F1 did not open', j, visible, u.GetForegroundWindow()))
-                    time.sleep(.025)
-                result.setdefault('help_seconds', []).append(round(time.monotonic() - sent, 3))
-                dh, caption, _ = dlg
+                dh, caption, elapsed = ui_opening.open_help(u,h,windows,proc.pid,HELP[APP])
+                result.setdefault('help_seconds', []).append(elapsed)
                 bounds = box(dh)
-                # Record the client area from the first observed opaque frame.
-                # Title-bar activation and the OS shadow are outside this crop.
-                start_help = time.monotonic()
-                samples = []
-                while not samples or time.monotonic() - start_help < .65:
-                    rect, origin = W.RECT(), W.POINT()
-                    assert u.GetClientRect(dh, c.byref(rect))
-                    assert u.ClientToScreen(dh, c.byref(origin))
-                    alpha, flags = c.c_ubyte(255), W.DWORD()
-                    layered = u.GetLayeredWindowAttributes(dh, None, c.byref(alpha), c.byref(flags))
-                    if not (layered and flags.value & 2 and alpha.value == 0):
-                        area = (origin.x, origin.y, origin.x+rect.right, origin.y+rect.bottom)
-                        frame = ImageGrab.grab(bbox=area)
-                        samples.append((time.monotonic() - sent, area, frame))
-                    if time.monotonic() - start_help > 2:
-                        raise AssertionError('Help stayed transparent')
-                    time.sleep(.015)
-                last = samples[-1][2]
-                transitions = []
-                for number, (elapsed, area, frame) in enumerate(samples):
-                    change = ImageChops.difference(frame, last).getbbox() if last.size == frame.size else 'resized'
-                    if number == 0 or change:
-                        frame.save(out/(tag+'-help'+str(j)+'-frame'+str(number)+'.png'))
-                    transitions.append([round(elapsed, 3), area, change])
+                transitions = ui_opening.watch(dh,out,tag+'-help'+str(j),static=True)
                 result.setdefault('help_frames', []).append(transitions)
                 check_icon(dh, APP, dpi, 'F1')
                 assert bounds == box(dh), ('F1 moved after opening', bounds, box(dh))

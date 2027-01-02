@@ -60,6 +60,7 @@ class StandardTests(unittest.TestCase):
         sys.path.insert(0, str(ADAPTER.parent))
         try:
             mod = import_module(ADAPTER.name + ".photo_dialog")
+            import_module(ADAPTER.name + ".titlebar").install_tk_titlebars(root)
         finally:
             sys.path.pop(0)
         mod.ui.install(root, ctk_theme=ctk.ThemeManager.theme)
@@ -76,7 +77,19 @@ class StandardTests(unittest.TestCase):
                                              lambda *args: saved.append(args))
                     root.update()
                     return dialog
-                dlg = show()
+                if __package__:
+                    from .tk_opening import observe_tk
+                else:
+                    from tk_opening import observe_tk
+                with observe_tk(root, mod.PhotoDialog):
+                    dlg = show()
+                if root.tk.call("tk", "windowingsystem") == "x11":
+                    if __package__:
+                        from .choice_edges import check_edge, FIELD
+                    else:
+                        from choice_edges import check_edge, FIELD
+                    for item in (dlg.sbs, dlg.mode, dlg.ana, dlg.cross, *dlg.entries.values()):
+                        check_edge(self, root, item._canvas, FIELD, scale)
                 if sys.platform == "win32":
                     if __package__:
                         from .ui_icons import check_icon
@@ -297,7 +310,7 @@ class StandardTests(unittest.TestCase):
             check(self.ui.EDGE)
 
     def test_pinned_adapters(self):
-        for name, digest in {'ui_sidebar.py': '81e351477d53bed23dc7c1379a61d05b2541f48256c5de4b902b26dec760babc', 'ui_standard.py': '7c35fb4caebd57d52b0865f9b1c3ef499d544ecae37b010b3f8cdf82bffd8b5b', 'ui_ctk.py': '7c4ebc9ea29f6a92137ce9052804c41c11eb80bbf55c657dfc9db8297bd5e4a1'}.items():
+        for name, digest in {'ui_sidebar.py': '81e351477d53bed23dc7c1379a61d05b2541f48256c5de4b902b26dec760babc', 'ui_standard.py': '085ad657cc9ffccc11a06e4f4af872efc33401c5051c12adf4591c6847c8f5a8', 'ui_ctk.py': '8210502948531e28648b585789bd6fdbcea2e1b212d3d3d17c984e0447df1b7e'}.items():
             data = (ADAPTER / name).read_bytes().replace(b"\r\n", b"\n")
             self.assertEqual(sha256(data).hexdigest(), digest, name)
 
@@ -623,6 +636,34 @@ class StandardTests(unittest.TestCase):
                 button.event_generate("<KeyRelease-%s>" % key)
                 root.update()
                 self.assertEqual(len(hits) - count, int(not disabled))
+
+    def test_rendered_choice_edges(self):
+        import sys
+        if __package__:
+            from .choice_edges import run
+        else:
+            from choice_edges import run
+        if sys.platform == "darwin":
+            self.skipTest("Native Aqua menus and screen recording permissions")
+        try:
+            import customtkinter as ctk
+        except ImportError as exc:
+            self.skipTest(str(exc))
+        if not hasattr(ctk, "set_widget_scaling"):
+            self.skipTest("Logic-only test double")
+        try:
+            root = ctk.CTk()
+        except self.tk.TclError as exc:
+            self.skipTest(str(exc))
+        self.addCleanup(close_ctk, root)
+        self.addCleanup(ctk.set_widget_scaling, 1)
+        errors = []
+        root.report_callback_exception = lambda *args: errors.append(args)
+        self.addCleanup(self.assertEqual, errors, [])
+        paths = sys.path[:]
+        self.addCleanup(sys.path.__setitem__, slice(None), paths)
+        sys.path[:0] = [str(ROOT / "src"), str(ADAPTER)]
+        run(self, root, "stereofine")
 
     def test_menu_edges_on_both_levels(self):
         self.assertEqual(self.ui.MENU_EDGE, "#555555")

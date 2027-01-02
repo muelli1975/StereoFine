@@ -9,6 +9,7 @@ import cv2
 
 from stereofine.disparity import analyze_horizontal_disparity, _analyze_horizontal_disparity
 from stereofine.framing import compute_auto_near_framing
+from stereofine.disparity_review import needs_disparity_review
 from stereofine.range_evidence import measure_range_evidence
 from tests.stereo_fixtures import scene
 
@@ -65,6 +66,7 @@ class ObservedRangeTests(unittest.TestCase):
             result = self.run_recovery()
         self.assertFalse(result['range_recovery']['accepted'])
         self.assertEqual(result['range_recovery']['reason'], 'control_endpoints_disagree')
+        self.assertTrue(needs_disparity_review(result))
         self.assertEqual(result['low_edge_permille'], -80.)
 
     def test_original_supported_farther_surface_is_not_discarded(self):
@@ -147,6 +149,7 @@ class ObservedRangeTests(unittest.TestCase):
             result = self.run_recovery()
         self.assertFalse(result['range_recovery']['accepted'])
         self.assertEqual(result['range_recovery']['reason'], 'primary_endpoints_unconfirmed')
+        self.assertTrue(needs_disparity_review(result))
         self.assertEqual(result['low_edge_permille'], -80.)
 
     def test_uncertain_baseline_near_bypasses_recovery_unchanged(self):

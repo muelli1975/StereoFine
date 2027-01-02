@@ -137,6 +137,11 @@ def _measure_range(left_rgb, right_rgb, max_width) -> dict:
                  original_high_edge_permille=result['high_edge_permille'],
                  original_deviation_permille=result['deviation_permille'])
     result['range_recovery'] = audit
+    # Retain independent far evidence even when a missing near endpoint
+    # prevents correction. The UI can then distinguish conflict from absence.
+    verified_far = first['endpoints']['far']
+    if verified_far['confirmed']:
+        audit['verified_far_permille'] = verified_far['edge_permille']
     if not first['endpoints_confirmed'] or first['observed_span_permille'] < .5:
         return result
     control_width = max(80, round(aw*2/3))
@@ -279,8 +284,7 @@ def _analyze_horizontal_disparity(
         P2=p2,
         disp12MaxDiff=2,
         uniquenessRatio=8,
-        speckleWindowSize=80,
-        speckleRange=2,
+        speckleWindowSize=0,
         preFilterCap=31,
         mode=cv2.STEREO_SGBM_MODE_SGBM_3WAY,
     )
@@ -292,8 +296,17 @@ def _analyze_horizontal_disparity(
     padding = max(abs(min_disp), abs(min_disp + num_disp)) + block_size
     padded_l = cv2.copyMakeBorder(gray_l_eq, 0, 0, padding, padding, cv2.BORDER_REFLECT_101)
     padded_r = cv2.copyMakeBorder(gray_r_eq, 0, 0, padding, padding, cv2.BORDER_REFLECT_101)
-    disp_l_raw = matcher.compute(padded_l, padded_r)[:, padding:padding+w].astype(np.float32) / 16.0
-    disp_r_raw = matcher.compute(padded_r, padded_l)[:, padding:padding+w].astype(np.float32) / 16.0
+    def compute(a, b):
+        # Keep the original SGBM candidates for direct near-point verification.
+        # Apply the same OpenCV speckle filter to the dense population only.
+        fixed = matcher.compute(a, b)
+        raw = fixed[:, padding:padding+w].astype(np.float32) / 16.0
+        invalid = (min_disp - 1) * 16
+        cv2.filterSpeckles(fixed, invalid, 80, 2 * 16)
+        return raw, fixed[:, padding:padding+w] != invalid
+
+    disp_l_raw, stable_l = compute(padded_l, padded_r)
+    disp_r_raw, stable_r = compute(padded_r, padded_l)
 
     # Use the same matcher in both directions. OpenCV rounds the search
     # length up to a multiple of 16. Admit only labels with a counterpart
@@ -338,7 +351,8 @@ def _analyze_horizontal_disparity(
     border_mask[border:h-border if h > 2*border else h, border:w-border if w > 2*border else w] = True
 
     reciprocal = valid_l & valid_r_at & lr_consistent & border_mask
-    confidence_mask = reciprocal & texture_mask
+    stable_r_at = cv2.remap(stable_r.astype(np.float32), x_right, y_right, cv2.INTER_LINEAR) == 1
+    confidence_mask = reciprocal & stable_l & stable_r_at & texture_mask
     valid_count = int(np.count_nonzero(confidence_mask))
     total = int(h * w)
     valid_ratio = 100.0 * valid_count / max(1, total)

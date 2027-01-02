@@ -212,9 +212,9 @@ def audit_nearer_surfaces(left, right, disparity, reciprocal, baseline, native_l
     scale = native_left.shape[1]/w
     for label in np.argsort(-stats[1:, 4])[:12]+1:
         x0, y0, sw, sh, area = map(int, stats[label])
-        if area < 64:
+        if area < 16:
             break
-        if min(sw, sh) < 4:
+        if min(sw, sh) < 3:
             continue
         box = np.s_[y0:y0+sh, x0:x0+sw]
         region = labels[box] == label
@@ -226,37 +226,33 @@ def audit_nearer_surfaces(left, right, disparity, reciprocal, baseline, native_l
         ambiguous = 0
         for u, v, rx, ry in _surface_points(region):
             x, y = x0+u, y0+v
-            point, unclear = _surface_match(left, right, x, y, rx, ry, median)
-            if point is None and not unclear:
-                continue
-            if scale > 1:
-                # Read only the original rows needed to corroborate this point.
+            # Confirm once at the best available resolution. After resizing a
+            # half-pixel displacement may fail an integer correlation peak.
+            if scale <= 1:
+                point, unclear = _surface_match(left, right, x, y, rx, ry, median)
+            else:
                 nx = round((x+.5)*scale-.5)
                 ny = round((y+.5)*native_left.shape[0]/h-.5)
-                nrx, nry = min(20, round(rx*scale)), min(20, round(ry*scale))
+                nrx, nry = (max(2, min(20, round((r-1)*scale))) for r in (rx, ry))
                 start = ny-nry-3
                 if start < 0:
                     continue
                 rows = slice(start, ny+nry+4)
-                check, native_unclear = _surface_match(_rgb_to_luma_uint8(native_left[rows]),
-                                          _rgb_to_luma_uint8(native_right[rows]),
-                                          nx, ny-start, nrx, nry, median*scale)
-                if check is None and not native_unclear:
-                    continue
-                if check is not None and point is not None:
-                    if abs(check['disparity_px']/scale-point['disparity_px']) > 1:
-                        continue
-                    point['disparity_px'] = check['disparity_px']/scale
-                else:
-                    unclear = True
+                point, unclear = _surface_match(_rgb_to_luma_uint8(native_left[rows]),
+                                                _rgb_to_luma_uint8(native_right[rows]),
+                                                nx, ny-start, nrx, nry, median*scale)
+                if point is not None:
+                    point.update(x=x, y=y, disparity_px=point['disparity_px']/scale)
             if unclear:
                 ambiguous += 1
-            else:
+            elif point is not None:
                 points.append(point)
-        if len(points) >= 2:
-            hits.extend(supported_near_edge(points, edge, w)['supported_matches'])
-        elif ambiguous + len(points) >= 2:
+        hits.extend(points)
+        if len(points) < 2 and ambiguous + len(points) >= 2:
             unresolved = max(unresolved, median)
+    # A thin surface can split into islands. Require the same spatial and
+    # disparity agreement across their measured points, without filling holes.
+    hits = supported_near_edge(hits, edge, w)['supported_matches']
     if not hits:
         return baseline, unresolved > edge
     result = supported_near_edge(baseline['verified_points'] + hits, edge, w)

@@ -88,7 +88,8 @@ class HoverOptionMenu(ui_widgets.CTkOptionMenu):
              else max(t+8, self.winfo_rooty()-height-3))
         tk.Toplevel.geometry(window, f'{width}x{max(80,height)}+{x}+{y}')
         frame = ModalScrollableFrame(window, fg_color=SECONDARY_BG, corner_radius=0)
-        frame.pack(fill='both', expand=True, padx=1, pady=1)
+        # Tk owns the physical 1 px perimeter. CTk scales only the contents.
+        tk.Pack.pack(frame._parent_frame, fill='both', expand=True, padx=1, pady=1)
         self._popup_frame = frame
         self._popup_buttons = []
         header_font = ctk.CTkFont(size=12, weight='bold')

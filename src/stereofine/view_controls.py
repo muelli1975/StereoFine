@@ -233,6 +233,9 @@ class ViewControlsMixin:
         from .theme import SECONDARY_BG, HOVER_BG, TEXT_PRIMARY, TEXT_DISABLED, GOLD_LIGHT
         menu = DropdownMenu(self, values=[], fg_color=SECONDARY_BG, hover_color=HOVER_BG,
                             text_color=TEXT_PRIMARY, font=self._font(13))
+        from .ui_standard import prepare_dropdown, track_dropdown
+        track_dropdown(menu)
+        prepare_dropdown(menu)
         menu.configure(disabledforeground=TEXT_DISABLED)
         self._view_context_menu = menu
         menu.add_checkbutton(label=self._t('deviation_meter'), variable=self._measure_tool_var,

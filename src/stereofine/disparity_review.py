@@ -29,6 +29,17 @@ def needs_disparity_review(result: dict) -> bool:
         return True
 
     span = result["deviation_permille"]
+    audit = result.get("range_recovery") or {}
+    if not audit.get("accepted"):
+        if audit.get("reason") in {"control_endpoints_disagree", "unresolved_original_far_support"}:
+            return True
+        verified = audit.get("verified_far_permille")
+        if verified is not None:
+            # Use the same significance rule in both directions. Do not
+            # replace an unverified extreme with a narrower range.
+            difference = result["low_edge_permille"] - verified
+            if abs(difference) > 5.0 or classify_deviation(span + difference) != classify_deviation(span):
+                return True
     if "far_edge_outside_estimate" in reasons:
         # The far verifier works in reflected coordinates with positive
         # disparity for a farther point. Consider only spatially supported evidence.
