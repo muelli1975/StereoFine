@@ -11,6 +11,7 @@ from PIL import Image, ImageChops, ImageEnhance, ImageGrab, ImageStat
 
 import stereofine.gui as gui
 from stereofine.settings import AppSettings
+from stereofine.theme import preview_border_px
 from stereofine.sources import discover_stereo_file_sources, source_from_pair, source_from_stereo_file
 from stereofine.processing import BatchProgress
 
@@ -461,7 +462,7 @@ def main() -> None:
             # More importantly, prove that the *displayed image edge* changes.
             # A status/layout redraw elsewhere in the window must not satisfy this.
             display_w, display_h = app._preview_display_size
-            border = gui.preview_border_px(display_w)
+            border = preview_border_px(display_w)
             frame_w = app.preview_frame.winfo_width()
             frame_h = app.preview_frame.winfo_height()
             assert display_w + border * 2 <= frame_w, (display_w, border, frame_w)
