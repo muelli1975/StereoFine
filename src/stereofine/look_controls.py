@@ -13,7 +13,6 @@ from .config import APP_NAME
 from .looks import builtin_looks, load_lut, look_path, look_label
 from .tooltip import attach_tooltip
 from .preferences import mark_preference
-from .output_naming import suffix_label
 from .state import LookState
 from .exposure import normalize_exposure
 from .i18n import format_exposure
@@ -362,6 +361,13 @@ class LookControlsMixin:
     def restore_program_defaults(self):
         if self.busy_state != 'idle':
             return
+        language = self.settings.language
+        if not messagebox.askyesno(
+                'Reset settings' if language == 'en' else 'Einstellungen zurücksetzen',
+                'Reset the program settings, including output options?' if language == 'en' else
+                'Programmeinstellungen einschließlich der Ausgabeoptionen zurücksetzen?',
+                language=language, action=('Zurücksetzen', 'Reset'), parent=self):
+            return
         fresh = self.settings.restored_defaults()
         self.settings = fresh
         for variable, value in (
@@ -370,7 +376,6 @@ class LookControlsMixin:
             (self.gray_anaglyph,fresh.gray_anaglyph), (self.save_cross,fresh.save_cross),
             (self.save_anaglyph,fresh.save_anaglyph),
             (self.append_deviation_to_filename,fresh.append_deviation_to_filename),
-            (self.use_custom_sbs_suffix,fresh.use_custom_sbs_suffix),
             (self.look_enabled,False), (self.look_strength,100),
             (self.show_deviation_points,False), (self.grid_mode,'Aus'),
             (self.grid_spacing,'50 Promille'), (self.preview_mode,'Farbig'),
@@ -378,7 +383,6 @@ class LookControlsMixin:
             variable.set(value)
         self._last_anaglyph_preview_mode = 'Farbig'
         self._look_preset_id, self._look_path = fresh.look_preset_id, ''
-        self.sbs_suffix_display.set(suffix_label(fresh.sbs_suffix,fresh.language))
         self._end_point_measurement()
         self._inspection_view.reset()
         if self.current is not None:

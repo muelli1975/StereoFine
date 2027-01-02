@@ -308,12 +308,12 @@ def main():
                                                (False, False, '_cs'), (True, False, '_cs')):
                     folder = Path(td)/('output' if anaglyph else 'optional-output')
                     app._effective_output_folder=lambda _root, folder=folder:folder
-                    app.save_anaglyph.set(anaglyph)
-                    app.use_custom_sbs_suffix.set(not anaglyph)
-                    app.sbs_suffix_display.set(suffix)
-                    app._on_export_options_changed()
-                    from stereofine.photo_profiles import Photos
-                    app.settings.photos=Photos(sbs="tif16" if tiff else "jpg95").dump();app.save_current_result()
+                    dialog = app._open_photos()
+                    dialog.enabled.set(anaglyph)
+                    dialog.entries['sbs_suffix'].set(suffix)
+                    dialog.sbs.set(dialog.labels["tif16" if tiff else "jpg95"])
+                    dialog.apply()
+                    app.save_current_result()
                     pump(app,lambda:app.busy_state=='idle',timeout=45)
                     np.testing.assert_array_equal(np.asarray(app._preview_pil),np.asarray(stable))
                     assert app.current is session and app._native_cache is cache

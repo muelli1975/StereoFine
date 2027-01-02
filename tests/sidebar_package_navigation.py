@@ -331,17 +331,13 @@ def check(dpi, lang):
             settle(root, .3)
             assert not editor.winfo_exists() and source.read_bytes() == before
             print("FOLDER EDGES", prefix, "four boxes, Escape, input unchanged", flush=True)
-            suffix = root.sbs_suffix_menu
-            enabled = root.use_custom_sbs_suffix.get()
+            options = root._open_photos()
+            settle(root, .2)
+            suffix = options.entries["sbs_suffix"]
             try:
-                root.use_custom_sbs_suffix.set(True)
-                root._refresh_control_states()
-                gui.ui_widgets.reveal(suffix)
-                settle(root, .2)
                 check_states(suffix, suffix._entry, prefix+"-suffix", 0)
             finally:
-                root.use_custom_sbs_suffix.set(enabled)
-                root._refresh_control_states()
+                options.cancel()
                 settle(root, .12)
         loaded = walk("loaded")
         if app == "Freeda":

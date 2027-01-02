@@ -56,7 +56,7 @@ from .looks import look_signature
 from .view_controls import ViewControlsMixin
 from .photo_dialog import PhotoDialog
 from .photo_profiles import Photos
-from .output_naming import suffix_label, suffix_labels, suffix_value, validate_sbs_suffix
+
 from .native_preview import (NativePreviewMixin, mask_preview_pair, native_key, prepare_native_preview,
     preview_image, pan_speed, MEASURE_REPEAT_MS,
     MEASURE_HOLD_DELAY_MS, MEASURE_START_SPEED_PX_PER_SEC, MEASURE_MAX_SPEED_PX_PER_SEC,
@@ -298,8 +298,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         self.gray_anaglyph = ctk.BooleanVar(value=self.settings.gray_anaglyph)
         self.save_cross = ctk.BooleanVar(value=self.settings.save_cross)
         self.save_anaglyph = ctk.BooleanVar(value=self.settings.save_anaglyph)
-        self.use_custom_sbs_suffix = ctk.BooleanVar(value=self.settings.use_custom_sbs_suffix)
-        self.sbs_suffix_display = ctk.StringVar(value=suffix_label(self.settings.sbs_suffix, self.settings.language))
+
         self.language_display = ctk.StringVar(value=language_label(self.settings.language))
         self.grid_mode = ctk.StringVar(value="Aus")
         self.grid_spacing = ctk.StringVar(value="50 Promille")
@@ -462,11 +461,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         code = language_code(label)
         if code == self.settings.language:
             return
-        if not self._commit_sbs_suffix(show_error=True):
-            self.language_display.set(language_label(self.settings.language))
-            return
         self.settings.language = code
-        self.sbs_suffix_display.set(suffix_label(self.settings.sbs_suffix, code))
         save_settings(self.settings)
         self._rebuild_for_language()
 
@@ -748,36 +743,6 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             self._open_photos)
         self.photos_button.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_CONTROL)); row += 1
 
-        self.deviation_filename_box = self._checkbox(
-            self.sidebar, self._t("deviation_filename"),
-            self.append_deviation_to_filename, self._persist_settings,
-        )
-        self.deviation_filename_box.grid(row=row, column=0, sticky="w", padx=ui.INSET, pady=(0, ui.GAP_CONTROL)); row += 1
-
-        self.custom_sbs_suffix_box = self._checkbox(
-            self.sidebar, self._t("custom_sbs_suffix"), self.use_custom_sbs_suffix, self._on_export_options_changed,
-        )
-        self.custom_sbs_suffix_box.grid(row=row, column=0, sticky="w", padx=ui.INSET, pady=(0, ui.GAP_LABEL)); row += 1
-        self.sbs_suffix_menu = ui_widgets.CTkComboBox(
-            self.sidebar, variable=self.sbs_suffix_display,
-            values=suffix_labels(self.settings.language), command=self._on_sbs_suffix_selected,
-            fg_color=SECONDARY_BG, border_color=BORDER,
-            button_color=HOVER_BG, button_hover_color=BORDER,
-            dropdown_fg_color=SECONDARY_BG, dropdown_hover_color=HOVER_BG,
-            text_color=TEXT_PRIMARY, text_color_disabled=TEXT_DISABLED, dropdown_text_color=TEXT_PRIMARY,
-            corner_radius=CONTROL_RADIUS, font=self._font(13), dropdown_font=self._font(13),
-        )
-        self.sbs_suffix_menu.grid(row=row, column=0, sticky="ew", padx=(ui.INSET + 22, ui.INSET), pady=(0, ui.GAP_CONTROL)); row += 1
-        self._lock_widgets.append(self.sbs_suffix_menu)
-        self.sbs_suffix_menu.bind("<KeyRelease>", self._on_sbs_suffix_edited, add="+")
-        self.sbs_suffix_menu.bind("<FocusOut>", self._on_sbs_suffix_edited, add="+")
-        self.sbs_suffix_menu.bind("<FocusIn>", lambda _e: self._reset_keyboard_modes(), add="+")
-        self.sbs_suffix_menu.bind("<Return>", self._on_sbs_suffix_return, add="+")
-        self.sbs_suffix_menu.bind("<KP_Enter>", self._on_sbs_suffix_return, add="+")
-        self.sbs_suffix_menu.bind("<Escape>", self._on_sbs_suffix_escape, add="+")
-        for sequence in ("<Tab>", "<Shift-Tab>", "<ISO_Left_Tab>"):
-            self.sbs_suffix_menu.bind(sequence, self._on_sbs_suffix_tab, add="+")
-
         self.use_input_subfolder_box = self._checkbox(
             self.sidebar,
             self._t("use_input_subfolder"),
@@ -811,7 +776,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         preview_modes.grid(row=row, column=0, sticky="ew", padx=ui.INSET, pady=(0, ui.GAP_CONTROL)); row += 1
         preview_modes.grid_columnconfigure((0, 1, 2), weight=1)
         for col, (text, value) in enumerate(((self._t("preview_color"), "Farbig"), (self._t("preview_gray"), "Graustufen"), (self._t("preview_cross"), "Kreuzblick"))):
-            radio = ctk.CTkRadioButton(
+            radio = ui_widgets.CTkRadioButton(
                 preview_modes,
                 text=text,
                 variable=self.preview_mode,
@@ -844,7 +809,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             (self._t("grid_white"), "Weiß"),
             (self._t("grid_black"), "Schwarz"),
         )):
-            radio = ctk.CTkRadioButton(
+            radio = ui_widgets.CTkRadioButton(
                 grid_modes,
                 text=text,
                 variable=self.grid_mode,
@@ -1366,15 +1331,6 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             except Exception:
                 pass
 
-        if hasattr(self, "sbs_suffix_menu"):
-            enabled = not busy and bool(self.use_custom_sbs_suffix.get())
-            if not enabled:
-                self._release_sbs_suffix_focus()
-            self.sbs_suffix_menu.configure(
-                state="normal" if enabled else "disabled",
-                text_color=TEXT_PRIMARY if enabled else TEXT_DISABLED,
-            )
-
         custom_active = not self.use_input_subfolder.get()
         custom_color = TEXT_PRIMARY if (custom_active and not busy) else TEXT_DISABLED
         if hasattr(self, "custom_output_label"):
@@ -1539,7 +1495,6 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         self.settings.gray_anaglyph = bool(self.gray_anaglyph.get())
         self.settings.save_cross = bool(self.save_cross.get())
         self.settings.save_anaglyph = bool(self.save_anaglyph.get())
-        self.settings.use_custom_sbs_suffix = bool(self.use_custom_sbs_suffix.get())
         option = getattr(self, 'show_deviation_points', None)
         if option is not None:
             self.settings.show_deviation_points = bool(option.get())
@@ -1555,61 +1510,10 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             return
         self._settings_save_error = None
 
-    def _commit_sbs_suffix(self, *, show_error=False) -> bool:
-        value = suffix_value(self.sbs_suffix_display.get(), self.settings.language)
-        try:
-            validate_sbs_suffix(value)
-        except ValueError:
-            if show_error and self.use_custom_sbs_suffix.get():
-                messagebox.showerror(APP_NAME, self._t("invalid_sbs_suffix"))
-                self.sbs_suffix_menu.focus_set()
-            return not self.use_custom_sbs_suffix.get()
-        if value != self.settings.sbs_suffix:
-            self.settings.sbs_suffix = value
-            self._persist_settings()
-        return True
-
-    def _on_sbs_suffix_selected(self, _value=None) -> None:
-        if self._commit_sbs_suffix(show_error=True):
-            self.focus_set()
-
-    def _on_sbs_suffix_edited(self, _event=None) -> None:
-        self._commit_sbs_suffix()
-
-    def _on_sbs_suffix_tab(self, event):
-        if not self._commit_sbs_suffix(show_error=True):
-            return "break"
-        # Let Tk traverse normally. Where this is the only input, hand
-        # keyboard control back to the main window after committing.
-        if event.widget.tk_focusNext() is event.widget:
-            self.focus_set()
-            return "break"
-
-    def _on_sbs_suffix_return(self, _event=None):
-        if self._commit_sbs_suffix(show_error=True):
-            self.focus_set()
-        return "break"
-
-    def _on_sbs_suffix_escape(self, _event=None):
-        # Valid edits are saved as they are typed; discard only invalid text.
-        self._commit_sbs_suffix()
-        self.sbs_suffix_display.set(suffix_label(self.settings.sbs_suffix, self.settings.language))
-        self.focus_set()
-        return "break"
-
-    def _release_sbs_suffix_focus(self) -> None:
-        menu = getattr(self, "sbs_suffix_menu", None)
-        if menu is not None and self.focus_get() is menu._entry:
-            self.focus_set()
-
     def _inline_editor(self, widget):
-        if widget is None:
-            return False
-        return any(widget is getattr(getattr(self, name, None), "_entry", None)
-                   for name in ("sbs_suffix_menu", "_exposure_entry"))
+        return widget is not None and widget is getattr(getattr(self, "_exposure_entry", None), "_entry", None)
 
     def _release_inline_editor_focus(self):
-        self._release_sbs_suffix_focus()
         entry = getattr(getattr(self, "_exposure_entry", None), "_entry", None)
         if entry is not None and self.focus_get() is entry:
             self._commit_exposure_entry(True)
@@ -1628,17 +1532,12 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         if not self._inline_editor(event.widget):
             self._release_inline_editor_focus()
 
-    def _on_export_options_changed(self) -> None:
-        self._commit_sbs_suffix()
-        self._persist_settings()
-        self._refresh_control_states()
-
     def _photo_options(self):
         photos = Photos.load(self.settings.photos)
         return replace(photos, enabled=bool(self.save_anaglyph.get()), sbs_suffix=self._effective_sbs_suffix())
 
     def _open_photos(self):
-        if self.busy_state != "idle" or not self._commit_sbs_suffix(show_error=True):
+        if self.busy_state != "idle":
             return
         variables = dict(cross=self.save_cross, gray=self.gray_anaglyph, append=self.append_deviation_to_filename)
 
@@ -1647,18 +1546,16 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             self.save_anaglyph.set(photos.enabled)
             for key, var in variables.items():
                 var.set(flags[key])
-            custom = photos.sbs_suffix != "_sbs"
-            self.use_custom_sbs_suffix.set(custom)
-            if custom:
-                self.settings.sbs_suffix = photos.sbs_suffix
-                self.sbs_suffix_display.set(suffix_label(photos.sbs_suffix, self.settings.language))
-            self._on_export_options_changed()
+            self.settings.use_custom_sbs_suffix = photos.sbs_suffix != "_sbs"
+            self.settings.sbs_suffix = photos.sbs_suffix
+            self._persist_settings()
+            self._refresh_control_states()
 
         return PhotoDialog(self, self.settings.language, self._photo_options(),
                            {k: v.get() for k, v in variables.items()}, accept)
 
     def _effective_sbs_suffix(self) -> str:
-        return self.settings.sbs_suffix if self.use_custom_sbs_suffix.get() else "_sbs"
+        return self.settings.sbs_suffix if self.settings.use_custom_sbs_suffix else "_sbs"
 
     def _effective_output_folder(self, root: Path | None = None) -> Path | None:
         if self.use_input_subfolder.get():
@@ -2877,8 +2774,6 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
     def _start_batch_run(self) -> None:
         if not self.sources:
             return
-        if not self.analysis_only.get() and not self._commit_sbs_suffix(show_error=True):
-            return
         root = self.sources[0].input_root
         paired = self.sources[0].kind == "pair"
         discover = discover_pair_sources if paired else discover_stereo_file_sources
@@ -2936,8 +2831,6 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         if self.current is None or self.batch_mode or self.busy_state != "idle":
             return "break"
         if not self._flush_state_save(explicit=True):
-            return "break"
-        if not self._commit_sbs_suffix(show_error=True):
             return "break"
         output_folder = self._effective_output_folder(self.current.source.input_root)
         if output_folder is None:
@@ -3805,8 +3698,6 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         if self.busy_state != "idle":
             if not messagebox.askyesno(APP_NAME, self._t("close_busy"), language=self.settings.language, action=('Beenden und schließen', 'Stop and close'), parent=self):
                 return
-        if not self._commit_sbs_suffix(show_error=True):
-            return
         if not self._flush_state_save():
             if not messagebox.askyesno(APP_NAME, self._t('close_unsaved', text=self._state_save_error), language=self.settings.language, action=('Trotzdem schließen', 'Close anyway'), parent=self):
                 return

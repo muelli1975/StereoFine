@@ -164,26 +164,26 @@ class OutputPreferencesTests(unittest.TestCase):
         guarded(SimpleNamespace(widget=SimpleNamespace(winfo_class=lambda: 'Label')))
         self.assertEqual(len(calls), 2)
 
-    def test_suffix_confirmation_and_selection_return_to_image_controls(self):
+    def test_reset_requires_explicit_confirmation(self):
         gui = _import_gui_without_customtkinter_runtime()
         app = object.__new__(gui.StereoFineApp)
-        app.tk = None  # No Tk interpreter in this logic-only fixture.
-        focus = []
-        app.focus_set = lambda: focus.append('image')
-        app._commit_sbs_suffix = lambda **kw: True
-        self.assertEqual(app._on_sbs_suffix_return(), 'break')
-        app._on_sbs_suffix_selected()
-        self.assertEqual(focus, ['image', 'image'])
-        app._commit_sbs_suffix = lambda **kw: False
-        app._on_sbs_suffix_return()
-        self.assertEqual(focus, ['image', 'image'])
+        app.busy_state = "idle"
+        for lang in ("de", "en"):
+            original = app.settings = AppSettings(language=lang, append_deviation_to_filename=True)
+            from unittest.mock import patch
+            with patch.object(gui.messagebox, "askyesno", return_value=False) as confirm:
+                app.restore_program_defaults()
+            self.assertIs(app.settings, original)
+            self.assertTrue(app.settings.append_deviation_to_filename)
+            self.assertEqual(confirm.call_args.kwargs["language"], lang)
 
     def test_other_actions_release_editor_before_running_their_command(self):
         gui = _import_gui_without_customtkinter_runtime()
         app = object.__new__(gui.StereoFineApp)
         app.tk = None  # No Tk interpreter in this logic-only fixture.
         entry, other = object(), object()
-        app.sbs_suffix_menu = SimpleNamespace(_entry=entry)
+        app._exposure_entry = SimpleNamespace(_entry=entry)
+        app._commit_exposure_entry = lambda release: app.focus_set()
         focused = [entry]
         app.focus_get = lambda: focused[0]
         app.focus_set = lambda: focused.__setitem__(0, app)
@@ -196,12 +196,13 @@ class OutputPreferencesTests(unittest.TestCase):
         self.assertIs(focused[0], other)
         self.assertIsNone(app._image_control_command(None))
 
-    def test_pointer_keeps_typing_only_inside_the_suffix_entry(self):
+    def test_pointer_keeps_typing_only_inside_the_exposure_entry(self):
         gui = _import_gui_without_customtkinter_runtime()
         app = object.__new__(gui.StereoFineApp)
         app.tk = None  # No Tk interpreter in this logic-only fixture.
         entry = object()
-        app.sbs_suffix_menu = SimpleNamespace(_entry=entry)
+        app._exposure_entry = SimpleNamespace(_entry=entry)
+        app._commit_exposure_entry = lambda release: app.focus_set()
         focused = [entry]
         app.focus_get = lambda: focused[0]
         app.focus_set = lambda: focused.__setitem__(0, app)

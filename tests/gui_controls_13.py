@@ -782,7 +782,8 @@ def main():
             app.settings.use_input_output_subfolder=False
             app.use_input_subfolder.set(False)
             before_defaults = source.sidecar_path.read_bytes()
-            app.restore_program_defaults();pump(app)
+            with patch('stereofine.app_dialogs.askyesno', return_value=True):
+                app.restore_program_defaults();pump(app)
             assert app.settings.custom_output_folder==str(folder/'chosen-output')
             assert not app.use_input_subfolder.get()
             assert app.current.state.look.enabled and app.current.state.look.preset_id == 'matrix'
@@ -790,11 +791,8 @@ def main():
             assert not app.current.state.color.enabled and app.settings.color_match_enabled
             assert not app.settings.look_enabled and source.sidecar_path.read_bytes() == before_defaults
             assert not app.show_deviation_points.get()
-            app.use_custom_sbs_suffix.set(False)
-            app._refresh_control_states()
-            assert app.sbs_suffix_menu.cget('state') == 'disabled'
-            app.custom_sbs_suffix_box.toggle()
-            assert app.use_custom_sbs_suffix.get()
+            assert app._effective_sbs_suffix() == '_sbs'
+            assert not hasattr(app, 'custom_sbs_suffix_box')
             app.look_checkbox.toggle()
             assert not app.look_enabled.get() and app.look_menu.cget('state') == 'disabled'
             app.look_menu._open_dropdown_menu()
@@ -860,7 +858,8 @@ def main():
             third_settings = json.loads(third.sidecar_path.read_text('utf-8'))
             third_settings.pop('look')
             third.sidecar_path.write_text(json.dumps(third_settings), encoding='utf-8')
-            app.restore_program_defaults()
+            with patch('stereofine.app_dialogs.askyesno', return_value=True):
+                app.restore_program_defaults()
             pump(app)
             assert not app.settings.look_enabled and app.settings.look_preset_id == ''
             previous_look = asdict(app.current.state.look)

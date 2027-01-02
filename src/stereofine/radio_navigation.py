@@ -2,7 +2,6 @@
 import tkinter as tk
 
 from .ui_ctk import reveal
-from .ui_standard import LIGHT
 
 
 def bind_radio_group(buttons, variable):
@@ -30,11 +29,8 @@ def bind_radio_group(buttons, variable):
         return "break"
 
     def paint(button):
-        canvas = button._canvas
-        canvas.delete("radio_focus")
-        if button.focus_get() is button:
-            canvas.create_rectangle(0, 0, canvas.winfo_width()-1, canvas.winfo_height()-1,
-                                    outline=LIGHT, dash=(3, 2), tags="radio_focus")
+        button._focused = button.focus_get() is button
+        button._refresh_indicator()
 
     def focus(event):
         if event.type == tk.EventType.FocusIn:

@@ -61,35 +61,16 @@ def main():
             app.focus_force()
             pump(app)
 
-            # Global function keys must still work from the actual suffix
-            # editor, and each action must release that editor's keyboard focus.
-            app.use_custom_sbs_suffix.set(True)
-            app._refresh_control_states()
-            suffix_editor = app.sbs_suffix_menu._entry
+            dialog = app._open_photos()
+            suffix_editor = dialog.entries['sbs_suffix']._entry
             suffix_editor.focus_force()
             pump(app)
             assert app.focus_get() is suffix_editor
-            suffix_editor.event_generate('<KeyPress-F1>')
+            suffix_editor.event_generate('<Escape>')
             pump(app)
-            assert app._shortcut_help_window is not None and app._shortcut_help_window.winfo_exists()
-            assert app.focus_get() is not suffix_editor
-            suffix_editor.event_generate('<KeyRelease-F1>')
-            app._close_shortcuts_help()
+            assert not dialog.winfo_exists() and not app._shortcut_help_window
             app.focus_force()
             pump(app)
-            suffix_editor.focus_force()
-            pump(app)
-            previous_fullscreen = app.fullscreen
-            suffix_editor.event_generate('<KeyPress-F11>')
-            pump(app, 2 if sys.platform == 'darwin' else .5)
-            assert app.fullscreen != previous_fullscreen
-            assert app.focus_get() is not suffix_editor
-            suffix_editor.event_generate('<KeyRelease-F11>')
-            app.toggle_fullscreen()
-            pump(app, 2 if sys.platform == 'darwin' else .5)
-            app.use_custom_sbs_suffix.set(False)
-            app._refresh_control_states()
-            app.focus_force()
 
             # Reproduce a held L/R/T/B key whose release occurs in another window.
             other = tk.Toplevel(app)
@@ -132,7 +113,9 @@ def main():
             app.focus_force()
             pump(app)
             assert not app.append_deviation_to_filename.get()
-            app.deviation_filename_box.toggle()
+            dialog = app._open_photos()
+            dialog.append_box.toggle()
+            dialog.apply()
             assert app.append_deviation_to_filename.get() and settings.append_deviation_to_filename
             assert saved[-1]['append_deviation_to_filename']
 
@@ -142,21 +125,26 @@ def main():
                 for size in ['1100x700', '1400x850']:
                     app.geometry(size)
                     pump(app)
-                    box = app.deviation_filename_box
-                    assert box.cget('text') == ('Deviation im Dateinamen' if language == 'de' else 'Deviation in filename')
+                    dialog = app._open_photos()
+                    pump(app)
+                    box = dialog.append_box
+                    assert box.cget('text') == ('Deviation im Dateinamen' if language == 'de' else 'Deviation in file name')
                     label = box._text_label
                     assert label.winfo_reqwidth() <= label.winfo_width()+2
-                    assert box.winfo_width() <= app.sidebar.winfo_width()-20
+                    assert box.winfo_width() <= dialog.winfo_width()-20
                     assert app.append_deviation_to_filename.get()
+                    box_width = box.winfo_width()
+                    dialog.cancel()
+                    box = app.photos_button
                     app.busy_state = 'save'
                     app._refresh_control_states()
                     assert box.cget('state') == 'disabled'
                     app.busy_state = 'idle'
                     app._refresh_control_states()
                     assert box.cget('state') == 'normal'
-                    layouts.append(dict(language=language, requested_size=size, checkbox_width=box.winfo_width()))
+                    layouts.append(dict(language=language, requested_size=size, checkbox_width=box_width))
             report = dict(ok=True, platform=sys.platform, focus_loss_recovery=True,
-                          function_keys_work_from_suffix_editor=True, function_keys_release_suffix_focus=True,
+                          escape_discards_dialog=True,
                           internal_focus_preserves_keys=True, real_arrow_steps=[1, 5, 10],
                           cross_repeat_cancelled=True, filename_option_persisted=True, layouts=layouts)
             target = Path('build/gui-keyboard-filename-'+sys.platform+'.json')

@@ -218,7 +218,7 @@ class ReliabilityUpdateTests(unittest.TestCase):
             session = replace(old, state=processed.state)
             app = app_for(old); app._finish_busy_common = lambda: 'analysis'
             app._t = lambda key, **kw:key
-            app._refresh_control_states = app._release_sbs_suffix_focus = lambda:None
+            app._refresh_control_states = app._release_inline_editor_focus = lambda:None
             prepared = app._prepare_session_preview(session, (240,180), CancellationToken())
             with patch('stereofine.gui.save_browsed_state', side_effect=PermissionError('denied')), \
                  patch('stereofine.gui.messagebox.showerror'):
@@ -316,9 +316,9 @@ class ReliabilityUpdateTests(unittest.TestCase):
         second=render_final_pair(session.loaded_pair,deepcopy(session.state),apply_color=False)[0]
         self.assertNotEqual(first.shape,second.shape)
 
-    def test_function_keys_work_in_suffix_editor_without_interfering_with_typing(self):
+    def test_function_keys_work_in_inline_editor_without_interfering_with_typing(self):
         app=test_preview_stability.PreviewStabilityTests().app(); calls=[]
-        released=[]; app._release_sbs_suffix_focus=lambda:released.append(True)
+        released=[]; app._release_inline_editor_focus=lambda:released.append(True)
         editor=SimpleNamespace(winfo_class=lambda:'Entry',cget=lambda key:'normal')
         handler=app._shortcut_handler(lambda event:calls.append(event.keysym))
         for key in ('F1','F11','a','Left'): handler(SimpleNamespace(widget=editor,keysym=key))
@@ -329,7 +329,7 @@ class ReliabilityUpdateTests(unittest.TestCase):
         app=test_preview_stability.PreviewStabilityTests().app(); app.settings=AppSettings()
         values=dict(analysis_method='AKAZE',color_match_enabled=False,output_aspect='original',
                     use_input_subfolder=True,append_deviation_to_filename=False,gray_anaglyph=False,
-                    save_cross=False,save_anaglyph=True,use_custom_sbs_suffix=False)
+                    save_cross=False,save_anaglyph=True)
         for key,value in values.items(): setattr(app,key,SimpleNamespace(get=lambda value=value:value))
         app._schedule_state_save=lambda **kw:None; app._refresh_preview=lambda:None
         app._t=lambda key,**kw:key
@@ -340,7 +340,7 @@ class ReliabilityUpdateTests(unittest.TestCase):
 
     def test_failed_sidecar_save_allows_explicit_discard_on_close(self):
         app=test_preview_stability.PreviewStabilityTests().app(); app.settings=AppSettings(); destroyed=[]
-        app._commit_sbs_suffix=lambda **kw:True; app._flush_state_save=lambda **kw:False
+        app._flush_state_save=lambda **kw:False
         app._state_save_error='denied'; app._t=lambda key,**kw:key
         app._cancel_disparity_refresh=app._persist_settings=lambda:None
         app.worker=SimpleNamespace(cancel_all=lambda:None); app.destroy=lambda:destroyed.append(True)

@@ -40,7 +40,7 @@ def _import_gui_without_customtkinter_runtime():
             raise
         module = types.ModuleType("customtkinter")
         for widget in ("CTk", "CTkButton", "CTkCheckBox", "CTkOptionMenu", "CTkComboBox",
-                       "CTkSlider", "CTkToplevel", "CTkScrollableFrame"):
+                       "CTkSlider", "CTkRadioButton", "CTkToplevel", "CTkScrollableFrame"):
             setattr(module, widget, type(widget, (object,), {}))
         sys.modules["customtkinter"] = module
     return importlib.import_module("stereofine.gui")

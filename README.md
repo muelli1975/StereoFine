@@ -188,7 +188,7 @@ By default StereoFine creates an `output` folder inside the input folder. Altern
 
 Existing image outputs with the same name are deliberately replaced.
 
-**Custom SBS suffix** enables an editable list: `_s` (m.objects), `_cs` (COSIMA), `-lr` (Bino), no suffix, or custom text. The field defaults to COSIMA (`_cs`). When the checkbox is off, the standard `_sbs` suffix is used. The choice replaces `_sbs` immediately before `.jpg` or `.tif`; program labels are shown only in the list. Deviation numbers precede the chosen suffix, for example `photo_030_s.jpg`. These preferences apply to single-image and batch exports and are remembered. Existing files are not renamed or deleted when export preferences change.
+**Output options → File names** contains the SBS suffix and “Deviation in file name”. Choose the default `_sbs`, `_s` (m.objects), `_cs` (COSIMA), `-lr` (Bino), “No suffix” or custom text. Deviation precedes the suffix, for example `photo_030_s.jpg`. Apply saves these preferences for single images and batches. Existing files are unchanged.
 
 **Deviation in filename** optionally adds the measured total deviation in whole
 permille: for example, `photo_057_sbs.jpg` and `photo_057_anaglyph.jpg`. Values are
@@ -254,7 +254,7 @@ Where possible, StereoFine copies metadata using the bundled ExifTool. Preview, 
 
 Below symmetric colour matching, **Apply LUT** enables the selected look. Strength ranges from 0 to 100%. **Import (.cube, .png)** loads a custom 3D Cube file or square 8/16-bit HaldCLUT PNG. The per-image `.sfin` stores selection, strength and the custom file path; custom LUT files must remain available at that path. Both views receive the same look, before floating-window masks and anaglyph conversion.
 
-Hover over a look to preview it, click to apply it, or press Esc to keep the previous selection. Use Cross-view to judge colours. Enable the corresponding checkbox to use the LUT or the custom SBS suffix.
+Hover over a look to preview it, click to apply it, or press Esc to keep the previous selection. Use Cross-view to judge colours. Select Apply LUT to use the look.
 
 **Apply to folder…** lists the input folder and the number of recognised stereo images. Select any combination of aspect ratio, LUT including strength, symmetric colour matching and exposure. StereoFine writes those choices to the image settings files. The dialog shows progress, and cancelling keeps completed updates. Individual image settings take precedence over program defaults. Missing settings follow the current defaults.
 

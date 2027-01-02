@@ -100,7 +100,6 @@ class AppSettings:
         result = {name: value for name, value in asdict(self.normalize()).items()
                   if name not in _SESSION_LOOK_FIELDS}
         if self.photos:
-            # Keep the inactive custom suffix for the next time it is enabled.
             profile = result["photos"]
             profile["enabled"] = result.pop("save_anaglyph")
             profile["sbs_suffix"] = self.sbs_suffix if result.pop("use_custom_sbs_suffix") else "_sbs"

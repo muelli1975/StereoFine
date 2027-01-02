@@ -190,7 +190,7 @@ Standardmäßig legt StereoFine den Ordner `output` im Eingabeordner an. Alterna
 
 Vorhandene Bildausgaben gleichen Namens werden bewusst ersetzt.
 
-**Eigene SBS-Endung** aktiviert eine frei editierbare Auswahlliste: `_s` (m.objects), `_cs` (COSIMA), `-lr` (Bino), ohne Zusatz oder eigener Text. Im Feld ist COSIMA (`_cs`) vorausgewählt. Bei ausgeschalteter Checkbox gilt die Standardkennung `_sbs`. Die Auswahl ersetzt `_sbs` direkt vor `.jpg` beziehungsweise `.tif`; die Programmnamen erscheinen nur in der Liste. Eine Deviation steht davor, beispielsweise `bild_030_s.jpg`. Diese Einstellungen gelten für Einzelbilder und Stapel und werden gespeichert. Vorhandene Dateien werden beim Ändern der Ausgabeoptionen weder umbenannt noch gelöscht.
+**Ausgabeoptionen → Dateinamen** enthält die SBS-Endung und die Option „Deviation im Dateinamen“. Zur Auswahl stehen der Standard `_sbs`, `_s` (m.objects), `_cs` (COSIMA), `-lr` (Bino), „Ohne Zusatz“ und eigener Text. Die Deviation steht vor der Endung, beispielsweise `bild_030_s.jpg`. „Übernehmen“ speichert die Auswahl für Einzelbilder und Stapel. Vorhandene Dateien bleiben unverändert.
 
 **Deviation im Dateinamen** ergänzt auf Wunsch die gemessene Gesamtdeviation in
 ganzen Promille: beispielsweise `bild_057_sbs.jpg` und `bild_057_anaglyph.jpg`.
@@ -257,7 +257,7 @@ Soweit möglich kopiert StereoFine Metadaten mit dem gebündelten ExifTool. Prev
 
 Unter der symmetrischen Farbangleichung aktiviert **LUT anwenden** den gewählten Look. Der Stärke-Regler reicht von 0 bis 100 %. **Import (.cube, .png)** lädt eine eigene 3D-Cube-Datei oder quadratische HaldCLUT-PNG mit 8/16 Bit. Auswahl, Stärke und eigener Dateipfad werden in der bildbezogenen `.sfin` gespeichert; eigene LUT-Dateien müssen an diesem Pfad verfügbar bleiben. Beide Halbbilder erhalten denselben Look. Die Farbverarbeitung erfolgt vor Scheinfenstermasken und Anaglyphenbildung.
 
-Beim Überfahren eines Looks erscheint die Vorschau. Ein Klick übernimmt den Look, Esc behält die vorherige Auswahl bei. Zum Beurteilen der Farben eignet sich der Kreuzblick. Für einen LUT-Look oder eine eigene SBS-Endung das jeweilige Häkchen setzen.
+Beim Überfahren eines Looks erscheint die Vorschau. Ein Klick übernimmt den Look, Esc behält die vorherige Auswahl bei. Zum Beurteilen der Farben eignet sich der Kreuzblick. „LUT anwenden“ aktiviert den Look.
 
 **Für Ordner übernehmen…** zeigt den Eingabeordner und die Anzahl erkannter Stereobilder. Seitenverhältnis, LUT samt Stärke, symmetrische Farbangleichung und Belichtung lassen sich unabhängig auswählen. StereoFine schreibt die gewählten Einstellungen in die Bilddateien mit Endung `.sfin`. Der Dialog zeigt den Fortschritt. Bei Abbruch bleiben bereits gespeicherte Änderungen erhalten. Gespeicherte Bildwerte haben Vorrang vor den Programmvorgaben. Fehlende Einstellungen folgen den aktuellen Vorgaben.
 

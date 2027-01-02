@@ -1,4 +1,4 @@
-"""CustomTkinter controls for desktop standard 0.11."""
+"""CustomTkinter controls for desktop standard 0.14."""
 import tkinter as tk
 from tkinter import font
 import customtkinter as ctk
@@ -39,6 +39,9 @@ class _Control:
         tk.Misc.bind(self, "<FocusOut>", self._focus, add="+")
         tk.Misc.bind(self._canvas, "<Configure>", lambda e: self._paint(), add="+")
         ui.keys(self)
+
+    def _refresh_indicator(self):
+        self._paint()
 
     def _focus(self, event):
         self._focused = event.type == tk.EventType.FocusIn
@@ -91,7 +94,7 @@ class CTkButton(_Control, ctk.CTkButton):
 
     def _paint(self):
         fill, line, ink, width, dash = ui.colors(
-            self.role, self._state == "disabled", self._over, self._focused)
+            self.role, self._state == "disabled", self._over, self._focused and ui.keyboard_focus(self))
         for tag in ("inner_parts", "border_parts"):
             self._canvas.itemconfig(tag, fill=fill, outline=fill)
         for label in (self._text_label, self._image_label):
@@ -103,7 +106,7 @@ class CTkButton(_Control, ctk.CTkButton):
 class CTkCheckBox(_Control, ctk.CTkCheckBox):
     def __init__(self, *args, **kwargs):
         kwargs.setdefault("height", 28)
-        kwargs.update(checkbox_width=24, checkbox_height=24, corner_radius=2, border_width=1)
+        kwargs.update(checkbox_width=24, checkbox_height=24, corner_radius=2, border_width=2)
         super().__init__(*args, **kwargs)
         self._navigation()
 
@@ -112,31 +115,35 @@ class CTkCheckBox(_Control, ctk.CTkCheckBox):
             self.toggle()
 
     def _paint(self):
-        disabled = self._state == "disabled"
-        fill = ("#444444" if disabled else ui.GOLD) if self._check_state else "#202020"
-        edge = ui.EDGE if disabled else ui.LIGHT if self._over else "#757575"
-        for tag, color in (("inner_parts", fill), ("border_parts", edge)):
-            self._canvas.itemconfig(tag, fill=color, outline=color)
-        self._canvas.itemconfig("checkmark", fill=ui.TEXT)
-        # Draw one dashed edge on the existing perimeter. Never resize the
-        # checkbox or display a second ring while the pointer is over it.
-        canvas = self._canvas
-        canvas.delete("check_focus")
-        if self._focused and not (disabled or self._over):
-            x, y = canvas.winfo_width() - 1, canvas.winfo_height() - 1
-            r = round(self._apply_widget_scaling(self._corner_radius))
-            if min(x, y) > 2 * r:
-                canvas.create_line(r, 0, x-r, 0, x, r, x, y-r, x-r, y, r, y,
-                                   0, y-r, 0, r, r, 0, fill=ui.LIGHT, width=1,
-                                   dash=(3, 2), tags="check_focus")
+        ui.paint_indicator(self)
 
 
 class CTkComboBox(ctk.CTkComboBox):
-    """Keep the editable text, arrow shape and bindings supplied by CTk."""
+    """Keep the text editable. Give both halves a single continuous border."""
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        tk.Misc.bind(self._canvas, "<Configure>", self._frame, add="+")
+        self._entry.bind("<FocusIn>", self._frame, add="+")
+        self._entry.bind("<FocusOut>", self._frame, add="+")
+        self._entry.bind("<Down>", self._show_choices, add="+")
+
+    def _show_choices(self, event):
+        if self._state != "disabled":
+            self._open_dropdown_menu()
+        return "break"
+
     def _draw(self, *args, **kwargs):
         super()._draw(*args, **kwargs)
-        ink = ui.MUTED if self._state == "disabled" else ui.LIGHT
-        self._canvas.itemconfig("dropdown_arrow", fill=ink)
+        self._frame()
+
+    def _frame(self, event=None):
+        canvas = self._canvas
+        enabled = self._state != "disabled"
+        canvas.itemconfig("dropdown_arrow", fill=ui.LIGHT if enabled else ui.MUTED)
+        canvas.delete("field_edge")
+        color = ui.LIGHT if enabled and str(self.tk.call("focus")) == str(self._entry) else ui.EDGE
+        canvas.create_rectangle(0, 0, canvas.winfo_width()-1, canvas.winfo_height()-1,
+                                outline=color, tags="field_edge")
 
 
 class CTkOptionMenu(_Control, ctk.CTkOptionMenu):
@@ -170,7 +177,8 @@ class CTkOptionMenu(_Control, ctk.CTkOptionMenu):
         enabled = self._state != "disabled"
         self._canvas.itemconfig("inner_parts_right", fill="#282828" if enabled and self._over else "#202020")
         self._canvas.itemconfig("dropdown_arrow", fill=ui.LIGHT if enabled else ui.MUTED)
-        self._outline(ui.LIGHT if enabled and self._focused else None, dash=True)
+        focused = enabled and self._focused and ui.keyboard_focus(self)
+        self._outline(ui.LIGHT if focused else ui.EDGE, dash=focused)
 
     def invoke(self):
         if self._state != "disabled":
@@ -185,3 +193,24 @@ class CTkOptionMenu(_Control, ctk.CTkOptionMenu):
             menu.entryconfigure(index, image=self._ticks[value == self.get()], compound="left")
         menu.configure(activebackground="#393939", activeforeground=ui.TEXT)
         super()._open_dropdown_menu()
+
+class CTkRadioButton(ctk.CTkRadioButton):
+    _over = _focused = False
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, radiobutton_width=24, radiobutton_height=24, **kwargs)
+
+    def _refresh_indicator(self):
+        ui.paint_indicator(self, radio=True)
+
+    def _draw(self, *args, **kwargs):
+        super()._draw(*args, **kwargs)
+        self._refresh_indicator()
+
+    def _on_enter(self, event=None):
+        self._over = True
+        self._refresh_indicator()
+
+    def _on_leave(self, event=None):
+        self._over = False
+        self._refresh_indicator()

@@ -127,14 +127,12 @@ class ControlsGuide(AppWindow):
             # opaque paint. No timer should alter the opening geometry later.
             self.deiconify()
             self.update_idletasks()
-            self._arrange(self.winfo_width())
-            self._update_scrollbar()
-            self.update_idletasks()
             restore_dark_titlebar(self)
             if self.tk.call("tk", "windowingsystem") == "win32":
                 # Tk's logical frame allowance can differ from the actual
                 # per-monitor caption after CTk has applied its scale.
                 _fit_native_frame(self, work_area(app))
+            self._settle_layout()
             self._window_size = self.winfo_width(), self.winfo_height()
             self.attributes('-alpha', 1)
             self.lift()
@@ -144,9 +142,10 @@ class ControlsGuide(AppWindow):
     def _arrange(self, width, *, force=False):
         logical = width/self.scale
         columns = 3 if logical >= 1250 else 2 if logical >= 820 else 1
-        # Subtract both outer insets and leave space for the scrollbar even
-        # while it is hidden. Reflow must not repeatedly toggle the scrollbar.
-        column_width = max(200, (logical - 4 * ui.INSET - 24 - (columns - 1) * ui.GAP_CONTROL) / columns)
+        # The canvas width already accounts for both insets and the actual
+        # scrollbar width. Before mapping only the target size is available.
+        usable = logical - 4 * ui.INSET if force else self.content._parent_canvas.winfo_width() / self.scale
+        column_width = max(200, (usable - (columns - 1) * ui.GAP_CONTROL) / columns)
         signature = (columns, int(column_width))
         if signature == self._layout_key and not force:
             return
@@ -207,22 +206,34 @@ class ControlsGuide(AppWindow):
         self._window_size = (event.width, event.height)
         if self._resize_job is not None:
             self.after_cancel(self._resize_job)
-        self._resize_job = self.after(80, self._resize)
+        self._resize_job = self.after_idle(self._resize)
 
     def _resize(self):
         self._resize_job = None
-        self._arrange(self.winfo_width())
-        self.after_idle(self._update_scrollbar)
+        self._settle_layout()
 
-    def _update_scrollbar(self):
+    def _settle_layout(self):
+        # Measure the wide layout first, even if a previous narrow layout
+        # wrapped enough lines to require scrolling. Never hide a needed bar.
+        canvas = self.content._parent_canvas
+        bar = self.content._scrollbar
+        self.update_idletasks()
         if not self.winfo_exists():
             return
-        canvas = self.content._parent_canvas
-        needed = self.content.winfo_reqheight() > canvas.winfo_height()+2
-        if needed:
-            self.content._scrollbar.grid()
+        width = self.winfo_width()
+        was_visible = bool(bar.winfo_manager())
+        if was_visible:
+            bar.grid_remove()
+            self.update_idletasks()
+        self._arrange(width)
+        self.update_idletasks()
+        if self.content.winfo_reqheight() > canvas.winfo_height():
+            bar.grid()
+            self.update_idletasks()
+            self._arrange(width)
+            self.update_idletasks()
         else:
-            self.content._scrollbar.grid_remove()
+            canvas.yview_moveto(0)
 
     def destroy(self):
         if getattr(self, '_resize_job', None) is not None:

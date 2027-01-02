@@ -68,6 +68,12 @@ def check_states(widget, target, label, radius, *, configure=None, neutral=None)
                     assert u.SetCursorPos(a+w//2, b+h//2)
                     settle(top, .12)
                     print("CHECKBOX LEAVE", label, outside, widget._over, flush=True)
+                # Enter keyboard mode through an actual traversal before
+                # positioning the focus for the isolated geometry capture.
+                tk.Misc.focus_force(top)
+                settle(top)
+                tk.Misc.event_generate(top, "<Tab>")
+                settle(top)
                 tk.Misc.focus_set(target)
             if state == "disabled":
                 tk.Misc.focus_set(top)

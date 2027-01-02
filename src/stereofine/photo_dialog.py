@@ -21,6 +21,7 @@ class PhotoDialog(ctk.CTkToplevel):
         return super().iconbitmap(bitmap, default)
 
     def __init__(self, owner, language, photos, flags, accept, *, wiggle=None, editor=None):
+        self.previous = owner.focus_get() or owner
         super().__init__(owner)
         self.attributes('-alpha', 0)
         self.transient(owner)
@@ -88,13 +89,13 @@ class PhotoDialog(ctk.CTkToplevel):
             row += 1
             label(title, row)
             if key == 'sbs_suffix':
-                entry = ctk.CTkComboBox(self, values=list(self.suffixes.values()), corner_radius=0,
+                entry = widgets.CTkComboBox(self, values=list(self.suffixes.values()), corner_radius=0,
                                         border_width=1, border_color=BORDER, **self.style)
             else:
                 entry = ctk.CTkEntry(self, fg_color=INPUT_BG, border_color=BORDER,
                                      border_width=1, corner_radius=0, text_color=TEXT)
             self.entries[key] = put(entry, row, 1, 2)
-        check(tr('Dateiname um Einstellungen ergänzen', 'Append settings to file name')
+        self.append_box = check(tr('Dateiname um Einstellungen ergänzen', 'Append settings to file name')
               if 'depth' in flags else tr('Deviation im Dateinamen', 'Deviation in file name'),
               self.flags['append'], row + 1, 3)
         self.error = put(ctk.CTkLabel(self, text='', height=16, anchor='w', text_color=TEXT), row + 2, 0, 3)
@@ -170,4 +171,12 @@ class PhotoDialog(ctk.CTkToplevel):
         super().destroy()
 
     def cancel(self):
+        target = self.previous
+        if not target.winfo_exists() or not target.winfo_viewable():
+            target = self.master
+        self.grab_release()
+        if self.tk.call("tk", "windowingsystem") == "x11" and self.focus_get() is not None:
+            tk.Misc.focus_force(target)
+        else:
+            tk.Misc.focus_set(target)
         self.destroy()
