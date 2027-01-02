@@ -164,6 +164,8 @@ def main():
         run('ditto', '-c', '-k', '--sequesterRsrc', '--keepParent', package, archive)
     else:
         archive = Path(shutil.make_archive(str(output/name), archive_format, package.parent, 'StereoFine'))
+    from package_guard import verify
+    verify(archive)
     archive.with_name(archive.name+'.sha256').write_text(hashlib.sha256(archive.read_bytes()).hexdigest()+'  '+archive.name+'\n', 'utf-8')
     if args.candidate:
         from package_source import committed_sources

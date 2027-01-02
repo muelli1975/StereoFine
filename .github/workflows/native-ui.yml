@@ -168,6 +168,17 @@ jobs:
         path: desktop-evidence/
         retention-days: 1
         if-no-files-found: warn
+    - name: Check final archive against reviewed package paths
+      shell: bash
+      run: |
+        set -euo pipefail
+        shopt -s nullglob
+        archives=()
+        for file in native/StereoFine_1.6_*; do
+          case "$file" in *.zip|*.tar.gz) archives+=("$file") ;; esac
+        done
+        test "${#archives[@]}" -eq 1
+        python3 scripts/package_guard.py "${archives[0]}"
     - name: Compare packaged files, installed sizes and notices
       if: contains(github.event.head_commit.message, '[contents-test]')
       uses: ./.github/actions/package-inventory

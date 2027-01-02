@@ -32,7 +32,12 @@ class SourcePackagingTests(unittest.TestCase):
             module.ROOT = root.resolve()
             commit, files = module.committed_sources()
             self.assertEqual(files["StereoFine.py"], original)
-            self.assertEqual(files['experiments/tests/test_known_geometry.py'], research.read_bytes())
+            self.assertNotIn('experiments/tests/test_known_geometry.py', files)
+            self.assertFalse(module.included('tests/package_layout.py'))
+            self.assertTrue(module.included('src/stereofine/app_window.py'))
+            module.SOURCE_FILES = {"StereoFine.py"}
+            module.main(root / "output")
+            module.verify(root / "output")
             self.assertEqual(commit, git("rev-parse", "HEAD").decode().strip())
 
 

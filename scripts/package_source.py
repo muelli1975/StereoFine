@@ -2,23 +2,17 @@
 from __future__ import annotations
 
 import io
+import json
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DIRECTORIES = {"src", "assets", "tests", "experiments", "docs", "licenses", "scripts", "native", ".github"}
-FILES = {".gitignore", ".gitattributes", "AGENTS.md", "GUI_STANDARD.md", "StereoFine.py", "StereoFine.spec",
-         "version_info.txt", "build_windows.ps1", "requirements-lock.txt", "requirements-build.txt", "requirements-heif.txt",
-         "README.md", "README_DE.md", "LICENSE.txt", "THIRD_PARTY_NOTICES.md",
-         "BUILD_WINDOWS.md"}
+SOURCE_FILES = set(json.loads((ROOT / "scripts/package_files.json").read_text(encoding="utf-8"))["source"])
 
 
 def included(name: str) -> bool:
-    path = Path(name)
-    return (bool(path.parts) and (name in FILES or path.parts[0] in DIRECTORIES)
-            and not {"__pycache__", "_stereofine"}.intersection(path.parts)
-            and path.suffix not in {".pyc", ".sfin", ".log"} and path.name != "settings.json")
+    return name in SOURCE_FILES
 
 
 def committed_sources() -> tuple[str, dict[str, bytes]]:
@@ -84,7 +78,7 @@ def main(destination: Path) -> None:
     try:
         commit, files = committed_sources()
         dirty = subprocess.check_output(
-            ["git", "status", "--porcelain", "--", *sorted(FILES | DIRECTORIES)],
+            ["git", "status", "--porcelain", "--", *sorted(SOURCE_FILES)],
             cwd=ROOT, text=True,
         )
         if dirty.strip():
