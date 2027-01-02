@@ -92,6 +92,25 @@ def _classify_range(result: dict) -> None:
 
 
 def analyze_horizontal_disparity(left_rgb, right_rgb, max_width=2000) -> dict:
+    """Keep local endpoint evidence separate from confidence in the full span."""
+    result = _measure_range(left_rgb, right_rgb, max_width)
+    reasons = set(result.get('uncertain_reasons', ()))
+    ready = bool(result.get('ready'))
+    sufficient = ready and not reasons.intersection({
+        'disparity_range_unreliable', 'low_valid_area'})
+    limits = result.get('search_limit_edges', ())
+    result['endpoint_assessment'] = {
+        'near_supported': sufficient and 'near' not in limits and not reasons.intersection({
+            'near_edge_unconfirmed', 'near_control_unconfirmed', 'nearer_surface_unresolved',
+            'high_edge_cluster_missing'}),
+        'far_supported': sufficient and 'far' not in limits and not reasons.intersection({
+            'far_edge_unconfirmed', 'far_edge_outside_estimate', 'low_edge_cluster_missing'}),
+        'range_confirmed': ready and not reasons and result.get('status') != 'uncertain',
+    }
+    return result
+
+
+def _measure_range(left_rgb, right_rgb, max_width) -> dict:
     """Measure disparity, retaining uncertainty on unresolved scene evidence.
 
     Confirmed existing results bypass observed-range recovery. A smaller native-
@@ -276,9 +295,11 @@ def _analyze_horizontal_disparity(
     disp_l_raw = matcher.compute(padded_l, padded_r)[:, padding:padding+w].astype(np.float32) / 16.0
     disp_r_raw = matcher.compute(padded_r, padded_l)[:, padding:padding+w].astype(np.float32) / 16.0
 
-    invalid_low = float(min_disp - 1)
-    valid_l = np.isfinite(disp_l_raw) & (disp_l_raw > invalid_low + 0.5) & (disp_l_raw < min_disp + num_disp - 1)
-    valid_r = np.isfinite(disp_r_raw) & (disp_r_raw > invalid_low + 0.5) & (disp_r_raw < min_disp + num_disp - 1)
+    # Use the same matcher in both directions. OpenCV rounds the search
+    # length up to a multiple of 16. Admit only labels with a counterpart
+    # in the opposite direction, including the two nominal boundaries.
+    valid_l = np.isfinite(disp_l_raw) & (np.abs(disp_l_raw) <= max_disp)
+    valid_r = np.isfinite(disp_r_raw) & (np.abs(disp_r_raw) <= max_disp)
 
     # Texture/confidence mask: disparity from flat areas is often unstable.
     sobel_x = cv2.Sobel(gray_l_eq, cv2.CV_32F, 1, 0, ksize=3)
@@ -316,7 +337,8 @@ def _analyze_horizontal_disparity(
     border_mask = np.zeros((h, w), dtype=bool)
     border_mask[border:h-border if h > 2*border else h, border:w-border if w > 2*border else w] = True
 
-    confidence_mask = valid_l & valid_r_at & lr_consistent & texture_mask & border_mask
+    reciprocal = valid_l & valid_r_at & lr_consistent & border_mask
+    confidence_mask = reciprocal & texture_mask
     valid_count = int(np.count_nonzero(confidence_mask))
     total = int(h * w)
     valid_ratio = 100.0 * valid_count / max(1, total)
@@ -362,14 +384,19 @@ def _analyze_horizontal_disparity(
     )
     far_confirmation["coordinate_system"] = "horizontally_reflected_analysis_pixels_disparity_negated"
     near_confirmation = confirm_near_edge(gray_l, gray_r, disp_l_raw, confidence_mask, high_99)
+    native_h = min(left_rgb.shape[0], right_rgb.shape[0])
+    native_w = min(left_rgb.shape[1], right_rgb.shape[1])
     if not near_confirmation["confirmed"]:
         from .near_point_recovery import recover_near_edge
-        native_h = min(left_rgb.shape[0], right_rgb.shape[0])
-        native_w = min(left_rgb.shape[1], right_rgb.shape[1])
         near_confirmation, _ = recover_near_edge(
             gray_l, gray_r, disp_l_raw, confidence_mask, near_confirmation,
             left_rgb[:native_h, :native_w], right_rgb[:native_h, :native_w],
         )
+    from .near_point import audit_nearer_surfaces
+    near_confirmation, unresolved = audit_nearer_surfaces(
+        gray_l, gray_r, disp_l_raw, reciprocal, near_confirmation,
+        left_rgb[:native_h, :native_w],
+        right_rgb[:native_h, :native_w])
     high_edge = float(near_confirmation["edge_permille"])
     deviation_permille = abs(high_edge - low_edge)
     deviation_permille_0_5_99_5 = abs(high_995 - low_05)
@@ -384,6 +411,8 @@ def _analyze_horizontal_disparity(
     # Conservative certainty rules.  These do not claim a perfect depth map; they
     # decide whether the automatic Deviation/Near/Far estimate is safe enough.
     uncertain_reasons = []
+    if unresolved:
+        uncertain_reasons.append("nearer_surface_unresolved")
     if valid_ratio < 2.0:
         uncertain_reasons.append("low_valid_area")
     if not low_components:
@@ -406,7 +435,9 @@ def _analyze_horizontal_disparity(
     if not near_confirmation["confirmed"] or near_confirmation["unsupported_extreme"]:
         uncertain_reasons.append("near_edge_unconfirmed")
     supported_max = near_confirmation.get("maximum_supported_px")
-    if supported_max is not None and supported_max >= max_disp - 2:
+    search_limit_edges = [name for name, value in (("near", supported_max), ("far", supported_far))
+                          if value is not None and value >= max_disp - 2]
+    if search_limit_edges:
         uncertain_reasons.append("disparity_search_limit")
 
     warning_reasons = []
@@ -435,6 +466,7 @@ def _analyze_horizontal_disparity(
         "min_disparity_px": int(min_disp),
         "num_disparities_px": int(num_disp),
         "search_half_range_permille": float(search_half_range_permille),
+        "search_limit_edges": search_limit_edges,
         "expected_side_no_data_px": int(border),
         "expected_side_no_data_permille": float(1000.0 * border / max(1.0, float(w))),
         "valid_pixels": valid_count,

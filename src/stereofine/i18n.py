@@ -343,6 +343,7 @@ TEXTS: dict[str, dict[str, str]] = {
 # at presentation boundaries so algorithms, sidecars and tests remain canonical.
 DIAGNOSTIC_TRANSLATIONS: dict[str, dict[str, str]] = {
     "de": {
+        "nearer_surface_unresolved": "mögliche nähere Fläche nicht eindeutig zuordenbar",
         "near_control_unconfirmed": "zusätzliche Nahpunktkontrolle nicht bestätigt",
         "low_valid_area": "zu wenig gültige Disparitätsfläche",
         "low_edge_cluster_missing": "niedriger Disparitätsrand nicht als Cluster sichtbar – Perzentilwert verwendet",
@@ -353,6 +354,7 @@ DIAGNOSTIC_TRANSLATIONS: dict[str, dict[str, str]] = {
         "low_valid_area_warning": "geringe gültige Disparitätsfläche",
     },
     "en": {
+        "nearer_surface_unresolved": "possible closer surface has ambiguous matches",
         "near_control_unconfirmed": "additional near-point check unconfirmed",
         "low_valid_area": "too little valid disparity area",
         "low_edge_cluster_missing": "low disparity edge not visible as a cluster – percentile used",

@@ -61,6 +61,68 @@ class NearPointTests(unittest.TestCase):
         self.assertIsNone(verify_patch(repeated, repeated, 80, 40))
 
     @staticmethod
+    def layered_scene(width, *, weak=False, periodic=False, disparity=40):
+        # Independent foreground and middle plane. The middle plane alone
+        # yields a plausible yet falsely green range if the front is lost.
+        rng = np.random.default_rng(width+350)
+        left = cv2.GaussianBlur(rng.integers(0, 256, (480, 720), dtype=np.uint8), (3, 3), 0)
+        right = cv2.warpAffine(left, np.float32([[1, 0, -8], [0, 1, 0]]), (720, 480))
+        patch = rng.integers(0, 256, (32, width), dtype=np.uint8)
+        if weak:
+            patch = 120 + patch//16
+        if periodic:
+            patch[:] = (np.arange(width) % 6 < 3)*215 + 20
+        middle = np.random.default_rng(6350+width).integers(0, 256, (116, 160), dtype=np.uint8)
+        for image, dx, shift in ((left, 0, 0), (right, disparity, 16)):
+            image[225:257, 350-dx:350+width-dx] = patch
+            image[70:186, 270-shift:430-shift] = middle
+        return tuple(np.repeat(a[..., None], 3, axis=2) for a in (left, right))
+
+    def test_thin_foreground_survives_framing_and_final_measurement(self):
+        pair = self.layered_scene(6)
+        result = analyze_horizontal_disparity(*pair, 1500)
+        self.assertAlmostEqual(result['high_edge_permille']*.72, 40.5, delta=.6)
+        self.assertEqual(result['traffic'], 'red')
+        self.assertTrue(result['endpoint_assessment']['near_supported'])
+        near = compute_auto_near_framing(high_edge_permille=result['high_edge_permille'],
+                                         base_width_px=720, ready=True)
+        left, right, _ = crop_shifted_pair_to_overlap(*pair, near.offset_x_px, 0)
+        self.assertGreaterEqual(near.offset_x_px-40, .003*left.shape[1])
+        final = analyze_horizontal_disparity(left, right, 1500)
+        self.assertEqual(final['traffic'], 'red')
+        self.assertAlmostEqual(final['deviation_permille'], 32000/left.shape[1], delta=1.5)
+
+    def test_weak_texture_recovers_detail_without_moving_percentiles(self):
+        result = analyze_horizontal_disparity(*self.layered_scene(34, weak=True), 1500)
+        self.assertAlmostEqual(result['high_edge_permille']*.72, 40.5, delta=.6)
+        self.assertAlmostEqual(result['disparity_percentiles_permille']['99']*.72, 16., delta=.5)
+        self.assertAlmostEqual(result['disparity_percentiles_permille']['1']*.72, 8., delta=.5)
+
+    def test_periodic_surface_requires_review_without_forcing_a_new_shift(self):
+        from stereofine.disparity_review import needs_disparity_review
+        q = analyze_horizontal_disparity(*self.layered_scene(6, periodic=True, disparity=30), 1500)
+        self.assertTrue(needs_disparity_review(q))
+        self.assertIn('nearer_surface_unresolved', q['uncertain_reasons'])
+        self.assertAlmostEqual(q['high_edge_permille']*.72, 16., delta=.5)
+        self.assertFalse(q['endpoint_assessment']['near_supported'])
+        self.assertTrue(q['endpoint_assessment']['far_supported'])
+        self.assertFalse(q['endpoint_assessment']['range_confirmed'])
+
+    def test_inconsistent_native_evidence_cannot_extend_the_near_edge(self):
+        from stereofine.near_point import audit_nearer_surfaces
+        left, right = (a[..., 0] for a in self.layered_scene(6))
+        field = np.zeros_like(left, dtype=np.float32)
+        field[225:257, 350:356] = 40
+        baseline = supported_near_edge([], 16., 720)
+        native = [cv2.resize(a, None, fx=2, fy=2, interpolation=cv2.INTER_NEAREST) for a in (left, right)]
+        def check(pair):
+            return audit_nearer_surfaces(left, right, field, field > 0, baseline, *pair)[0]
+        self.assertGreater(check(native)['edge_permille']*.72, 39.)
+        self.assertIs(check((native[0], np.zeros_like(native[1]))), baseline)
+        self.assertIs(check([np.full_like(a, 128) for a in native]), baseline)
+        self.assertAlmostEqual(baseline['edge_permille']*.72, 16.)
+
+    @staticmethod
     def scene(near_disparity=30):
         rng = np.random.default_rng(236)
         h, w = 480, 720
@@ -85,6 +147,26 @@ class NearPointTests(unittest.TestCase):
         point = verify_patch(l, r, 666-near.offset_x_px, 436)
         self.assertIsNotNone(point)
         self.assertLessEqual(point["disparity_px"] * 1000 / l.shape[1], -3.)
+
+    def test_dense_search_and_boundary_warnings_cover_both_directions(self):
+        left = cv2.GaussianBlur(np.random.default_rng(411).integers(
+            10, 246, (360, 1000), np.uint8), (3, 3), 0)
+        right = np.empty_like(left)
+        for offset in (70, 90):
+            for i, shift in enumerate((-offset, 0, offset)):
+                rows = slice(i*120, (i+1)*120)
+                right[rows] = cv2.warpAffine(left[rows],
+                    np.float32([[1, 0, -shift], [0, 1, 0]]), (1000, 120), borderValue=127)
+            result = analyze_horizontal_disparity(
+                *(np.repeat(a[..., None], 3, axis=2) for a in (left, right)), 1500)
+            if offset == 70:
+                self.assertEqual(result['search_limit_edges'], [])
+                self.assertAlmostEqual(result['low_edge_permille'], -70., delta=.5)
+                self.assertAlmostEqual(result['high_edge_permille'], 70., delta=.5)
+            else:
+                self.assertEqual(set(result['search_limit_edges']), {'near', 'far'})
+                self.assertIn('disparity_search_limit', result['uncertain_reasons'])
+                self.assertFalse(any(result['endpoint_assessment'].values()))
 
     def test_large_verified_disparity_exposes_search_limit(self):
         left, right = self.scene(80)
