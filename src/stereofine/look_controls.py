@@ -1,7 +1,7 @@
 """Compact LUT controls and the program-defaults action."""
 from __future__ import annotations
 
-from . import ui_standard as ui
+from . import ui_standard as ui, ui_ctk as ui_widgets
 import math
 from pathlib import Path
 from tkinter import filedialog
@@ -114,7 +114,7 @@ class LookControlsMixin:
             button_hover_color=GOLD_LIGHT)
         self._exposure_slider.grid(row=0, column=1, sticky='ew', padx=(ui.GAP_LABEL, ui.GAP_CONTROL), pady=2)
         self._exposure_text = ctk.StringVar(master=self)
-        self._exposure_entry = ctk.CTkEntry(
+        self._exposure_entry = ui_widgets.CTkEntry(
             frame, width=60, height=28, textvariable=self._exposure_text, justify='right',
             fg_color=SECONDARY_BG, border_color=BORDER, text_color=TEXT_PRIMARY,
             corner_radius=CONTROL_RADIUS, font=self._font(12))

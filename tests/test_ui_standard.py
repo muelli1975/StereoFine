@@ -248,8 +248,56 @@ class StandardTests(unittest.TestCase):
         self.assertEqual(origin((0, -900, 1600, 0), (60, -850, 90, 42), (480, 90), 9),
                          (60, -799))
 
+    def test_input_edge_across_focus_hover_and_disable(self):
+        import sys
+        from importlib import import_module
+        try:
+            import customtkinter as ctk
+        except ImportError as exc:
+            self.skipTest(str(exc))
+        if not hasattr(ctk, "set_widget_scaling"):
+            self.skipTest("Requires real customtkinter")
+        try:
+            root = ctk.CTk()
+        except self.tk.TclError as exc:
+            self.skipTest(str(exc))
+        self.addCleanup(close_ctk, root)
+        sys.path.insert(0, str(ADAPTER.parent))
+        try:
+            widgets = import_module(ADAPTER.name + ".ui_ctk")
+        finally:
+            sys.path.pop(0)
+        classes = [widgets.CTkEntry]
+        if hasattr(widgets, "CTkComboBox"):
+            classes.append(widgets.CTkComboBox)
+        for cls in classes:
+            field = cls(root, width=100, height=28)
+            field.pack()
+            root.focus_force()
+            root.update()
+            entry = field._entry
+            size = field.winfo_geometry(), entry.winfo_geometry()
+            def check(color):
+                root.update()
+                self.assertEqual(size, (field.winfo_geometry(), entry.winfo_geometry()))
+                canvas = field._canvas
+                self.assertEqual(len(canvas.find_withtag("field_edge")), 1)
+                self.assertEqual(canvas.itemcget("field_edge", "outline"), color)
+                self.assertEqual(float(canvas.itemcget("field_edge", "width")), 1)
+                self.assertEqual(field.cget("border_width"), 1)
+            check(self.ui.EDGE)
+            entry.event_generate("<Enter>")
+            check(self.ui.EDGE)
+            entry.focus_force()
+            check(self.ui.LIGHT)
+            field.configure(state="disabled")
+            check(self.ui.EDGE)
+            root.focus_force()
+            field.configure(state="normal")
+            check(self.ui.EDGE)
+
     def test_pinned_adapters(self):
-        for name, digest in {'ui_sidebar.py': '81e351477d53bed23dc7c1379a61d05b2541f48256c5de4b902b26dec760babc', 'ui_standard.py': 'f70dd4194a061067a22ddd93d7fa522086ee730b564b1f834b1a98712a30069a', 'ui_ctk.py': 'c19ef4f4d64033f2a07d7fb4fe419aaa5607f34c8992c9e5f9854a59715e1740'}.items():
+        for name, digest in {'ui_sidebar.py': '81e351477d53bed23dc7c1379a61d05b2541f48256c5de4b902b26dec760babc', 'ui_standard.py': '7c35fb4caebd57d52b0865f9b1c3ef499d544ecae37b010b3f8cdf82bffd8b5b', 'ui_ctk.py': '7c4ebc9ea29f6a92137ce9052804c41c11eb80bbf55c657dfc9db8297bd5e4a1'}.items():
             data = (ADAPTER / name).read_bytes().replace(b"\r\n", b"\n")
             self.assertEqual(sha256(data).hexdigest(), digest, name)
 

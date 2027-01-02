@@ -196,36 +196,6 @@ PREVIEW_RENDER_MAX_HEIGHT = 1000
 PREVIEW_RESIZE_DEBOUNCE_MS = 150
 
 
-def _bind_entry_focus(root):
-    # CTk draws its own border around the native Entry. Restore the exact
-    # per-field style on exit, including the original corner geometry.
-    def enter(event):
-        field = event.widget.master
-        if not isinstance(field, (ctk.CTkEntry, ctk.CTkComboBox)):
-            return
-        if field.cget('state') == 'disabled' or hasattr(field, '_focus_edge'):
-            return
-        ui_widgets.reveal(field)
-        field._focus_edge = (field.cget('border_color'), field.cget('border_width'))
-        # CTkEntry recalculates the native text area's vertical padding
-        # from the border width. Only the painted focus edge should change.
-        entry = event.widget
-        padding = entry.grid_info()['pady'] if isinstance(field, ctk.CTkEntry) else None
-        field.configure(border_color='#c6a95e', border_width=1)
-        if padding is not None:
-            entry.grid_configure(pady=padding)
-
-    def leave(event):
-        field = event.widget.master
-        if hasattr(field, '_focus_edge'):
-            color, width = field._focus_edge
-            del field._focus_edge
-            field.configure(border_color=color, border_width=width)
-
-    root.bind_class('Entry', '<FocusIn>', enter, add='+')
-    root.bind_class('Entry', '<FocusOut>', leave, add='+')
-
-
 class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin, NativePreviewMixin, ctk.CTk):
     """GUI shell over the GUI-independent processing core."""
 
@@ -245,7 +215,6 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         super().__init__()
         ui.install(self, ctk_theme=ctk.ThemeManager.theme)
         ui_sidebar.install(self)
-        _bind_entry_focus(self)
         self.withdraw()
         if sys.platform.startswith("linux"):
             self.update_idletasks()
@@ -436,6 +405,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             return
         self._cancel_look_hover(refresh=False)
         self._close_shortcuts_help()
+        self._clear_save_notice()
         self.tr = Translator(self.settings.language)
         self._sync_localized_display_vars()
         self._lock_widgets = []
@@ -1928,6 +1898,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
                 return
         self._take_geometry_draft()
         self._cancel_look_hover(refresh=False)
+        self._clear_save_notice()
         self._folder_feedback = ''
         if rollback_context is None:
             rollback_context = (
@@ -2148,6 +2119,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         if transform == state.input_transform:
             return
         self._take_geometry_draft()
+        self._clear_save_notice()
         state.input_transform = transform
         state.invalidate_for_input_transform()
         self._sync_vars_from_current()
@@ -2156,7 +2128,33 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         self._render_status()
         self._refresh_control_states()
 
+    def _clear_save_notice(self):
+        pending = self.__dict__.pop('_save_notice', None)
+        if pending is None:
+            return False
+        button, title, timer = pending
+        self.after_cancel(timer)
+        button.configure(text=title)
+        return True
+
+    def _show_save_notice(self, button, message, *, repeat=False, duration=1600):
+        self._clear_save_notice()
+        title = button.cget('text')
+
+        def show():
+            button.configure(text=message)
+            self._save_notice = button, title, self.after(duration, self._clear_save_notice)
+
+        if repeat:
+            # Give a second successful click its own visible transition.
+            self._save_notice = button, title, self.after(120, show)
+        else:
+            show()
+
     def _save_series_input(self) -> None:
+        button = self.save_series_input_button
+        repeat = button.cget('text') == self._t('series_input_saved')
+        self._clear_save_notice()
         if self.current is None or self.busy_state != 'idle' or not self._flush_state_save(explicit=True):
             return
         try:
@@ -2164,8 +2162,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         except OSError as exc:
             messagebox.showerror(APP_NAME, self._t('state_save_failed', text=str(exc)))
             return
-        self._folder_feedback = self._t('series_input_saved')
-        self._render_status()
+        self._show_save_notice(button, self._t('series_input_saved'), repeat=repeat)
 
     def _on_aspect_changed(self, _value=None) -> None:
         self.output_aspect_display.set(aspect_label(self.output_aspect.get(), self.settings.language))
@@ -2722,6 +2719,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
     def _start_worker(self, kind: str, button_text: str, function) -> None:
         if self.busy_state != "idle":
             return
+        self._clear_save_notice()
         self._prepare_for_job(kind)
         self.busy_state = kind
         self.current_job_kind = kind
@@ -3033,8 +3031,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
                 else:
                     play_ready_sound(asset_path("ready.wav"))
                     if kind == "save":
-                        self.save_button.configure(text=self._t("saved").rstrip("."))
-                        self.after(1200, lambda: self.save_button.configure(text=self._t("save")))
+                        self._show_save_notice(self.save_button, self._t("saved").rstrip("."), duration=1200)
                     else:
                         # Batch/analysis completion is intentionally non-modal.
                         # The ready sound plus a short primary-button message is
@@ -3708,6 +3705,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         self.destroy()
 
     def destroy(self):
+        self._clear_save_notice()
         # A running decoder can still hold a source file open on Windows.
         self._drop_prefetch()
         self._prefetch_pool.shutdown(wait=True, cancel_futures=True)

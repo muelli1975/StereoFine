@@ -889,8 +889,22 @@ def main():
             assert 'input_override' not in saved_orientation
             assert not series_path.exists()
             assert app.save_series_input_button.cget('state') == 'normal'
-            app.save_series_input_button.invoke()
-            assert app._folder_feedback == app._t('series_input_saved')
+            button = app.save_series_input_button
+            size = button.winfo_width(), button.winfo_height()
+            status = app._folder_feedback
+            button.invoke()
+            assert button.cget('text') == app._t('series_input_saved')
+            button.invoke()
+            assert button.cget('text') == app._t('save_series_input')
+            pump(app, lambda: button.cget('text') == app._t('series_input_saved'), timeout=2)
+            assert size == (button.winfo_width(), button.winfo_height())
+            assert app._folder_feedback == status
+            pump(app, lambda: button.cget('text') == app._t('save_series_input'), timeout=4)
+            with patch.object(gui, 'save_series_input', side_effect=OSError('read only')), \
+                    patch.object(gui.messagebox, 'showerror') as error:
+                button.invoke()
+                error.assert_called_once()
+                assert button.cget('text') == app._t('save_series_input')
             saved_series = series_path.read_bytes()
             assert json.loads(saved_series)['input_state']['left_orientation'] == '180'
             app.left_orientation.set('0'); app.right_orientation.set('0')

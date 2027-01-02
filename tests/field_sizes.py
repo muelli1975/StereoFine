@@ -4,6 +4,57 @@ import sys
 import subprocess
 import json
 
+def input_edges(root, dpi):
+    from PIL import ImageGrab
+    from stereofine import ui_ctk, ui_standard
+    from stereofine.slider_wheel import CenteredSlider, bind_slider_wheel
+    import time
+
+    root.attributes("-topmost", True)
+    for cls in (ui_ctk.CTkEntry, ui_ctk.CTkComboBox):
+        field = cls(root, width=120, height=28, fg_color=ui_standard.BASE,
+                    border_color=ui_standard.EDGE)
+        field.place(x=20, y=12)
+        entry = field._entry
+        root.focus_force()
+        root.update()
+        initial = field.winfo_geometry(), entry.winfo_geometry()
+        for phase in ("idle", "hover", "focus", "disabled", "blur"):
+            if phase == "hover":
+                entry.event_generate("<Enter>")
+            elif phase == "focus":
+                entry.focus_force()
+            elif phase == "disabled":
+                field.configure(state="disabled")
+            elif phase == "blur":
+                root.focus_force()
+                field.configure(state="normal")
+            root.update()
+            time.sleep(.08)
+            root.update()
+            assert initial == (field.winfo_geometry(), entry.winfo_geometry())
+            x, y = field.winfo_rootx(), field.winfo_rooty()
+            w, h = field.winfo_width(), field.winfo_height()
+            image = ImageGrab.grab((x, y, x+w, y+h))
+            expected = (198, 169, 94) if phase == "focus" else (51, 51, 51)
+            for a,b,da,db in ((0,h//2,1,0),(w-1,h//2,-1,0),(w//2,0,0,1),(w//2,h-1,0,-1)):
+                pair = [image.getpixel((a+i*da,b+i*db))[:3] for i in range(2)]
+                assert pair[0] == expected and pair[1] not in ((198,169,94),(51,51,51)), (
+                    dpi, cls.__name__, phase, a, b, pair)
+        field.destroy()
+
+    ticks = []
+    slider = CenteredSlider(root, from_=-2, to=2, number_of_steps=400)
+    slider.place(x=20, y=12)
+    root.update()
+    bind_slider_wheel(slider, lambda: True, ticks.append)
+    for delta in (60, 60, -120, 240, -240, 30, 30, 30, 30):
+        slider._canvas.event_generate("<MouseWheel>", state=1, delta=delta)
+    assert ticks == [1, -1, 2, -2, 1], ticks
+    print("INPUT EDGES AND SHIFT WHEEL", dpi, ticks, flush=True)
+    slider.destroy()
+
+
 def sample(dpi):
     import tkinter as tk
     from tkinter import ttk, font
@@ -45,6 +96,7 @@ def sample(dpi):
           checkbox=[widgets[7].cget("checkbox_width"),widgets[7].cget("checkbox_height"),widgets[7].cget("corner_radius")],
           texts=texts,widths=widths)),flush=True)
     assert measurements[0][-1] == measurements[1][-1] == [dpi, round(28*dpi/96)]
+    input_edges(root, dpi)
     root.destroy()
 
 if __name__ == "__main__":
