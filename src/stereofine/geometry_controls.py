@@ -35,7 +35,7 @@ class GeometryControlsMixin:
         self._cancel_mode_release('geometry')
         if not self._claim_shortcut_key('h', event) or self._discard_geometry_draft():
             return 'break'
-        if self.current is None or self.busy_state != 'idle' or self.look_menu.popup is not None:
+        if self.current is None or self.busy_state != 'idle' or self.look_menu.is_open:
             return 'break'
         self._reset_keyboard_modes()
         # Resetting the keyboard modes also clears the current H press.

@@ -185,6 +185,14 @@ jobs:
       with:
         platform: ${{ steps.package.outputs.target == 'linux' && 'Linux_x64' || steps.package.outputs.target == 'arm' && 'macOS_AppleSilicon' || 'macOS_Intel' }}
         archive: 'native/StereoFine_1.6_*'
+    - name: Check selection, keyboard focus and menu settings in native Tk
+      if: "!cancelled() && runner.os == 'macOS'"
+      timeout-minutes: 5
+      shell: bash
+      run: |
+        python -m pip install customtkinter==5.2.2 Pillow
+        python -B -m unittest discover -s tests -p test_ui_standard.py -k test_rendered_choice_edges -v
+
     if: github.event.repository.private == false && contains(github.event.head_commit.message, '[native-ui-test]')
 
   controls:

@@ -310,7 +310,7 @@ class StandardTests(unittest.TestCase):
             check(self.ui.EDGE)
 
     def test_pinned_adapters(self):
-        for name, digest in {'ui_sidebar.py': '81e351477d53bed23dc7c1379a61d05b2541f48256c5de4b902b26dec760babc', 'ui_standard.py': '085ad657cc9ffccc11a06e4f4af872efc33401c5051c12adf4591c6847c8f5a8', 'ui_ctk.py': '8210502948531e28648b585789bd6fdbcea2e1b212d3d3d17c984e0447df1b7e'}.items():
+        for name, digest in {'ui_sidebar.py': '81e351477d53bed23dc7c1379a61d05b2541f48256c5de4b902b26dec760babc', 'ui_standard.py': '527e7cc0aa8a82431cdd0a4ed6bf648ee34a6c8d621eecdc0ceee900142c2543', 'ui_ctk.py': '13598c37cce4502cd7cb8bc9fd9aef3e22c67936465631228789ab57024c9269'}.items():
             data = (ADAPTER / name).read_bytes().replace(b"\r\n", b"\n")
             self.assertEqual(sha256(data).hexdigest(), digest, name)
 
@@ -643,8 +643,6 @@ class StandardTests(unittest.TestCase):
             from .choice_edges import run
         else:
             from choice_edges import run
-        if sys.platform == "darwin":
-            self.skipTest("Native Aqua menus and screen recording permissions")
         try:
             import customtkinter as ctk
         except ImportError as exc:

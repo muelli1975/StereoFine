@@ -230,17 +230,15 @@ class ViewControlsMixin:
         if previous is not None and previous.winfo_exists():
             previous.destroy()
         from customtkinter.windows.widgets.core_widget_classes import DropdownMenu
-        from .theme import SECONDARY_BG, HOVER_BG, TEXT_PRIMARY, TEXT_DISABLED, GOLD_LIGHT
+        from .theme import SECONDARY_BG, HOVER_BG, TEXT_PRIMARY
         menu = DropdownMenu(self, values=[], fg_color=SECONDARY_BG, hover_color=HOVER_BG,
                             text_color=TEXT_PRIMARY, font=self._font(13))
         from .ui_standard import prepare_dropdown, track_dropdown
         track_dropdown(menu)
         prepare_dropdown(menu)
-        menu.configure(disabledforeground=TEXT_DISABLED)
         self._view_context_menu = menu
         menu.add_checkbutton(label=self._t('deviation_meter'), variable=self._measure_tool_var,
                              command=self._toggle_point_measurement,
-                             selectcolor=GOLD_LIGHT,
                              state='disabled' if self._effective_preview_mode() == 'Kreuzblick' else 'normal')
         menu.open(event.x_root, event.y_root)
         return 'break'

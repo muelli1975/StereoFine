@@ -131,7 +131,7 @@ def check_visible_shortcuts(app):
     key('<KeyRelease-c>')
     pump(app, lambda: 'c' not in app._shortcut_keys_down)
     assert app.current.state.look.enabled and app.current.state.look.preset_id == 'blue_ice'
-    assert app.current.state.look.strength == .43 and app.look_menu.popup is None
+    assert app.current.state.look.strength == .43 and not app.look_menu.is_open
     assert app._look_notice and app._look_notice_text() == 'LUT: Blue Ice · 43 %'
     tap_c()
     assert not app.current.state.look.enabled
@@ -574,42 +574,53 @@ def main():
             look_before = asdict(app.current.state.look)
             writes_before = len(settings_writes)
             menu = app.look_menu
-            menu._open_dropdown_menu()
-            assert menu.popup is not None
-            assert [widget.cget('text') for widget in menu._popup_frame.winfo_children()
-                    if isinstance(widget, gui.ctk.CTkLabel)] == [
+            def open_looks():
+                menu = app.look_menu
+                if app.tk.call('tk', 'windowingsystem') == 'x11':
+                    menu._open_dropdown_menu()
+                else:
+                    # Exercise the actual commands without blocking the GUI thread in TrackPopupMenu.
+                    assert menu._begin()
+                assert menu.is_open
+
+            def highlight(label):
+                group = next(group for group in menu.groups
+                             if label in [group.entrycget(i, 'label') for i in range(group.index('end') + 1)])
+                group.activate(label)
+                group.event_generate('<<MenuSelect>>')
+                return group
+
+            open_looks()
+            native = menu._dropdown_menu
+            assert [native.entrycget(i, 'label') for i in range(len(menu.groups))] == [
                 'Farbfilm & Kameralooks', 'Schwarzweiß & Tonung', 'Kino-Looks',
                 'Nacht & Effekte', 'Retro & Labor', 'Licht & Stimmung',
             ]
-            menu._activate(0, preview=False)
-            menu._step(-1)
-            assert menu._active_index == len(menu.cget('values')) - 1
-            assert menu._popup_buttons[menu._active_index].cget('text') == 'Import (.cube, .png)'
-            menu._step(1)
-            assert menu._active_index == 0
-            menu._activate(menu.cget('values').index('Cyanotypie'), preview=False)
-            menu._step(1)
-            assert menu._popup_buttons[menu._active_index].cget('text') == 'Kino klassisch'
-            menu._activate(menu.cget('values').index('Matrix'))
+            assert native.entrycget('end', 'label') == 'Import (.cube, .png)'
+            labels = [group.entrycget(i, 'label') for group in menu.groups
+                      for i in range(group.index('end') + 1)]
+            assert labels == menu.cget('values')[:-1]
+            assert labels[labels.index('Cyanotypie') + 1] == 'Kino klassisch'
+            highlight('Matrix')
             pump(app, lambda: getattr(app._look_hover_state, 'preset_id', None) == 'matrix')
             assert app._look_hover_state.preset_id == 'matrix'
             assert asdict(app.current.state.look) == look_before
             assert source.sidecar_path.read_bytes() == sidecar_before
             assert len(settings_writes) == writes_before
             app._on_escape()
-            assert app._look_hover_state is None and menu.popup is None
-            menu._open_dropdown_menu()
-            menu._activate(menu.cget('values').index('Matrix'))
-            menu.close_popup()
+            assert app._look_hover_state is None and not menu.is_open
+            open_looks()
+            highlight('Matrix')
+            menu.close_menu()
             assert app._look_hover_job is None
-            menu._open_dropdown_menu()
-            menu._choose(menu.cget('values').index('Matrix'))
+            open_looks()
+            highlight('Matrix').invoke('Matrix')
             assert app.current.state.look.preset_id == 'matrix'
-            menu._open_dropdown_menu()
-            menu._activate(menu.cget('values').index('Blue House'))
+            open_looks()
+            highlight('Blue House')
             pump(app, lambda: getattr(app._look_hover_state, 'preset_id', None) == 'blue_house')
             with patch('stereofine.look_controls.filedialog.askopenfilename', return_value='') as choose_file:
-                menu._choose(menu.cget('values').index('Import (.cube, .png)'))
+                native.invoke('end')
             choose_file.assert_called_once()
             assert app._look_hover_state is None, app._look_hover_state
             assert app.current.state.look.preset_id == 'matrix', app.current.state.look
@@ -796,15 +807,11 @@ def main():
             app.look_checkbox.toggle()
             assert not app.look_enabled.get() and app.look_menu.cget('state') == 'disabled'
             app.look_menu._open_dropdown_menu()
-            assert not app.look_enabled.get() and app.look_menu.popup is None
+            assert not app.look_enabled.get() and not app.look_menu.is_open
             app.look_checkbox.toggle()
-            app.look_menu._open_dropdown_menu()
-            assert app.look_enabled.get() and app.look_menu.popup is not None
-            popup = app.look_menu.popup
-            event = SimpleNamespace(x_root=popup.winfo_rootx()-1, y_root=popup.winfo_rooty())
-            with patch.object(popup, 'winfo_containing', return_value=app.look_checkbox._canvas):
-                app.look_menu._outside_click(event)
-            assert not app.look_enabled.get() and app.look_menu.popup is None
+            open_looks()
+            app.look_checkbox.toggle()
+            assert not app.look_enabled.get() and not app.look_menu.is_open
             app.look_checkbox.toggle()
 
             for name, pixels in [('third_l.png', left), ('third_r.png', right)]:

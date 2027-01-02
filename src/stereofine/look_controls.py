@@ -59,6 +59,7 @@ class LookControlsMixin:
         labels.append('Import (.cube, .png)')
         self.look_choice.set(selected)
         if hasattr(self, 'look_menu'):
+            self.look_menu.builtin_count = len(entries)
             self.look_menu.section_headers = {
                 index: self._t(f"look_group_{entry['section']}")
                 for index, entry in enumerate(entries) if 'section' in entry
@@ -74,7 +75,7 @@ class LookControlsMixin:
         self.look_menu = self._option_menu(parent, values=['Import (.cube, .png)'],
             variable=self.look_choice, command=self._on_look_selected, menu_class=HoverOptionMenu,
             before_open=self._begin_look_menu, on_hover=self._on_look_hover,
-            on_cancel=self._cancel_look_hover, dismiss_checkbox=self.look_checkbox,
+            on_cancel=self._cancel_look_hover,
             text_color_disabled=TEXT_DISABLED)
         self.look_menu.grid(row=row, column=0, sticky='ew', padx=(ui.INSET + 22, ui.INSET), pady=(0, ui.GAP_LABEL)); row += 1
         self.look_strength_label = ctk.CTkLabel(parent, text='', text_color=TEXT_PRIMARY,
@@ -91,7 +92,7 @@ class LookControlsMixin:
         self.look_slider.grid(row=row,column=0,sticky='ew',padx=(ui.INSET + 22, ui.INSET),pady=(0, ui.INSET));row += 1
         self._lock_widgets.append(self.look_slider)
         self._look_tooltip_hides = [attach_tooltip(widget, lambda: self._t('look_tooltip'),
-            enabled=lambda: self.look_menu.popup is None) for widget in (self.look_checkbox, self.look_menu)]
+            enabled=lambda: not self.look_menu.is_open) for widget in (self.look_checkbox, self.look_menu)]
         self.folder_settings_button = self._secondary_button(parent, self._t('folder_apply'),
                                                              self.show_folder_settings)
         self.folder_settings_button.grid(row=row, column=0, sticky='ew', padx=(ui.INSET + 22, ui.INSET), pady=(0, ui.INSET)); row += 1
@@ -195,7 +196,7 @@ class LookControlsMixin:
         color = TEXT_PRIMARY if enabled else TEXT_DISABLED
         self.look_menu.configure(state='normal' if enabled else 'disabled', text_color=color)
         if not enabled:
-            self.look_menu.close_popup()
+            self.look_menu.close_menu()
         self.folder_settings_button.configure(state='normal' if self.busy_state == 'idle' and self.current is not None else 'disabled')
         self.look_strength_label.configure(text=self._t('look_strength',value=round(self.look_strength.get())),
                                             text_color=color)
@@ -291,7 +292,7 @@ class LookControlsMixin:
         def preview():
             self._look_hover_job = None
             if (self.busy_state == 'idle' and id(self.current) == source_id
-                    and self.look_menu.popup is not None and generation == self._look_popup_generation):
+                    and self.look_menu.is_open and generation == self._look_popup_generation):
                 self._look_hover_state = look
                 self._refresh_preview()
         self._look_hover_job = self.after(130, preview)
@@ -317,7 +318,7 @@ class LookControlsMixin:
 
     def _can_step_look_strength(self):
         return (self.current is not None and self.busy_state == 'idle'
-                and self.look_enabled.get() and self.look_menu.popup is None)
+                and self.look_enabled.get() and not self.look_menu.is_open)
 
     def _step_look_strength(self, steps):
         if not steps or not self._can_step_look_strength():

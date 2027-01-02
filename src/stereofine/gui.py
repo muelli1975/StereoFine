@@ -3364,7 +3364,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
     def _on_look_key_press(self, event=None):
         if self._is_ctrl(event) or self._is_alt(event):
             return None
-        if self.current is None or self.busy_state != 'idle' or self.look_menu.popup is not None:
+        if self.current is None or self.busy_state != 'idle' or self.look_menu.is_open:
             return 'break'
         self._cancel_mode_release('look')
         if self._claim_shortcut_key('c', event):
@@ -3630,8 +3630,8 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
 
     def _on_escape(self, _event=None):
         menu = getattr(self, 'look_menu', None)
-        if menu is not None and menu.popup is not None:
-            menu.close_popup()
+        if menu is not None and menu.is_open:
+            menu.close_menu()
             return 'break'
         menu = getattr(self, '_view_context_menu', None)
         if menu is not None and menu.winfo_exists() and menu.winfo_ismapped():
@@ -3665,7 +3665,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         if self._shortcut_help_window is not None and self._shortcut_help_window.winfo_exists():
             self._close_shortcuts_help()
             return 'break'
-        self.look_menu.close_popup()
+        self.look_menu.close_menu()
         from .controls_guide import ControlsGuide
         self._shortcut_help_window = ControlsGuide(self)
         return 'break'
