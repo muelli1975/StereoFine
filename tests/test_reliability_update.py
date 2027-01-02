@@ -67,7 +67,9 @@ class ReliabilityUpdateTests(unittest.TestCase):
             first_started = Event()
             snapshots = []
 
-            def process(source, *args, **kwargs):
+            def process(source, options, **kwargs):
+                self.assertEqual(options.aligned_cache_workers, 2)
+                self.assertFalse(options.keep_loaded_pair)
                 if source == sources[0]:
                     first_started.set()
                     self.assertTrue(release_first.wait(10))
@@ -201,7 +203,7 @@ class ReliabilityUpdateTests(unittest.TestCase):
             app._flush_state_save()
             before = source.sidecar_path.read_bytes()
             app.start_processing()
-            def cancel(session, bounds, token, mode):
+            def cancel(session, bounds, token, mode, *, aligned_pair=None):
                 token.cancel(); token.raise_if_cancelled()
             with patch.object(app, '_prepare_session_preview', side_effect=cancel):
                 with self.assertRaises(JobCancelled): jobs[0](CancellationToken(),lambda _:None)

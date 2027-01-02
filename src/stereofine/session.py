@@ -13,8 +13,6 @@ from .sources import (StereoSource, build_source_stamp, load_source, source_from
                       source_from_stereo_file, validate_source_files)
 from .state import InputTransformState, PairState
 
-DECODED_CACHE_LIMIT = 160 * 1024 ** 2
-
 
 @dataclass
 class BrowsedSource:
@@ -98,7 +96,7 @@ def browse_file_signature(source: StereoSource):
     return tuple(signature)
 
 
-def preload_browsable_source(source, *, max_bytes=DECODED_CACHE_LIMIT):
+def preload_browsable_source(source, *, max_bytes):
     from PIL import Image
 
     estimate = 0

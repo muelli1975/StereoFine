@@ -1627,11 +1627,12 @@ def analyze_pair_features(
         except (RuntimeError, np.linalg.LinAlgError):
             candidate = None
         if candidate is not None and improves_alignment(
-            result, candidate, lambda: validation_points(left, right, geometry),
+            result, candidate, lambda: validation_points(left, right, geometry, create_detector, norm_type),
             lambda points: native_validation_points(left, right, geometry, points),
         ):
             result, selected = candidate, "bilinear"
-    result["correction"]["filter_selection"] = {"filter": selected, "width": left_gray.shape[1]}
+    result["correction"]["filter_selection"] = {"filter": selected, "width": left_gray.shape[1],
+                                                 "method": method_upper}
     result["correction"]["timings_seconds"] = {
         "resize": resized_at - started, "detection": detected_at - resized_at,
         "matching": matched_at - detected_at, "initial_fit": fitted_at - matched_at,

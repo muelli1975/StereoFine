@@ -836,11 +836,12 @@ def main():
             _, _, prepared, first_bytes = first_prefetch.future.result(timeout=15)
             _, _, second_prepared, second_bytes = second_prefetch.future.result(timeout=15)
             assert prepared.fitted_frame is not None and second_prepared.fitted_frame is not None
-            assert first_bytes + second_bytes <= gui.DECODED_CACHE_LIMIT
+            assert first_bytes + second_bytes <= app._browse_history.retained_bytes <= app._browse_history.budget
             with patch.object(app.worker, 'start', side_effect=AssertionError('warm browse started a worker')):
                 app.next_source()
             assert app.busy_state == 'idle' and app.current is prepared.session
             assert second_prefetch in app._prefetched
+            assert second_bytes <= app._browse_history.retained_bytes <= app._browse_history.budget
             np.testing.assert_array_equal(np.asarray(app._preview_pil), np.asarray(prepared.fitted_frame.image))
             assert app.left_orientation.get() == app.right_orientation.get() == '180'
             assert app.current.state.look.preset_id == 'matrix'

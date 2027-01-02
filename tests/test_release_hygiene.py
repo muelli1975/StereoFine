@@ -29,7 +29,7 @@ class ReleaseHygieneTests(unittest.TestCase):
             "docs/portable/README_EN.md",
             "THIRD_PARTY_NOTICES.md",
             "BUILD_WINDOWS.md",
-            "docs/releases/1.5.md",
+            "docs/releases/1.6.md",
             "StereoFine.spec",
             "version_info.txt",
             "build_windows.ps1",

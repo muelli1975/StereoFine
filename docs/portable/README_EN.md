@@ -13,9 +13,9 @@ Extract the entire package into a writable folder. On Windows, run `StereoFine.e
 1. Use **Left/Right** to select one image from a stereo pair, or **Full-SBS/MPO** to open a stereo file.
 2. Choose **Start alignment**. StereoFine analyzes the geometry, determines near point, far point and total deviation, and frames the detected near point slightly behind the stereo window by default.
 3. Check the result in the anaglyph preview and fine-tune it with the keyboard if required.
-4. Choose **Save**. StereoFine writes an SBS JPEG or, with **SBS as TIFF (lossless)** enabled, an SBS TIFF. **Save anaglyphs** additionally writes one anaglyph and is enabled by default. The indented **Grayscale anaglyphs** checkbox selects its appearance independently of the preview; its choice is retained while saving anaglyphs is off.
+4. Choose the SBS format in **Output options**. Anaglyph and cross-eye exports are optional and independent of the preview. Choose **Apply**, then **Save**.
 
-Choosing **Start alignment** again recalculates geometry and near-point framing, clears manual horizontal/vertical nudges, and keeps the selected crop, aspect ratio and crop position. The detected near point is framed at least 3‰ behind the stereo window when a measurement is available. Saving and batch processing retain saved fine adjustments.
+Choosing **Start alignment** again recalculates geometry and near-point framing, clears manual horizontal/vertical nudges, and keeps the selected crop, aspect ratio and crop position. Saving and batch processing retain saved fine adjustments.
 
 The same processing core is available for complete folders through batch processing.
 
@@ -27,6 +27,7 @@ StereoFine uses a conservative model hierarchy:
 
 - **AKAZE** is the fast default feature method.
 - **SIFT** is available as a slower manual alternative.
+- To compare two point filters, StereoFine detects features again using the selected method at up to 1,200 pixels per view. This check can change which correction is applied.
 - A symmetric affine correction handles vertical shift, rotation and relative scale differences.
 - A controlled **Vergence/Trapezoid correction** is accepted only when it actually performs better than the simpler model on independent validation points.
 - **Y-Polish** can correct remaining vertical residuals, but is likewise used only when it provides a measurable additional benefit.
@@ -35,7 +36,9 @@ Geometry analysis uses a maximum width of 3000 px. All selected geometric correc
 
 ### Deviation, near point and far point
 
-After geometric correction, StereoFine runs a separate semi-dense horizontal disparity analysis at up to 1500 px width. The baseline uses robust P1/P99 limits and additional checks for uncertainty. Eligible uncertain far estimates receive native endpoint confirmation at both 1500 and 1000 px. A smaller observed span retains an uncertainty warning because scene completeness is unproven. See the admission rule and validation.
+After alignment, StereoFine measures horizontal disparity using StereoSGBM in SGBM mode at up to 1,500 pixels per view. It starts with the 1st and 99th percentiles (P1/P99). For uncertain estimates it can check the near and far points separately against patches at the original resolution. A verified far point can be used even if the near point remains uncertain. Before narrowing the range, StereoFine checks the far point again at a reduced analysis width. A narrower range retains an uncertainty warning because it may miss part of the scene depth.
+
+A question mark next to N or F identifies the uncertain point. A difference of less than 1‰ between measurements alone does not trigger a review warning, even across a color boundary. Missing reliable points or a potentially incomplete depth range still warrant review.
 
 New automatic analyses apply the 3‰ stereo-window back reserve to the final half-image width after overlap, aspect-ratio cropping and crop zoom. Integer-pixel rounding and the independent final measurement can yield near-point values other than −3‰. Existing saved framing and manual edits are retained; Start recalculates automatic framing.
 
@@ -54,7 +57,7 @@ These colors are a working aid, not a hard physiological boundary.
 
 ### Automatic near-point framing
 
-When the analysis is reliable, StereoFine shifts the pair horizontally so that the detected near point lies at least **3‰ behind the stereo window** by default. Pixel rounding may place it slightly farther back.
+With a reliable measurement, StereoFine targets **3‰ behind the stereo window** for the detected near point. The measurement in the final crop may differ. Check the markers in scenes with repeating patterns.
 
 `Ctrl+R` restores exactly this automatic state: automatic alignment including the 3‰ near-point framing. Later manual adjustments are discarded.
 
@@ -92,7 +95,7 @@ StereoFine can automatically process separate pairs or folders containing Full-S
 
 ### Analysis only · Text report
 
-StereoFine analyzes the complete folder, creates or updates sidecars and writes `stereofine_analysis.txt`. No SBS or anaglyph images are exported.
+StereoFine analyzes the complete folder, creates or updates sidecars and writes `stereofine_analysis.txt`. No images are exported.
 
 The report is a compact aligned text table containing only file, traffic light, total deviation, near point, far point, mean vertical error, vergence and rotation. The note “Estimate uncertain – please check!” is added only when the disparity estimate is genuinely uncertain.
 
@@ -120,13 +123,27 @@ Under **Alignment**, **Save as folder orientation** stores the current image's r
 
 Without a saved folder default, browsing to an image without its own orientation uses the orientation of the last displayed image in the same folder. Batch processing uses the current image's orientation as that fallback.
 
+When browsing, StereoFine gives priority to the next pair, followed by the last pair viewed, the second pair ahead and older images. History and preloading share up to 10% of available memory at each image change, capped at 1 GiB. If available memory is unknown, the shared limit is 320 MiB. **Start** reuses the loaded originals when the file check detects no changes.
+
+The aligned pair has a separate cache limit calculated by the same rule. StereoFine checks whether both full-quality views fit before keeping them for reuse. Concurrent batch export jobs share this allowance. If space is insufficient, StereoFine reapplies the correction when needed. The originals and ongoing processing require additional memory.
+
 View zoom only changes the preview. Crop zoom determines the exported image area. N/F labels use the same values and formatting as the status display. The markers show the corresponding image evidence, with a question mark when its location is uncertain. View and measurement annotations stay in the preview.
 
 Look sources and terms: [CREDITS](Source/assets/luts/CREDITS.md).
 
 ## Input and output
 
-SBS images in `sbs/` and optional cross-view images in `cross/` support JPEG 90 or 95 (4:4:4), 8- or 16-bit PNG and TIFF, AVIF and WebP. Optional anaglyphs in `anaglyph/` support JPEG 90 or 95 and 16-bit PNG or TIFF.
+The settings apply to individual pairs and batches. Each output type has a separate subfolder in the output folder.
+
+| Output | Folder | Formats | Default |
+| --- | --- | --- | --- |
+| SBS | `sbs/` | JPEG 90 or 95 (4:4:4), 8- or 16-bit PNG and TIFF, AVIF, standard or lossless WebP | JPEG 95 |
+| Anaglyph, color or grayscale | `anaglyph/` | JPEG 90 or 95, 16-bit PNG or TIFF | JPEG 90 |
+| Cross-eye | `cross/` | Same choices as SBS, selected separately | JPEG 90 |
+
+Select a 16-bit format explicitly for 16 bits per channel. This cannot add detail to 8-bit originals. Use **File names** to change the `_sbs`, `_anaglyph` and `_cross` suffixes separately.
+
+**Deviation in file name** adds total deviation rounded to whole parts per thousand before the suffix, for example `photo_027_sbs.jpg`. The number is omitted if no valid measurement is available. Uncertainty is indicated in the application and analysis report only. Saving replaces existing images with the same name.
 
 ### Supported input
 

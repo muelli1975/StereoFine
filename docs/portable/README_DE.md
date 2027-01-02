@@ -13,9 +13,9 @@ Das vollständige Paket in einen beschreibbaren Ordner entpacken. Unter Windows 
 1. Über **Links/Rechts** ein Bild aus einem Stereo-Paar wählen oder über **Full-SBS/MPO** eine Stereo-Datei öffnen.
 2. **Justage starten**. StereoFine analysiert die Geometrie, bestimmt Nahpunkt, Fernpunkt und Gesamtdeviation und rahmt den erkannten Nahpunkt standardmäßig knapp hinter das Scheinfenster.
 3. Ergebnis in der Anaglyphenvorschau prüfen und bei Bedarf per Tastatur feinjustieren.
-4. **Speichern**. StereoFine schreibt ein SBS-JPEG oder bei aktivierter Option **SBS als TIFF (verlustfrei)** ein SBS-TIFF. **Anaglyphen speichern** erzeugt zusätzlich eine Anaglyphe und ist standardmäßig eingeschaltet. Die eingerückte Checkbox **Graustufen-Anaglyphen** bestimmt deren Darstellung unabhängig von der Vorschau. Ihre Auswahl bleibt auch bei ausgeschaltetem Anaglyphenexport erhalten.
+4. Unter **Ausgabeoptionen** das SBS-Format wählen. Anaglyphen und Kreuzblick können unabhängig von der Vorschau zusätzlich gespeichert werden. Mit **Übernehmen** bestätigen und **Speichern** wählen.
 
-Ein erneuter Klick auf **Justage starten** berechnet Geometrie und Nahpunktrahmung neu und setzt manuelle horizontale/vertikale Verschiebungen zurück. Ausschnitt, Seitenverhältnis und Ausschnittposition bleiben erhalten. Bei verfügbarer Messung wird der erkannte Nahpunkt mindestens 3‰ hinter das Scheinfenster gesetzt. Speichern und Stapelverarbeitung erhalten gespeicherte Feinjustagen.
+Ein erneuter Klick auf **Justage starten** berechnet Geometrie und Nahpunktrahmung neu und setzt manuelle horizontale/vertikale Verschiebungen zurück. Ausschnitt, Seitenverhältnis und Ausschnittposition bleiben erhalten. Speichern und Stapelverarbeitung erhalten gespeicherte Feinjustagen.
 
 Für ganze Ordner steht derselbe Rechenkern als Stapelverarbeitung zur Verfügung.
 
@@ -27,6 +27,7 @@ StereoFine verwendet eine konservative Modellhierarchie:
 
 - **AKAZE** ist die schnelle Standardmethode für Merkmalspunkte.
 - **SIFT** steht als langsamere manuelle Alternative zur Verfügung.
+- Für den Vergleich zweier Punktfilter sucht StereoFine mit dem gewählten Verfahren erneut Bildpunkte bei höchstens 1.200 Pixeln Breite je Halbbild. Diese Gegenprobe kann die Wahl der Korrektur ändern.
 - Eine symmetrische affine Korrektur behandelt Höhenverschiebung, Rotation und relative Größenabweichung.
 - Eine kontrollierte **Vergence-/Trapezkorrektur** wird nur zugelassen, wenn sie auf unabhängigen Prüfpunkten tatsächlich besser ist als das einfachere Modell.
 - **Y-Polish** kann verbleibende vertikale Restfehler korrigieren, wird aber ebenfalls nur eingesetzt, wenn er einen messbaren zusätzlichen Nutzen bringt.
@@ -35,7 +36,9 @@ Die Geometrieanalyse arbeitet mit maximal 3000 px Breite. Alle ausgewählten geo
 
 ### Deviation, Nahpunkt und Fernpunkt
 
-Nach der geometrischen Korrektur erfolgt eine separate halb-dichte horizontale Disparitätsanalyse mit maximal 1500 px Breite. Die Basis bilden robuste P1/P99-Grenzen mit zusätzlichen Unsicherheitsprüfungen. Bei dafür geeigneten unsicheren Fernpunktwerten werden beide Tiefenenden in Originalauflösung sowie bei 1500 und 1000 px Analysebreite bestätigt. Ein kleinerer beobachteter Bereich bleibt als unsicher markiert, weil die vollständige Szenentiefe damit nicht bewiesen ist. Siehe Annahmeregel und Validierung (Englisch).
+Nach der Justage misst StereoFine die horizontale Disparität mit StereoSGBM im Modus SGBM bei bis zu 1.500 Pixeln Breite je Halbbild. Ausgangspunkt sind das 1. und 99. Perzentil (P1/P99). Bei unsicheren Werten kann StereoFine Nahpunkt und Fernpunkt getrennt an Bildausschnitten in Originalauflösung prüfen. Ein bestätigter Fernpunkt kann übernommen werden, auch wenn der Nahpunkt unsicher bleibt. Vor einer Verkleinerung der Spanne wird der Fernpunkt zusätzlich bei reduzierter Analysebreite geprüft. Die kleinere Spanne bleibt als unsicher gekennzeichnet, weil weitere Tiefenbereiche fehlen können.
+
+Ein Fragezeichen an N oder F kennzeichnet den unsicheren Messpunkt. Eine Abweichung unter 1 ‰ zwischen zwei Messungen löst für sich allein keinen Prüfhinweis aus, auch wenn sie eine Ampelgrenze überschreitet. Fehlen verlässliche Bildpunkte oder ist die gemessene Tiefe möglicherweise unvollständig, bleibt der Hinweis erhalten.
 
 Neue automatische Justagen beziehen den Rückversatz von 3 ‰ auf die endgültige Halbbildbreite nach Überlappung, Seitenformat und Ausschnitt-Zoom. Durch ganze Pixel und die unabhängige Nachmessung kann der angezeigte Nahpunkt von −3 ‰ abweichen. Gespeicherte Rahmung und Feinjustagen bleiben erhalten; Start berechnet die automatische Rahmung neu.
 
@@ -54,7 +57,7 @@ Die Farben sind eine Arbeitshilfe und keine harte physiologische Grenze.
 
 ### Automatische Nahpunktrahmung
 
-Bei belastbarer Analyse verschiebt StereoFine das Paar horizontal so, dass der erkannte Nahpunkt standardmäßig mindestens **3‰ hinter dem Scheinfenster** liegt. Wegen ganzer Pixel kann der tatsächliche Wert geringfügig weiter hinten liegen.
+Bei belastbarer Messung richtet StereoFine den erkannten Nahpunkt auf einen Zielwert von **3 ‰ hinter dem Scheinfenster** aus. Die Messung im endgültigen Ausschnitt kann davon abweichen. Bei regelmäßig wiederkehrenden Mustern die Lage der Markierungen prüfen.
 
 `Strg+R` stellt genau diesen Autozustand wieder her: Auto-Justage einschließlich der 3‰-Nahpunktrahmung. Nachträgliche manuelle Korrekturen werden verworfen.
 
@@ -92,7 +95,7 @@ StereoFine kann getrennte Paare oder Full-SBS/MPO-Ordner automatisch verarbeiten
 
 ### Nur Analyse · Textbericht
 
-StereoFine analysiert den gesamten Ordner, erzeugt beziehungsweise aktualisiert die Sidecars und schreibt `stereofine_analysis.txt`. Es werden keine SBS- oder Anaglyphenbilder ausgegeben.
+StereoFine analysiert den gesamten Ordner, erzeugt beziehungsweise aktualisiert die Sidecars und schreibt `stereofine_analysis.txt`. Es werden keine Bilder ausgegeben.
 
 Der Bericht ist als kompakte, ausgerichtete Texttabelle aufgebaut und enthält nur Datei, Ampel, Gesamtdeviation, Nahpunkt, Fernpunkt, mittleren Höhenfehler, Vergenz und Rotation. Nur bei einer unsicheren Einschätzung erscheint zusätzlich der Hinweis „Einschätzung unsicher – bitte prüfen!“.
 
@@ -120,13 +123,27 @@ Unter **Ausrichtung** legt **Als Ordnerausrichtung speichern** Drehung, Spiegelu
 
 Ohne gespeicherte Ordnervorgabe übernimmt ein Bild beim Blättern die Ausrichtung des zuletzt angezeigten Bildes im selben Ordner, sofern es keine eigene Ausrichtung hat. Bei der Stapelverarbeitung dient dafür die Ausrichtung des aktuell angezeigten Bildes als Vorgabe.
 
+Beim Blättern hat das nächste Bildpaar Vorrang, gefolgt vom zuletzt angezeigten Paar, dem übernächsten Paar und älteren Bildern. Für Verlauf und Vorausladen zusammen nutzt StereoFine bis zu 10 % des beim Bildwechsel verfügbaren Arbeitsspeichers, höchstens 1 GiB. Ist der verfügbare Speicher unbekannt, gilt eine gemeinsame Grenze von 320 MiB. Bei **Start** verwendet StereoFine bereits geladene Originale weiter, sofern die Dateiprüfung keine Änderung feststellt.
+
+Für das geometrisch korrigierte Bildpaar gilt eine eigene Speichergrenze nach derselben Regel. StereoFine prüft vor dem Zwischenspeichern, ob beide Halbbilder in voller Qualität hineinpassen. Beim Stapelexport teilt sich die Grenze auf die parallelen Aufträge auf. Reicht der Platz nicht aus, berechnet StereoFine die Korrektur bei Bedarf erneut. Die Originaldaten und die laufende Berechnung benötigen zusätzlichen Arbeitsspeicher.
+
 Der Ansichtszoom verändert ausschließlich die Vorschau. Der Beschnittzoom bestimmt den ausgegebenen Bildausschnitt. Bei N/F stehen dieselben Werte wie im Status. Die Kreuze markieren die zugehörigen Bildstellen. Ein Fragezeichen kennzeichnet eine unsichere Punktposition. Ansichts- und Messmarkierungen bleiben in der Vorschau.
 
 Quellen und Lizenzen der Looks: [CREDITS](Source/assets/luts/CREDITS.md).
 
 ## Eingabe und Ausgabe
 
-SBS in `sbs/` und optionaler Kreuzblick in `cross/` unterstützen JPEG 90 oder 95 (4:4:4), PNG und TIFF mit 8 oder 16 Bit je Kanal, AVIF und WebP. Für optionale Anaglyphen in `anaglyph/` stehen JPEG 90 oder 95 sowie PNG und TIFF mit 16 Bit zur Wahl.
+Die Einstellungen gelten für Einzelbilder und Stapel. Jede Ausgabeart hat einen eigenen Unterordner im Ausgabeordner.
+
+| Ausgabe | Ordner | Formate | Voreinstellung |
+| --- | --- | --- | --- |
+| SBS | `sbs/` | JPEG 90 oder 95 (4:4:4), PNG und TIFF mit 8 oder 16 Bit je Kanal, AVIF, WebP Standard oder verlustfrei | JPEG 95 |
+| Anaglyph, farbig oder in Graustufen | `anaglyph/` | JPEG 90 oder 95, PNG oder TIFF mit 16 Bit je Kanal | JPEG 90 |
+| Kreuzblick | `cross/` | Wie SBS, getrennt wählbar | JPEG 90 |
+
+Für eine Ausgabe mit 16 Bit je Kanal ausdrücklich die 16-Bit-Variante wählen. Bei 8-Bit-Originalen entstehen dadurch keine zusätzlichen Bilddetails. Unter **Dateinamen** lassen sich die Zusätze `_sbs`, `_anaglyph` und `_cross` einzeln ändern.
+
+**Deviation im Dateinamen** ergänzt die gerundete Gesamtdeviation in Promille vor dem Dateinamenzusatz, etwa `bild_027_sbs.jpg`. Ohne gültige Messung entfällt die Zahl. Ein Fragezeichen bei N oder F erscheint nur im Programm und im Analysebericht. Vorhandene Bilder gleichen Namens werden beim Speichern ersetzt.
 
 ### Unterstützte Eingaben
 

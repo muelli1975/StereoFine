@@ -1,4 +1,4 @@
-"""Validate competing corrections on independent, spatially separated matches."""
+"""Validate competing corrections on separately detected, spatially distributed matches."""
 from __future__ import annotations
 
 import numpy as np
@@ -7,21 +7,25 @@ from .alignment import _assess_spatial_holdout, _grid_zone_indices, resize_pair_
 from .alignment_refinement import corrected_point_residuals, patch_correlations
 
 
-def validation_points(left, right, geometry):
+def validation_points(left, right, geometry, create_detector, norm):
     import cv2
 
+    # This scale controls filter selection, not dense disparity. Increasing it
+    # to 1500 changed the spatial vote and worsened native edge residuals on
+    # a real pair. Keep it independent of the disparity analysis width.
     a, b, scale = resize_pair_for_analysis(left, right, 1200)
     mask = None
     if geometry is not None and geometry.active:
         from .manual_geometry import prepare_geometry_analysis
         a, b, mask = prepare_geometry_analysis(a, b, geometry)
-    orb = cv2.ORB_create(nfeatures=12000, fastThreshold=12)
-    ka, da = orb.detectAndCompute(a, mask)
-    kb, db = orb.detectAndCompute(b, mask)
+    # Reuse the exact detector choice and descriptor norm from the main fit.
+    detector = create_detector()
+    ka, da = detector.detectAndCompute(a, mask)
+    kb, db = detector.detectAndCompute(b, mask)
     empty = np.empty((0, 2), dtype=float)
     if da is None or db is None or min(len(da), len(db)) < 2:
         return empty, empty, a.shape, scale
-    matcher = cv2.BFMatcher(cv2.NORM_HAMMING)
+    matcher = cv2.BFMatcher(norm)
 
     def reliable_matches(source, target):
         pairs = matcher.knnMatch(source, target, k=2)
@@ -87,7 +91,7 @@ def _confirmed(points, before, after, shape, scale, warned):
 
 
 def native_validation_points(left, right, geometry, points):
-    """Remeasure existing independent matches; never fit a correction here."""
+    """Remeasure existing control matches; never fit a correction here."""
     import cv2
     from .native_subpixel import map_pixel_centers, refine_native_correspondences
 

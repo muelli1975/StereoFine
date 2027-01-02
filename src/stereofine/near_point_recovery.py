@@ -55,7 +55,11 @@ def stratified_tail_probe(left, right, disparity, confidence, baseline):
     return result
 
 
-def native_patch_checks(left, right, analysis_shape, points, *, patch_radius=20, audit=None):
+NATIVE_RADIUS = 20
+NATIVE_VERTICAL_SEARCH = 6
+
+
+def native_patch_checks(left, right, analysis_shape, points, *, patch_radius=NATIVE_RADIUS, audit=None):
     """Separate 41x41 native-pixel NCC, global strip search and reciprocal check.
 
     Uses neither the SGBM disparity nor the analysis-scale NCC match as a
@@ -67,7 +71,7 @@ def native_patch_checks(left, right, analysis_shape, points, *, patch_radius=20,
     a, b = _rgb_to_luma_uint8(master_to_uint8(left)), _rgb_to_luma_uint8(master_to_uint8(right))
     h, w = a.shape
     ah, aw = analysis_shape
-    radius, vertical = int(patch_radius), 6
+    radius, vertical = int(patch_radius), NATIVE_VERTICAL_SEARCH
     if radius < 8:
         raise ValueError('Native patch radius must be at least eight pixels')
     checked = []

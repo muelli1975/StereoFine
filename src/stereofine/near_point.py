@@ -37,6 +37,11 @@ def verify_patch(left: np.ndarray, right: np.ndarray, x: int, y: int) -> dict | 
     _, reverse_peak, _, back = cv2.minMaxLoc(reverse)
     if reverse_peak < .85 or np.hypot(back[0] + radius - x, ry - vertical + back[1] - y) > 1.0:
         return None
+    # A reversible peak can still have an ambiguous alternative in the reverse strip.
+    bx, by = back
+    reverse[max(0, by-1):by+2, max(0, bx-3):bx+4] = -1
+    if reverse_peak - float(reverse.max()) < .05:
+        return None
     return {"x": int(x), "y": int(y), "disparity_px": float(x - rx - subpixel),
             "vertical_px": int(y - ry), "correlation": float(peak), "uniqueness": float(uniqueness)}
 

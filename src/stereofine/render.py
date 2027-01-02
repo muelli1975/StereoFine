@@ -11,6 +11,7 @@ from .exposure import apply_exposure_and_look
 
 from .alignment import warp_pair_symmetric
 from .color_transfer import COLOR_METHOD, SymmetricColorTransfer, apply_symmetric_color_transfer, fit_symmetric_color_transfer
+from .browse_cache import image_cache_budget
 from .config import CROP_ZOOM_LEVELS
 from .geometry import (
     apply_floating_window_masks,
@@ -101,6 +102,7 @@ def render_final_pair(
     preview_bounds: tuple[int, int] | None = None,
     aligned_pair=None,
     retain_aligned: bool = False,
+    aligned_cache_workers: int = 1,
 ) -> tuple[np.ndarray, np.ndarray, RenderInfo]:
     """Render the current reproducible StereoFine pair from master data.
 
@@ -117,10 +119,15 @@ def render_final_pair(
         # "Original" is the oriented source, before alignment/overlap.
         input_aspect = left.shape[1] / max(1, left.shape[0])
         left, right = warp_pair_symmetric(left, right, state.alignment.correction, geometry=state.geometry)
-        if retain_aligned and left.nbytes + right.nbytes <= 160 * 1024 ** 2:
-            aligned_pair = left, right, input_aspect
     else:
         left, right, input_aspect = aligned_pair
+    # The current render always uses the full pair. Only a later reuse is
+    # optional. Pending batch results each occupy one of the worker slots.
+    aligned_pair = None
+    if retain_aligned:
+        limit = image_cache_budget() // max(1, aligned_cache_workers)
+        if left.nbytes + right.nbytes <= limit:
+            aligned_pair = (left, right, input_aspect)
     aligned_shape = left.shape[:2]
     preview_base = None
     if preview_bounds is not None:

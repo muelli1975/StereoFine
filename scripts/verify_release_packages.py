@@ -10,30 +10,27 @@ import zipfile
 from pathlib import Path
 
 if __package__:
+    from .build_package import PACKAGES, RELEASE_NOTES
     from .package_source import ROOT, committed_sources
 else:
+    from build_package import PACKAGES, RELEASE_NOTES
     from package_source import ROOT, committed_sources
 
-PACKAGES = {
-    'StereoFine_1.5_Windows_x64.zip': 'windows',
-    'StereoFine_1.5_Linux_x64.tar.gz': 'linux',
-    'StereoFine_1.5_macOS_AppleSilicon.zip': 'arm64',
-    'StereoFine_1.5_macOS_Intel.zip': 'intel',
-}
 ASSETS = {'stereofine.jpg', 'stereofine.ico', 'stereofine.icns', 'ready.wav'}
 def verify_archive(path: Path, platform: str, expected: dict[str, bytes]) -> dict:
     sources = {}
     assets = set()
     binary = None
     helper = False
-    tool = exif_version = notes = cms = False
+    tool = exif_version = cms = False
+    guides = set()
     resources = ('StereoFine/StereoFine.app/Contents/Resources/'
                  if platform in {'arm64', 'intel'} else 'StereoFine/_internal/')
     expected_luts = {name for name in expected if name.startswith('assets/luts/')}
     packaged_luts = set()
 
     def inspect(name: str, read) -> None:
-        nonlocal binary, helper, tool, exif_version, notes, cms
+        nonlocal binary, helper, tool, exif_version, cms
         if name.startswith('__MACOSX/'):
             return
         if '/Source/' in name:
@@ -71,9 +68,12 @@ def verify_archive(path: Path, platform: str, expected: dict[str, bytes]) -> dic
         if '/tools/' in name and name.endswith('/Image/ExifTool.pm'):
             body = read()
             exif_version = b"$VERSION = '13.59'" in body or b'$VERSION = "13.59"' in body
-        if name == 'StereoFine/docs/releases/1.5.md':
-            # Windows checkout text uses CRLF; canonical Source stays byte-exact.
-            notes = read().replace(b'\r\n', b'\n') == expected['docs/releases/1.5.md'].replace(b'\r\n', b'\n')
+        if name in ('StereoFine/README_DE.md', 'StereoFine/README_EN.md'):
+            # Windows checkout text can use CRLF. Source stays byte-exact.
+            guide = 'docs/portable/' + leaf
+            if read().replace(b'\r\n', b'\n') != expected[guide].replace(b'\r\n', b'\n'):
+                raise RuntimeError(f'Changed portable guide: {name}')
+            guides.add(leaf)
 
     if path.name.endswith('.tar.gz'):
         with tarfile.open(path, 'r|gz') as archive:
@@ -88,11 +88,13 @@ def verify_archive(path: Path, platform: str, expected: dict[str, bytes]) -> dic
     if sources != expected:
         changed = sorted(k for k in sources.keys() | expected.keys() if sources.get(k) != expected.get(k))
         raise RuntimeError(f'{path.name}: source mismatch: {changed}')
+    if not sources.get(RELEASE_NOTES) or len(guides) != 2:
+        raise RuntimeError(f'{path.name}: missing release notes or portable guides')
     if packaged_luts != expected_luts:
         raise RuntimeError(f'{path.name}: incomplete built-in LUT resources')
-    if not binary or assets != ASSETS or not all([helper, tool, exif_version, notes, cms]):
+    if not binary or assets != ASSETS or not all([helper, tool, exif_version, cms]):
         raise RuntimeError(f'{path.name}: binary={bool(binary)}, assets={sorted(assets)}, '
-                           f'tool={tool}, exif_version={exif_version}, notes={notes}')
+                           f'tool={tool}, exif_version={exif_version}, cms={cms}')
     if platform == 'windows':
         offset = struct.unpack_from('<I', binary, 0x3c)[0] if binary[:2] == b'MZ' else len(binary)
         valid = (binary[offset:offset+4] == b'PE\x00\x00'
@@ -112,7 +114,7 @@ def verify_archive(path: Path, platform: str, expected: dict[str, bytes]) -> dic
 
 def main(folder: Path) -> None:
     if not set(PACKAGES).issubset({p.name for p in folder.iterdir()}):
-        raise RuntimeError('Expected all four native 1.5 packages')
+        raise RuntimeError('Expected all four native packages')
     commit, expected = committed_sources()
     expected['SOURCE_COMMIT.txt'] = (commit + '\n').encode()
     for name, platform in PACKAGES.items():

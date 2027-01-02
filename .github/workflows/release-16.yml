@@ -1,4 +1,4 @@
-name: Check StereoFine 1.5 packages
+name: Check StereoFine 1.6 packages
 on:
   workflow_dispatch:
 
@@ -6,7 +6,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-stereofine-1.5
+  group: release-stereofine-1.6
   cancel-in-progress: false
 
 jobs:

@@ -8,7 +8,7 @@ from typing import Any, Callable, Iterable
 
 import numpy as np
 
-from .alignment import analyze_pair_features
+from .alignment import analyze_pair_features, warp_pair_symmetric
 from .disparity_review import needs_disparity_review
 from .config import (
     ALIGNMENT_ANALYSIS_MAX_WIDTH,
@@ -29,7 +29,7 @@ from .models import AnalysisRecord, SourceStamp
 from .preferences import inherit_missing_preferences, with_series_input
 from .preview_render import build_preview_base_from_oriented_pair, render_preview_from_base
 from .sidecar import SidecarLoadResult, SidecarStatus, load_sidecar, save_sidecar, source_stamp_to_dict
-from .sources import StereoSource, SourceDirectoryIndex, build_source_stamp, load_source, validate_source_names
+from .sources import StereoSource, SourceDirectoryIndex, build_source_stamp, load_source, validate_source_files, validate_source_names
 from .state import AlignmentState, DisparityState, PairState, reproducible_alignment_correction
 from .worker import CancellationToken
 
@@ -70,6 +70,7 @@ class ProcessingOptions:
     parallel_features: bool = False
     geometry: GeometryAdjustment | None = None
     reset_manual_edits: bool = False
+    aligned_cache_workers: int = 1
 
 
 @dataclass
@@ -83,6 +84,7 @@ class ProcessedSource:
     loaded_pair: LoadedStereoPair | None = None
     preview_pair: tuple[np.ndarray, np.ndarray] | None = None
     messages: list[str] = field(default_factory=list)
+    aligned_pair: tuple[np.ndarray, np.ndarray, float] | None = None
 
     @property
     def analysis_record(self) -> AnalysisRecord:
@@ -301,20 +303,27 @@ def disparity_basis_matches(left: dict[str, Any], right: dict[str, Any]) -> bool
     return left == right
 
 
-def refresh_current_disparity(loaded: LoadedStereoPair, state: PairState, *, cancellation=None) -> None:
+def refresh_current_disparity(loaded: LoadedStereoPair, state: PairState, *, cancellation=None,
+                              aligned_pair=None, retain_aligned=False, parallel=False,
+                              aligned_cache_workers=1):
     """Measure the final crop without changing registration or window framing."""
     from .render import render_final_pair
     token = cancellation or _NullCancellationToken()
     token.raise_if_cancelled()
-    left, right, info = render_final_pair(loaded, state, apply_color=False, apply_floating_window=False)
+    left, right, info = render_final_pair(loaded, state, apply_color=False, apply_floating_window=False,
+                                          aligned_pair=aligned_pair, retain_aligned=retain_aligned,
+                                          aligned_cache_workers=aligned_cache_workers)
     token.raise_if_cancelled()
-    result = analyze_horizontal_disparity(master_to_uint8(left), master_to_uint8(right), DISPARITY_ANALYSIS_MAX_WIDTH)
+    left, right = master_to_uint8(left), master_to_uint8(right)
+    result = analyze_horizontal_disparity(left, right, DISPARITY_ANALYSIS_MAX_WIDTH,
+                                          **({"parallel": True} if parallel else {}))
     from .endpoints import to_master
     result['endpoints'] = to_master(result.get('endpoints') or {}, state,
                                     info.aligned_shape, info.input_aspect)
     token.raise_if_cancelled()
     _store_disparity_result(state, result, basis=current_disparity_basis(state),
                             base_width_px=left.shape[1], update_framing=False)
+    return info.aligned_pair if retain_aligned else None
 
 
 def _alignment_cache_usable(
@@ -357,6 +366,7 @@ def process_source(
     *,
     cancellation: CancellationToken | None = None,
     directory_index: SourceDirectoryIndex | None = None,
+    decoded: tuple[LoadedStereoPair, SourceStamp] | None = None,
 ) -> ProcessedSource:
     """Load/analyse one source using the same GUI-independent 1.0 core.
 
@@ -366,10 +376,14 @@ def process_source(
 
     token = cancellation or _NullCancellationToken()
     token.raise_if_cancelled()
-    loaded = (load_source(source) if directory_index is None else
-              load_source(source, directory_index=directory_index))
+    if decoded is not None and build_source_stamp(source, decoded[0]) == decoded[1]:
+        validate_source_files(source, directory_index)
+        loaded, source_stamp = decoded
+    else:
+        loaded = (load_source(source) if directory_index is None else
+                  load_source(source, directory_index=directory_index))
+        source_stamp = build_source_stamp(source, loaded)
     token.raise_if_cancelled()
-    source_stamp = build_source_stamp(source, loaded)
     if options.expected_source_stamp is not None and source_stamp != options.expected_source_stamp:
         raise ValueError("Die Quelldatei wurde seit dem Laden verändert. Bitte das Bild erneut öffnen, bevor es gespeichert wird.")
     load_result = load_sidecar(source.sidecar_path, expected_source=source_stamp)
@@ -436,21 +450,28 @@ def process_source(
         options,
         alignment_recomputed=not alignment_from_cache,
     )
+    aligned_pair = None
     if (not disparity_from_cache and alignment_from_cache
             and "disparity" not in load_result.pipeline_mismatches
             and state.framing.auto_near_offset_x_px is not None):
         # Saving a crop must use the same framing as the interactive preview.
-        refresh_current_disparity(loaded, state, cancellation=token)
+        aligned_pair = refresh_current_disparity(
+            loaded, state, cancellation=token, retain_aligned=options.keep_loaded_pair,
+            aligned_cache_workers=options.aligned_cache_workers, parallel=options.parallel_features)
     elif not disparity_from_cache:
         token.raise_if_cancelled()
         zoom_index = max(0, min(len(CROP_ZOOM_LEVELS) - 1, int(state.framing.crop_zoom_index)))
         state.framing.crop_zoom_index = zoom_index
         left_proxy, right_proxy = analysis_proxies()
         input_aspect = left_proxy.shape[1] / max(1, left_proxy.shape[0])
+        # Warp once before either crop. A 16-bit master must still be warped
+        # at full precision for the final measurement and display.
+        aligned = warp_pair_symmetric(left_proxy, right_proxy, state.alignment.correction,
+                                      geometry=state.geometry)
+        if loaded.left.dtype == loaded.right.dtype == np.uint8:
+            aligned_pair = (*aligned, input_aspect)
         dleft, dright, aligned_shape = render_pair_for_disparity_analysis_from_arrays(
-            left_proxy,
-            right_proxy,
-            state.alignment.correction,
+            *aligned, None,
             # Automatic near framing is a baseline calculation. User x/y
             # nudges are deliberately not part of the automatic analysis.
             manual_offset_x=0,
@@ -461,14 +482,15 @@ def process_source(
             crop_pan_y_permille=state.framing.pan_y_permille,
             input_aspect_ratio=input_aspect,
             return_aligned_shape=True,
-            **({"geometry": state.geometry} if state.geometry.active else {}),
         )
+        del aligned
         if dleft is None or dright is None:
             result = {"ready": False, "status": "error", "message": "Kein vollständiges Bildpaar für Deviation-Analyse."}
             base_width = 0
         else:
             base_width = int(dleft.shape[1])
-            result = analyze_horizontal_disparity(dleft, dright, DISPARITY_ANALYSIS_MAX_WIDTH)
+            result = analyze_horizontal_disparity(dleft, dright, DISPARITY_ANALYSIS_MAX_WIDTH,
+                                                  **({"parallel": True} if options.parallel_features else {}))
         token.raise_if_cancelled()
         geometry = (AutoNearGeometry(aligned_shape, state.framing.aspect,
                                     CROP_ZOOM_LEVELS[zoom_index], input_aspect)
@@ -478,7 +500,11 @@ def process_source(
         # The baseline above places the stereo window. Its overlap can change
         # both the content and the width of the selected aspect/crop. Measure
         # that finished pair once, without feeding the result back into framing.
-        refresh_current_disparity(loaded, state, cancellation=token)
+        del result, dleft, dright
+        aligned_pair = refresh_current_disparity(
+            loaded, state, cancellation=token, aligned_pair=aligned_pair,
+            retain_aligned=options.keep_loaded_pair, aligned_cache_workers=options.aligned_cache_workers,
+            parallel=options.parallel_features)
 
     preview_pair: tuple[np.ndarray, np.ndarray] | None = None
     if options.preview_max_width and options.preview_max_height:
@@ -513,6 +539,7 @@ def process_source(
         disparity_from_cache=disparity_from_cache,
         loaded_pair=loaded if options.keep_loaded_pair else None,
         preview_pair=preview_pair,
+        aligned_pair=aligned_pair,
         messages=messages,
     )
 

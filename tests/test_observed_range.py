@@ -56,7 +56,7 @@ class ObservedRangeTests(unittest.TestCase):
              patch('stereofine.range_evidence.measure_range_evidence', side_effect=AssertionError('Unexpected recovery')):
             self.assertIs(analyze_horizontal_disparity(self.left, self.right, 720), reference)
 
-    def test_conflicting_control_cannot_shrink_range(self):
+    def test_conflicting_control_near_does_not_move_foreground(self):
         def conflict(*args, **kwargs):
             value = measure_range_evidence(*args, **kwargs)
             if args[2] != 720:
@@ -64,10 +64,11 @@ class ObservedRangeTests(unittest.TestCase):
             return value
         with patch('stereofine.range_evidence.measure_range_evidence', side_effect=conflict):
             result = self.run_recovery()
-        self.assertFalse(result['range_recovery']['accepted'])
-        self.assertEqual(result['range_recovery']['reason'], 'control_endpoints_disagree')
+        self.assertTrue(result['range_recovery']['far_accepted'])
+        self.assertIn('near_control_unconfirmed', result['uncertain_reasons'])
         self.assertTrue(needs_disparity_review(result))
-        self.assertEqual(result['low_edge_permille'], -80.)
+        self.assertAlmostEqual(result['deviation_permille'], 50., delta=2.)
+        self.assertLess(result['high_edge_permille'], 40.)
 
     def test_original_supported_farther_surface_is_not_discarded(self):
         def original_support(*args):
@@ -102,7 +103,7 @@ class ObservedRangeTests(unittest.TestCase):
         self.assertIn('range_completeness_unconfirmed', result['uncertain_reasons'])
         self.assertEqual(result['status'], 'uncertain')
         self.assertEqual(result['traffic'], 'gray')
-        self.assertEqual(result['deviation_method'], 'two_scale_native_confirmed_far_primary_near')
+        self.assertEqual(result['deviation_method'], 'independent_native_endpoints')
         self.assertEqual(result['range_recovery']['scope'], 'observed_range_near_control_unconfirmed')
         frame = compute_auto_near_framing(high_edge_permille=result['high_edge_permille'],
                                           base_width_px=1440, ready=True, uncertain=True)
@@ -139,7 +140,7 @@ class ObservedRangeTests(unittest.TestCase):
                 self.assertFalse(result['range_recovery']['accepted'])
                 self.assertEqual(result['low_edge_permille'], -80.)
 
-    def test_unconfirmed_primary_near_still_vetoes_recovery(self):
+    def test_unconfirmed_primary_near_keeps_warning_and_allows_verified_far(self):
         def unsupported_primary(*args, **kwargs):
             value = measure_range_evidence(*args, **kwargs)
             value['endpoints']['near']['confirmed'] = False
@@ -147,18 +148,23 @@ class ObservedRangeTests(unittest.TestCase):
             return value
         with patch('stereofine.range_evidence.measure_range_evidence', side_effect=unsupported_primary):
             result = self.run_recovery()
-        self.assertFalse(result['range_recovery']['accepted'])
-        self.assertEqual(result['range_recovery']['reason'], 'primary_endpoints_unconfirmed')
+        self.assertTrue(result['range_recovery']['far_accepted'])
+        self.assertIn('near_control_unconfirmed', result['uncertain_reasons'])
         self.assertTrue(needs_disparity_review(result))
-        self.assertEqual(result['low_edge_permille'], -80.)
+        self.assertAlmostEqual(result['deviation_permille'], 50., delta=2.)
 
-    def test_uncertain_baseline_near_bypasses_recovery_unchanged(self):
+    def test_uncertain_baseline_near_preserved_when_far_is_recovered(self):
         reference = sky_outlier(self.left, self.right, 720)
         reference['near_confirmation'] = dict(reference['near_confirmation'], confirmed=False)
         reference['uncertain_reasons'].append('near_edge_unconfirmed')
-        with patch('stereofine.disparity._analyze_horizontal_disparity', return_value=reference), \
-             patch('stereofine.range_evidence.measure_range_evidence', side_effect=AssertionError('Unexpected recovery')):
-            self.assertIs(analyze_horizontal_disparity(self.left, self.right, 720), reference)
+        high = reference['high_edge_permille']
+        with patch('stereofine.disparity._analyze_horizontal_disparity', return_value=reference) as dense:
+            result = analyze_horizontal_disparity(self.left, self.right, 720)
+        dense.assert_called_once()
+        self.assertTrue(result['endpoint_assessment']['far_supported'])
+        self.assertFalse(result['endpoint_assessment']['near_supported'])
+        self.assertEqual(result['high_edge_permille'], high)
+        self.assertTrue(needs_disparity_review(result))
 
     def test_old_sidecar_recomputes_and_retains_manual_edits(self):
         from stereofine.processing import process_source
@@ -173,7 +179,7 @@ class ObservedRangeTests(unittest.TestCase):
                  patch('stereofine.disparity._analyze_horizontal_disparity', side_effect=sky_outlier):
                 first = process_source(source)
                 payload = json.loads(source.sidecar_path.read_text())
-                payload['pipeline']['disparity'] = 'sf-disparity-5'
+                payload['pipeline']['disparity'] = 'sf-disparity-9'
                 payload['disparity']['total_permille'] = 999.
                 payload['favorite'] = True
                 payload['manual'] = {'delta_x_px': 7}

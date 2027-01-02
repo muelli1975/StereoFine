@@ -1,18 +1,8 @@
-# StereoFine 1.5
+# StereoFine 1.6
 
-[Bedienungsanleitung](docs/portable/README_DE.md)
+[Bedienungsanleitung](docs/portable/README_DE.md) · [Änderungen in 1.6](docs/releases/1.6.md) · [English](README.md)
 
-[Downloads und SHA-256](https://github.com/muelli1975/StereoFine/releases/tag/v1.5) · [English](README.md) · [Änderungen](docs/releases/1.5.md)
-
-**Version 1.5.** Der Stapel zeigt aktive und fertige Paare an. StereoFine prüft die Justage an den Bildrändern genauer und verwendet vorbereitete Vorschauen sowie gespeicherte Nah- und Fernpunkte beim Blättern wieder.
-
-**Version 1.3:** Ansichtszoom per Maus und Tastatur, Nah-/Fernpunkte, ein Disparitätsmesser mit zwei Klicks, 50 LUT-Looks in sechs Gruppen und Import eigener .cube-/HaldCLUT-.png-Dateien mit Stärke-Regler.
-
-**Version 1.2:** Optionaler verlustfreier TIFF-SBS-Export mit automatisch erhaltener Farbtiefe von 8 oder 16 Bit pro Kanal. **Z** halten zeigt die native 100-%-Ansicht; mit den Pfeiltasten wird sie fein und beim Halten zunehmend schneller verschoben. Beim Loslassen erscheint wieder die vorherige Ansicht. Vorschau und Export verwenden dieselbe Farbangleichung auf Basis des endgültigen Ausschnitts. Fehlgeschlagenes Speichern erhält die Änderungen und verhindert den Export mit alten Einstellungen.
-
-**Ausgabe und Vorschau:** „Graustufen-Anaglyphen“ und „Kreuzblick speichern“ stehen unter „Bild und Ausgabe“ und werden unabhängig von der Vorschau gespeichert. Kreuzblick wird farbig als R/L im Ordner `cross` als JPEG mit Qualität 90 und 4:4:4 exportiert. Mit **A** durchlaufen Farbig, Graustufen und Kreuzblick die Vorschau. **M** zeigt im Kreuzblick vorübergehend die zuletzt verwendete Anaglyphenansicht. Nach Beschnitt, Ausschnitt-Zoom oder Ausschnittverschiebung wird die Deviation automatisch neu gemessen; Justage und Scheinfensterrahmung bleiben erhalten. Während der Nachberechnung steht im Status „Berechne …“. Bei jedem Programmstart erscheint die farbige Anaglyphenansicht.
-
-Version 1.1 verbessert die automatische Modellwahl, die vertikale Randkorrektur und die Nah-/Fernpunktmessung. Neu sind JPS/PNS, statisches WebP/BMP und unterstützte SDR-HEIC/HEIF-Dateien einschließlich geeigneter Stereo- und Spatial-Photo-Container. Ungeklärte Tiefenmessungen bleiben ausdrücklich als unsicher markiert. Siehe [Messvalidierung](docs/OBSERVED_RANGE_1.1.md) und [Formatumfang](docs/IMAGE_FORMATS_1.1.md) (Englisch).
+**Entwicklungsstand 1.6.** Die Ausgabeoptionen erlauben getrennte Formate für SBS, Anaglyphen und Kreuzblick. Beim Blättern kann StereoFine die nächsten Bilder vorladen. Die Gegenprobe der Justage verwendet das gewählte Verfahren AKAZE oder SIFT.
 
 StereoFine ist ein lokales Desktop-Werkzeug zum automatischen Ausrichten, Prüfen, Rahmen und Ausgeben stereoskopischer Bildpaare. Es soll möglichst viel zuverlässig automatisch erledigen, ohne die manuelle Kontrolle aus der Hand zu nehmen. Die Oberfläche bleibt deshalb bewusst schlank und tastaturfreundlich.
 
@@ -22,43 +12,22 @@ StereoFine arbeitet vollständig lokal: kein Konto, keine Cloud, kein Tracking u
   <a href="docs/screenshots/StereoFine01.png"><img src="docs/screenshots/StereoFine01.png" alt="StereoFine 1.0 – Hauptansicht" width="900"></a>
 </p>
 
-## Downloads
+## Download der veröffentlichten Version 1.5
 
-| Plattform | Archiv |
-| --- | --- |
-| Windows x64 | [StereoFine_1.5_Windows_x64.zip](https://github.com/muelli1975/StereoFine/releases/download/v1.5/StereoFine_1.5_Windows_x64.zip) |
-| Linux x64 | [StereoFine_1.5_Linux_x64.tar.gz](https://github.com/muelli1975/StereoFine/releases/download/v1.5/StereoFine_1.5_Linux_x64.tar.gz) |
-| macOS Apple Silicon | [StereoFine_1.5_macOS_AppleSilicon.zip](https://github.com/muelli1975/StereoFine/releases/download/v1.5/StereoFine_1.5_macOS_AppleSilicon.zip) |
-| macOS Intel | [StereoFine_1.5_macOS_Intel.zip](https://github.com/muelli1975/StereoFine/releases/download/v1.5/StereoFine_1.5_macOS_Intel.zip) |
+[Pakete und SHA-256-Prüfsummen für 1.5](https://github.com/muelli1975/StereoFine/releases/tag/v1.5). Diese Anleitung beschreibt den Entwicklungsstand 1.6.
 
-[SHA-256-Prüfsummen](https://github.com/muelli1975/StereoFine/releases/download/v1.5/SHA256SUMS.txt). Vor dem Start das gesamte Archiv entpacken. Unter macOS `StereoFine.app`, unter Linux `StereoFine` starten.
+Das Archiv vollständig in einen eigenen beschreibbaren Ordner entpacken. Unter Windows `StereoFine.exe`, unter Linux `StereoFine` und unter macOS `StereoFine.app` starten. Den gesamten Programmordner zusammenlassen. Eine separate Python-Installation ist nicht erforderlich.
 
-Das Windows-Paket ist portabel:
-
-1. [StereoFine_1.5_Windows_x64.zip](https://github.com/muelli1975/StereoFine/releases/download/v1.5/StereoFine_1.5_Windows_x64.zip) herunterladen und das Archiv vollständig in einen normalen beschreibbaren Ordner entpacken.
-2. Den entpackten Ordner `StereoFine` öffnen und `StereoFine.exe` starten.
-3. Den Programmordner zusammenlassen; `tools`, `_internal` und die übrigen mitgelieferten Dateien gehören zur Anwendung.
-
-Version und Architektur stehen im ZIP-Dateinamen. Der Programmordner heißt `StereoFine`, die Programmdatei `StereoFine.exe`, jeweils ohne Versions- oder Architekturzusatz.
-
-Die [vorherige Version 1.0](https://github.com/muelli1975/StereoFine/releases/tag/v1.0) bleibt verfügbar. Updates in einen eigenen Ordner entpacken und Einstellungen sowie gespeicherte Bildanpassungen übernehmen.
-
-Eine Python-Installation ist für die portable Version nicht erforderlich. Globale Einstellungen werden als `settings.json` direkt neben `StereoFine.exe` gespeichert.
-
-## macOS- und Linux-Builds
-
-Derselbe Quellcode kann zusätzlich für macOS (Apple Silicon und Intel) sowie Linux x64 paketiert werden. GitHub Actions erzeugt diese Varianten aus demselben getaggten Quellstand. Vor der Freigabe wird die entpackte Anwendung auf Windows, Linux und beiden macOS-Architekturen getestet. Stereo-, Geometrie- und Farbverarbeitung sind plattformübergreifend identisch. Die Plattformpakete enthalten ExifTool für die Metadatenübernahme; unter macOS/Linux basiert die offizielle ExifTool-Distribution auf Perl und setzt daher einen funktionierenden Perl-Interpreter auf dem Zielsystem voraus. Ist die Metadatenübernahme nicht verfügbar, bleibt das erfolgreich geschriebene Bild erhalten und StereoFine meldet lediglich eine nicht fatale Warnung.
-
-Die native Detailansicht wird mit 100 bis 200 % GUI-Skalierung geprüft. Die Zuordnung zu physischen Retina-Bildschirmpixeln unter macOS benötigt noch eine Prüfung an einem echten Display.
+Unter Linux und macOS benötigt das mitgelieferte ExifTool einen Perl-Interpreter. Kann StereoFine die Metadaten nicht kopieren, bleibt das ausgegebene Bild erhalten und es erscheint ein Hinweis.
 
 ## Schnellstart
 
 1. Über **Links/Rechts** ein Bild aus einem Stereo-Paar wählen oder über **Full-SBS/MPO** eine Stereo-Datei öffnen.
 2. **Justage starten**. StereoFine analysiert die Geometrie, bestimmt Nahpunkt, Fernpunkt und Gesamtdeviation und rahmt den erkannten Nahpunkt standardmäßig knapp hinter das Scheinfenster.
 3. Ergebnis in der Anaglyphenvorschau prüfen und bei Bedarf per Tastatur feinjustieren.
-4. **Speichern**. StereoFine schreibt ein SBS-JPEG oder bei aktivierter Option **SBS als TIFF (verlustfrei)** ein SBS-TIFF. **Anaglyphen speichern** erzeugt zusätzlich eine Anaglyphe und ist standardmäßig eingeschaltet. Die eingerückte Checkbox **Graustufen-Anaglyphen** bestimmt deren Darstellung unabhängig von der Vorschau. Ihre Auswahl bleibt auch bei ausgeschaltetem Anaglyphenexport erhalten.
+4. Unter **Ausgabeoptionen** das SBS-Format wählen. Anaglyphen und Kreuzblick können unabhängig von der Vorschau zusätzlich gespeichert werden. Mit **Übernehmen** bestätigen und **Speichern** wählen.
 
-Ein erneuter Klick auf **Justage starten** berechnet Geometrie und Nahpunktrahmung neu und setzt manuelle horizontale/vertikale Verschiebungen zurück. Ausschnitt, Seitenverhältnis und Ausschnittposition bleiben erhalten. Bei verfügbarer Messung wird der erkannte Nahpunkt mindestens 3‰ hinter das Scheinfenster gesetzt. Speichern und Stapelverarbeitung erhalten gespeicherte Feinjustagen.
+Ein erneuter Klick auf **Justage starten** berechnet Geometrie und Nahpunktrahmung neu und setzt manuelle horizontale/vertikale Verschiebungen zurück. Ausschnitt, Seitenverhältnis und Ausschnittposition bleiben erhalten. Speichern und Stapelverarbeitung erhalten gespeicherte Feinjustagen.
 
 Für ganze Ordner steht derselbe Rechenkern als Stapelverarbeitung zur Verfügung.
 
@@ -96,6 +65,7 @@ StereoFine verwendet eine konservative Modellhierarchie:
 
 - **AKAZE** ist die schnelle Standardmethode für Merkmalspunkte.
 - **SIFT** steht als langsamere manuelle Alternative zur Verfügung.
+- Für den Vergleich zweier Punktfilter sucht StereoFine mit dem gewählten Verfahren erneut Bildpunkte bei höchstens 1.200 Pixeln Breite je Halbbild. Diese Gegenprobe kann die Wahl der Korrektur ändern.
 - Eine symmetrische affine Korrektur behandelt Höhenverschiebung, Rotation und relative Größenabweichung.
 - Eine kontrollierte **Vergence-/Trapezkorrektur** wird nur zugelassen, wenn sie auf unabhängigen Prüfpunkten tatsächlich besser ist als das einfachere Modell.
 - **Y-Polish** kann verbleibende vertikale Restfehler korrigieren, wird aber ebenfalls nur eingesetzt, wenn er einen messbaren zusätzlichen Nutzen bringt.
@@ -104,7 +74,9 @@ Die Geometrieanalyse arbeitet mit maximal 3000 px Breite. Alle ausgewählten geo
 
 ## Deviation, Nahpunkt und Fernpunkt
 
-Nach der geometrischen Korrektur erfolgt eine separate halb-dichte horizontale Disparitätsanalyse mit maximal 1500 px Breite. Die Basis bilden robuste P1/P99-Grenzen mit zusätzlichen Unsicherheitsprüfungen. Bei dafür geeigneten unsicheren Fernpunktwerten werden beide Tiefenenden in Originalauflösung sowie bei 1500 und 1000 px Analysebreite bestätigt. Ein kleinerer beobachteter Bereich bleibt als unsicher markiert, weil die vollständige Szenentiefe damit nicht bewiesen ist. Siehe [Annahmeregel und Validierung](docs/OBSERVED_RANGE_1.1.md) (Englisch).
+Nach der Justage misst StereoFine die horizontale Disparität mit StereoSGBM im Modus SGBM bei bis zu 1.500 Pixeln Breite je Halbbild. Ausgangspunkt sind das 1. und 99. Perzentil (P1/P99). Bei unsicheren Werten kann StereoFine Nahpunkt und Fernpunkt getrennt an Bildausschnitten in Originalauflösung prüfen. Ein bestätigter Fernpunkt kann übernommen werden, auch wenn der Nahpunkt unsicher bleibt. Vor einer Verkleinerung der Spanne wird der Fernpunkt zusätzlich bei reduzierter Analysebreite geprüft. Die kleinere Spanne bleibt als unsicher gekennzeichnet, weil weitere Tiefenbereiche fehlen können.
+
+Ein Fragezeichen an N oder F kennzeichnet den unsicheren Messpunkt. Eine Abweichung unter 1 ‰ zwischen zwei Messungen löst für sich allein keinen Prüfhinweis aus, auch wenn sie eine Ampelgrenze überschreitet. Fehlen verlässliche Bildpunkte oder ist die gemessene Tiefe möglicherweise unvollständig, bleibt der Hinweis erhalten.
 
 Neue automatische Justagen beziehen den Rückversatz von 3 ‰ auf die endgültige Halbbildbreite nach Überlappung, Seitenformat und Ausschnitt-Zoom. Durch ganze Pixel und die unabhängige Nachmessung kann der angezeigte Nahpunkt von −3 ‰ abweichen. Gespeicherte Rahmung und Feinjustagen bleiben erhalten; Start berechnet die automatische Rahmung neu.
 
@@ -123,7 +95,7 @@ Die Farben sind eine Arbeitshilfe und keine harte physiologische Grenze.
 
 ### Automatische Nahpunktrahmung
 
-Bei belastbarer Analyse verschiebt StereoFine das Paar horizontal so, dass der erkannte Nahpunkt standardmäßig mindestens **3‰ hinter dem Scheinfenster** liegt. Wegen ganzer Pixel kann der tatsächliche Wert geringfügig weiter hinten liegen.
+Bei belastbarer Messung richtet StereoFine den erkannten Nahpunkt auf einen Zielwert von **3 ‰ hinter dem Scheinfenster** aus. Die Messung im endgültigen Ausschnitt kann davon abweichen. Bei regelmäßig wiederkehrenden Mustern die Lage der Markierungen prüfen.
 
 `Strg+R` stellt genau diesen Autozustand wieder her: Auto-Justage einschließlich der 3‰-Nahpunktrahmung. Nachträgliche manuelle Korrekturen werden verworfen.
 
@@ -161,7 +133,7 @@ StereoFine kann getrennte Paare oder Full-SBS/MPO-Ordner automatisch verarbeiten
 
 ### Nur Analyse · Textbericht
 
-StereoFine analysiert den gesamten Ordner, erzeugt beziehungsweise aktualisiert die Sidecars und schreibt `stereofine_analysis.txt`. Es werden keine SBS- oder Anaglyphenbilder ausgegeben.
+StereoFine analysiert den gesamten Ordner, erzeugt beziehungsweise aktualisiert die Sidecars und schreibt `stereofine_analysis.txt`. Es werden keine Bilder ausgegeben.
 
 Der Bericht ist als kompakte, ausgerichtete Texttabelle aufgebaut und enthält nur Datei, Ampel, Gesamtdeviation, Nahpunkt, Fernpunkt, mittleren Höhenfehler, Vergenz und Rotation. Nur bei einer unsicheren Einschätzung erscheint zusätzlich der Hinweis „Einschätzung unsicher – bitte prüfen!“.
 
@@ -177,12 +149,15 @@ Die gespeicherten `.sfin`-Zustände werden wiederverwendet. Nicht favorisierte B
 
 ## Ausgabe und Ordner
 
-Der Bildexport erzeugt:
+Die Einstellungen gelten für Einzelbilder und Stapel. Jede Ausgabeart hat einen eigenen Unterordner im Ausgabeordner.
 
-- ein SBS-JPEG, Qualität 95, oder bei gewählter Option ein verlustfrei komprimiertes SBS-TIFF
-- eine Farb- oder Grauanaglyphe als JPEG, Qualität 90, wenn **Anaglyphen speichern** eingeschaltet ist
+| Ausgabe | Ordner | Formate | Voreinstellung |
+| --- | --- | --- | --- |
+| SBS | `sbs/` | JPEG 90 oder 95 (4:4:4), PNG und TIFF mit 8 oder 16 Bit je Kanal, AVIF, WebP Standard oder verlustfrei | JPEG 95 |
+| Anaglyph, farbig oder in Graustufen | `anaglyph/` | JPEG 90 oder 95, PNG oder TIFF mit 16 Bit je Kanal | JPEG 90 |
+| Kreuzblick | `cross/` | Wie SBS, getrennt wählbar | JPEG 90 |
 
-TIFF erhält 8-Bit-Eingaben mit 8 Bit und 16-Bit-Eingaben mit 16 Bit pro Kanal. Gemischte Paare werden vor der Verarbeitung auf 16 Bit vereinheitlicht. TIFF behält das gemeinsame ICC-Arbeitsprofil; JPEG-Ausgaben und Vorschau verwenden sRGB. Unmarkiertes RGB wird als sRGB behandelt. Die TIFF-Einstellung wird gespeichert und gilt für Einzelbilder und Stapel. Bereits vorhandene Ausgaben eines anderen Formats bleiben erhalten. Kreuzblick bleibt JPEG mit Qualität 90 und 4:4:4.
+Für eine Ausgabe mit 16 Bit je Kanal ausdrücklich die 16-Bit-Variante wählen. Bei 8-Bit-Originalen entstehen dadurch keine zusätzlichen Bilddetails. Unter **Dateinamen** lassen sich die Zusätze `_sbs`, `_anaglyph` und `_cross` einzeln ändern.
 
 Anaglyphen werden bei Bedarf auf maximal 2160 px Höhe verkleinert. Die Farbanaglyphe verwendet eine korrekte sRGB-Linearisation.
 
@@ -265,6 +240,10 @@ Unter **Ausrichtung** legt **Als Ordnerausrichtung speichern** Drehung, Spiegelu
 
 Ohne gespeicherte Ordnervorgabe übernimmt ein Bild beim Blättern die Ausrichtung des zuletzt angezeigten Bildes im selben Ordner, sofern es keine eigene Ausrichtung hat. Bei der Stapelverarbeitung dient dafür die Ausrichtung des aktuell angezeigten Bildes als Vorgabe.
 
+Beim Blättern hat das nächste Bildpaar Vorrang, gefolgt vom zuletzt angezeigten Paar, dem übernächsten Paar und älteren Bildern. Für Verlauf und Vorausladen zusammen nutzt StereoFine bis zu 10 % des beim Bildwechsel verfügbaren Arbeitsspeichers, höchstens 1 GiB. Ist der verfügbare Speicher unbekannt, gilt eine gemeinsame Grenze von 320 MiB. Bei **Start** verwendet StereoFine bereits geladene Originale weiter, sofern die Dateiprüfung keine Änderung feststellt.
+
+Für das geometrisch korrigierte Bildpaar gilt eine eigene Speichergrenze nach derselben Regel. StereoFine prüft vor dem Zwischenspeichern, ob beide Halbbilder in voller Qualität hineinpassen. Beim Stapelexport teilt sich die Grenze auf die parallelen Aufträge auf. Reicht der Platz nicht aus, berechnet StereoFine die Korrektur bei Bedarf erneut. Die Originaldaten und die laufende Berechnung benötigen zusätzlichen Arbeitsspeicher.
+
 Der Ansichtszoom verändert ausschließlich die Vorschau. Der Beschnittzoom bestimmt den ausgegebenen Bildausschnitt. Bei N/F stehen dieselben Werte wie im Status. Die Kreuze markieren die zugehörigen Bildstellen. Ein Fragezeichen kennzeichnet eine unsichere Punktposition. Ansichts- und Messmarkierungen bleiben in der Vorschau.
 
 Quellen und Lizenzen der Looks: [CREDITS](assets/luts/CREDITS.md).
@@ -283,7 +262,7 @@ Die Oberfläche kann zwischen Deutsch und Englisch umgeschaltet werden. StereoFi
 
 ## Source und Build
 
-Der veröffentlichte portable Ordner enthält unter `Source/` den exakten Source-Stand, aus dem `StereoFine.exe` gebaut wurde. Der gleiche Source ist für das öffentliche GitHub-Repository vorgesehen.
+Unter `Source/` liegen der Quellcode, die mitgelieferten Ressourcen und die Build-Dateien. `Source/SOURCE_COMMIT.txt` nennt den zugehörigen Git-Stand.
 
 Build-Hinweise stehen in [BUILD_WINDOWS.md](BUILD_WINDOWS.md). Die dokumentierten historischen Analysebaselines stehen in [docs/VALIDATION.md](docs/VALIDATION.md).
 

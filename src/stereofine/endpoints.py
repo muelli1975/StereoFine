@@ -95,6 +95,8 @@ def current_markers(state):
             item[eye] = [(px-x-ox)/(x1-x), (py-y-oy)/(y1-y)]
         item['point_permille'] = 1000 * (item['left'][0]-item['right'][0])
         item['permille'] = near if name == 'near' else far
-        item['tentative'] = bool(item.get('tentative') or state.disparity.uncertain)
+        # Older measurements only recorded uncertainty for the entire range.
+        if state.disparity.review_required is None and state.disparity.uncertain:
+            item['tentative'] = True
         result[name] = item
     return result

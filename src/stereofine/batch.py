@@ -12,6 +12,7 @@ from typing import Callable, Iterable
 import numpy as np
 
 from .anaglyph import make_anaglyph
+from .browse_cache import free_physical_bytes
 from .config import ANALYSIS_REPORT_FILENAME
 from .export import ExportResult, save_pair_outputs
 from .models import AnalysisRecord
@@ -30,28 +31,10 @@ BATCH_PREVIEW_MAX_WIDTH = 960
 BATCH_PREVIEW_MAX_HEIGHT = 640
 
 
-def _available_memory():
-    if sys.platform == 'win32':
-        import ctypes
-
-        class MemoryStatus(ctypes.Structure):
-            _fields_ = [('size', ctypes.c_uint32), ('load', ctypes.c_uint32),
-                        ('total', ctypes.c_uint64), ('available', ctypes.c_uint64),
-                        ('other', ctypes.c_uint64 * 5)]
-
-        status = MemoryStatus()
-        status.size = ctypes.sizeof(status)
-        return status.available if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)) else None
-    try:
-        return os.sysconf('SC_AVPHYS_PAGES') * os.sysconf('SC_PAGE_SIZE')
-    except (AttributeError, OSError, ValueError):
-        return None
-
-
 def batch_worker_count(loaded):
     cpus = len(os.sched_getaffinity(0)) if hasattr(os, 'sched_getaffinity') else (os.cpu_count() or 1)
     limit = min(4, cpus) if sys.platform == 'win32' else min(3, max(1, cpus // 2))
-    available = _available_memory()
+    available = free_physical_bytes()
     if not available or available < 2 * 1024 ** 3:
         return 1
     pair_bytes = loaded.left.nbytes + loaded.right.nbytes
@@ -185,6 +168,7 @@ def _run_batch(source_list, options, cancellation, progress, activity, pool, wor
         options.processing,
         parallel_features=False,
         keep_loaded_pair=not options.analysis_only,
+        aligned_cache_workers=workers,
         preview_max_width=BATCH_PREVIEW_MAX_WIDTH if options.analysis_only else None,
         preview_max_height=BATCH_PREVIEW_MAX_HEIGHT if options.analysis_only else None,
     )
@@ -288,7 +272,7 @@ def _run_batch(source_list, options, cancellation, progress, activity, pool, wor
             if options.favorites_only and not processed.state.favorite:
                 records.append(processed.analysis_record)
                 item.export_skipped_reason = "not_favorite"
-                processed.loaded_pair = None
+                processed.loaded_pair = processed.aligned_pair = None
                 finished = True
                 result.items.append(item)
                 continue
@@ -301,7 +285,9 @@ def _run_batch(source_list, options, cancellation, progress, activity, pool, wor
             if progress:
                 progress(BatchProgress(index, total, source.display_name, "export",
                                        state=deepcopy(processed.state)))
-            left, right, _render_info = render_final_pair(processed.loaded_pair, processed.state)
+            left, right, _render_info = render_final_pair(
+                processed.loaded_pair, processed.state, aligned_pair=getattr(processed, "aligned_pair", None))
+            processed.aligned_pair = None
             if cancellation is not None:
                 cancellation.raise_if_cancelled()
             if progress:
@@ -341,6 +327,7 @@ def _run_batch(source_list, options, cancellation, progress, activity, pool, wor
                     processed.state.to_sidecar(source=source_stamp_to_dict(processed.source_stamp)),
                 )
             processed.loaded_pair = None
+            del left, right, _render_info
             result.items.append(item)
             records.append(processed.analysis_record)
             finished = True

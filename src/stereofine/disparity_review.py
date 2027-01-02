@@ -12,6 +12,13 @@ def classify_deviation(span: float) -> tuple[str, str]:
     return "bad", "red"
 
 
+def _material_difference(span: float, difference: float) -> bool:
+    # A sub-per-mille change alone is too small to warrant review, even
+    # across a color boundary. Evidence gaps are handled independently.
+    return abs(difference) >= 1.0 and (
+        abs(difference) > 5.0 or classify_deviation(span + difference) != classify_deviation(span))
+
+
 def needs_disparity_review(result: dict) -> bool:
     """Distinguish weak endpoint verification from contradictory evidence."""
     reasons = set(result.get("uncertain_reasons") or ())
@@ -38,7 +45,7 @@ def needs_disparity_review(result: dict) -> bool:
             # Use the same significance rule in both directions. Do not
             # replace an unverified extreme with a narrower range.
             difference = result["low_edge_permille"] - verified
-            if abs(difference) > 5.0 or classify_deviation(span + difference) != classify_deviation(span):
+            if _material_difference(span, difference):
                 return True
     if "far_edge_outside_estimate" in reasons:
         # The far verifier works in reflected coordinates with positive
@@ -48,13 +55,13 @@ def needs_disparity_review(result: dict) -> bool:
         if supported is None or not width:
             return True
         extension = max(0.0, result["low_edge_permille"] + supported * 1000 / width)
-        if extension > 5.0 or classify_deviation(span + extension) != classify_deviation(span):
+        if _material_difference(span, extension):
             return True
 
     # A wider, independently sampled dense tail can matter near a traffic
     # boundary when one endpoint is unresolved. The 1.4 span stays intact.
     outer = result.get("deviation_permille_0_5_99_5")
     if reasons & {"near_edge_unconfirmed", "far_edge_unconfirmed"} and outer is not None:
-        if outer > span and classify_deviation(outer) != classify_deviation(span):
+        if outer - span >= 1.0 and classify_deviation(outer) != classify_deviation(span):
             return True
     return False

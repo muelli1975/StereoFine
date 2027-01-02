@@ -14,6 +14,8 @@ def gh(*args, check=True):
 
 
 def main():
+    if not all(name.startswith('StereoFine_1.2_') for name in ARCHIVES):
+        raise RuntimeError('This historical publisher requires the 1.2 package set.')
     repository=os.environ['GITHUB_REPOSITORY']
     commit=os.environ['GITHUB_SHA']
     assert repository=='muelli1975/StereoFine'

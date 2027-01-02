@@ -64,6 +64,8 @@ $Python = Join-Path $Venv "Scripts\python.exe"
 
 # Fast reproducible pre-build checks. GUI smoke is deliberately manual on the
 # target Windows desktop because display scaling and dialogs are part of it.
+& $Python -c "from scripts.build_package import ROOT, require_candidate_version; require_candidate_version(ROOT)"
+if ($LASTEXITCODE -ne 0) { throw "Inconsistent package version." }
 & $Python -m unittest discover -s tests -p "test_*.py"
 if ($LASTEXITCODE -ne 0) { throw "Unit tests failed; release build stopped." }
 & $Python -m compileall -q StereoFine.py src tests
@@ -177,6 +179,7 @@ $PillowVersion = (& $Python -c "import PIL; print(PIL.__version__)").Trim()
 $BuildInfoPath = Join-Path $Dist "BUILD_INFO.txt"
 $BuildLines = @(
     "StereoFine 1.6",
+    "Commit: $((Get-Content -Raw (Join-Path $SourceOut 'SOURCE_COMMIT.txt')).Trim())",
     "Built: $((Get-Date).ToString('yyyy-MM-dd HH:mm:ss K'))",
     "Platform: Windows x64",
     "Python: $PythonVersion",
@@ -197,6 +200,8 @@ if (Test-Path $ZipPath) {
 if ($LASTEXITCODE -ne 0) { throw "Portable layout failed." }
 Compress-Archive -Path $Dist -DestinationPath $ZipPath -CompressionLevel Optimal
 
+& $Python scripts/portable_layout.py $ZipPath
+if ($LASTEXITCODE -ne 0) { throw "Final archive validation failed." }
 $Hash = (Get-FileHash -Algorithm SHA256 $ZipPath).Hash.ToLowerInvariant()
 "$Hash  StereoFine_1.6_Windows_x64.zip" | Set-Content -Encoding ASCII (Join-Path $ReleaseDir "SHA256SUMS.txt")
 

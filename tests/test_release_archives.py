@@ -15,7 +15,9 @@ class ReleaseArchiveTests(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
         (self.root/'assets').mkdir()
-        self.expected = {'docs/releases/1.5.md': b'Final notes\n', 'SOURCE_COMMIT.txt': b'test-commit\n'}
+        self.expected = {'docs/releases/1.6.md': b'Final notes\n', 'SOURCE_COMMIT.txt': b'test-commit\n'}
+        for lang in ('DE', 'EN'):
+            self.expected[f'docs/portable/README_{lang}.md'] = lang.encode() + b'\n'
         self.public_lut = 'assets/luts/fixture.cube'
         self.expected[self.public_lut] = b'source LUT fixture'
         self.files = {'StereoFine/Source/'+name: data for name, data in self.expected.items()}
@@ -25,7 +27,8 @@ class ReleaseArchiveTests(unittest.TestCase):
             (self.root/'assets'/name).write_bytes(data)
             self.files['StereoFine/_internal/assets/'+name] = data
         self.files.update({
-            'StereoFine/docs/releases/1.5.md': b'Final notes\r\n',
+            'StereoFine/README_DE.md': b'DE\r\n',
+            'StereoFine/README_EN.md': b'EN\r\n',
             'StereoFine/tools/exiftool': b'perl',
             'StereoFine/tools/lcms/lcms2.dll': b'native',
             'StereoFine/tools/lcms/liblcms2.so': b'native',
@@ -56,10 +59,10 @@ class ReleaseArchiveTests(unittest.TestCase):
     def test_windows_requires_x64_and_preserves_canonical_source_bytes(self):
         self.windows()
         self.assertTrue(self.verify()['passed'])
-        self.files['StereoFine/Source/docs/releases/1.5.md'] = b'Final notes\r\n'
+        self.files['StereoFine/Source/docs/releases/1.6.md'] = b'Final notes\r\n'
         with self.assertRaisesRegex(RuntimeError, 'source mismatch'):
             self.verify()
-        self.files['StereoFine/Source/docs/releases/1.5.md'] = self.expected['docs/releases/1.5.md']
+        self.files['StereoFine/Source/docs/releases/1.6.md'] = self.expected['docs/releases/1.6.md']
         self.windows(machine=0x14c)
         with self.assertRaisesRegex(RuntimeError, 'architecture'):
             self.verify()

@@ -12,6 +12,8 @@ def _rgb_to_luma_uint8(rgb: np.ndarray) -> np.ndarray:
     """Return uint8 luma image from an RGB array."""
     arr = np.asarray(rgb)
     if arr.ndim == 2:
+        if arr.dtype == np.uint8:
+            return arr
         gray = arr
     elif arr.ndim == 3 and arr.shape[2] >= 3:
         gray = (0.299 * arr[..., 0] + 0.587 * arr[..., 1] + 0.114 * arr[..., 2])
@@ -91,9 +93,9 @@ def _classify_range(result: dict) -> None:
         result['status'], result['traffic'] = classify_deviation(result['deviation_permille'])
 
 
-def analyze_horizontal_disparity(left_rgb, right_rgb, max_width=2000) -> dict:
+def analyze_horizontal_disparity(left_rgb, right_rgb, max_width=2000, *, parallel=False) -> dict:
     """Keep local endpoint evidence separate from confidence in the full span."""
-    result = _measure_range(left_rgb, right_rgb, max_width)
+    result = _measure_range(left_rgb, right_rgb, max_width, parallel=parallel)
     reasons = set(result.get('uncertain_reasons', ()))
     ready = bool(result.get('ready'))
     sufficient = ready and not reasons.intersection({
@@ -107,116 +109,103 @@ def analyze_horizontal_disparity(left_rgb, right_rgb, max_width=2000) -> dict:
             'far_edge_unconfirmed', 'far_edge_outside_estimate', 'low_edge_cluster_missing'}),
         'range_confirmed': ready and not reasons and result.get('status') != 'uncertain',
     }
+    for name, marker in result.get('endpoints', {}).get('markers', {}).items():
+        if not result['endpoint_assessment'].get(name + '_supported'):
+            marker['tentative'] = True
     return result
 
 
-def _measure_range(left_rgb, right_rgb, max_width) -> dict:
-    """Measure disparity, retaining uncertainty on unresolved scene evidence.
-
-    Confirmed existing results bypass observed-range recovery. A smaller native-
-    confirmed observed span does not establish completeness of the scene. A
-    confirmed primary near endpoint can accompany a two-scale confirmed far
-    endpoint when the control near check fails, with explicit uncertainty.
-    """
-    result = _analyze_horizontal_disparity(left_rgb, right_rgb, max_width)
-    reasons = set(result.get('uncertain_reasons', []))
-    if not result.get('ready') or not reasons.intersection({'far_edge_unconfirmed', 'far_edge_outside_estimate'}):
-        return result
-    near = result['near_confirmation']
-    if not near['confirmed'] or near['unsupported_extreme'] or result['deviation_permille'] < .5:
+def _measure_range(left_rgb, right_rgb, max_width, *, parallel=False) -> dict:
+    """Resolve uncertain endpoints separately. Never run a second dense match."""
+    result = _analyze_horizontal_disparity(left_rgb, right_rgb, max_width, **({"parallel": True} if parallel else {}))
+    reasons = result.get('uncertain_reasons', [])
+    far_problem = bool({'far_edge_unconfirmed', 'far_edge_outside_estimate'}.intersection(reasons))
+    near_problem = 'near_edge_unconfirmed' in reasons
+    if not result.get('ready') or not (far_problem or near_problem):
         return result
     nh, nw = min(left_rgb.shape[0], right_rgb.shape[0]), min(left_rgb.shape[1], right_rgb.shape[1])
     ah, aw = result['analysis_height'], result['analysis_width']
-    if min(nh/ah, nw/aw) < 1.5:
+    if min(nh / ah, nw / aw) < 1.5 or result['deviation_permille'] < .5:
         return result
+
     from .range_evidence import measure_range_evidence
     left, right = left_rgb[:nh, :nw], right_rgb[:nh, :nw]
-    first = measure_range_evidence(left, right, int(max_width), result)
+    evidence = measure_range_evidence(left, right, int(max_width), result)
+    far, near = (evidence['endpoints'][key] for key in ('far', 'near'))
+    low, high = result['low_edge_permille'], result['high_edge_permille']
     audit = dict(accepted=False, reason='primary_endpoints_unconfirmed',
-                 original_low_edge_permille=result['low_edge_permille'],
-                 original_high_edge_permille=result['high_edge_permille'],
-                 original_deviation_permille=result['deviation_permille'])
+                 original_low_edge_permille=low, original_high_edge_permille=high,
+                 original_deviation_permille=high-low)
     result['range_recovery'] = audit
-    # Retain independent far evidence even when a missing near endpoint
-    # prevents correction. The UI can then distinguish conflict from absence.
-    verified_far = first['endpoints']['far']
-    if verified_far['confirmed']:
-        audit['verified_far_permille'] = verified_far['edge_permille']
-    if not first['endpoints_confirmed'] or first['observed_span_permille'] < .5:
-        return result
-    control_width = max(80, round(aw*2/3))
-    control = _analyze_horizontal_disparity(left, right, control_width)
-    if not control.get('ready'):
-        audit['reason'] = 'control_dense_unavailable'
-        return result
-    second = measure_range_evidence(left, right, control_width, control)
-    if not second['endpoints']['far']['confirmed']:
-        audit['reason'] = 'control_endpoints_unconfirmed'
-        return result
-    control_near_unconfirmed = not second['endpoints']['near']['confirmed']
-    differences = {end: (None if second['endpoints'][end]['edge_permille'] is None else
-                        abs(first['endpoints'][end]['edge_permille']-second['endpoints'][end]['edge_permille']))
-                   for end in ['far', 'near']}
-    audit['endpoint_differences_permille'] = differences
-    # The far correction needs agreement at both scales. A confirmed but
-    # conflicting control near endpoint still vetoes recovery as before.
-    # An unconfirmed control near endpoint instead keeps a specific warning;
-    # its value must not replace or extend the supported primary near endpoint.
-    if differences['far'] > 1.5 or (not control_near_unconfirmed and (
-            differences['near'] > 1.5 or
-            abs(first['observed_span_permille']-second['observed_span_permille']) > 1.5)):
-        audit['reason'] = 'control_endpoints_disagree'
-        return result
-    margin = .5*1000/aw
-    far_evidence = min((e['endpoints']['far'] for e in (first, second)),
-                       key=lambda endpoint: endpoint['edge_permille'])
-    near_evidence = first['endpoints']['near']
-    if not control_near_unconfirmed:
-        near_evidence = max(near_evidence, second['endpoints']['near'],
-                            key=lambda endpoint: endpoint['edge_permille'])
-    native_far = far_evidence['edge_permille']
-    native_near = near_evidence['edge_permille']
-    old_far_support = result['far_confirmation']['maximum_supported_px']
-    if old_far_support is not None and native_far > -old_far_support*1000/aw + 1000/aw:
-        audit['reason'] = 'unresolved_original_far_support'
-        return result
-    low = native_far-margin
-    high = result['high_edge_permille']
-    # As in existing near confirmation, do not move a good baseline for a
-    # subpixel fluctuation. Newly supported nearer surfaces retain the reserve.
-    recovered_markers = [('far', far_evidence, low)]
-    if native_near > high+margin:
-        high = native_near+margin
-        recovered_markers.append(('near', near_evidence, high))
-    markers = result.get('endpoints', {}).get('markers', {})
-    for name, endpoint, target in recovered_markers:
-        marker = endpoint.get('marker')
+    margin = .5 * 1000 / aw
+    markers = result.setdefault('endpoints', {}).setdefault('markers', {})
+
+    def apply(name, point, value):
+        marker = point.get('marker')
         if marker is not None:
-            markers[name] = dict(marker, target_permille=target)
-        elif name in markers and markers[name]['target_permille'] != target:
-            del markers[name]
-    shrunk = low > result['low_edge_permille']+1e-9
-    result['low_edge_permille'], result['high_edge_permille'] = low, high
-    result['deviation_permille'] = high-low
-    result['deviation_method'] = ('two_scale_native_confirmed_far_primary_near'
-                                  if control_near_unconfirmed else
-                                  'two_scale_native_confirmed_observed_range')
-    result['uncertain_reasons'] = [r for r in result['uncertain_reasons']
-        if r not in {'far_edge_unconfirmed', 'far_edge_outside_estimate'}]
-    if shrunk:
-        result['uncertain_reasons'].append('range_completeness_unconfirmed')
-    if control_near_unconfirmed:
-        result['uncertain_reasons'].append('near_control_unconfirmed')
-    # Keep source-location evidence, without duplicating every failed probe.
-    for evidence in [first, second]:
-        for endpoint in evidence['endpoints'].values():
-            endpoint.pop('native_audit', None)
-    audit.update(accepted=True,
-        reason='native_far_supported_at_both_scales' if control_near_unconfirmed else 'native_endpoints_supported_at_both_scales',
-        scope=('observed_range_near_control_unconfirmed' if control_near_unconfirmed else
-               'observed_range_completeness_unconfirmed' if shrunk else 'confirmed_range_extension'),
-        measurement_margin_permille=margin, measurements=[first, second])
-    _classify_range(result)
+            markers[name] = dict(marker, target_permille=value)
+        else:
+            markers.pop(name, None)
+        audit[name + '_accepted'] = True
+        audit['accepted'] = True
+
+    # A directly verified foreground may extend a supported near estimate.
+    # Never move an existing foreground backwards to resolve a far conflict.
+    if near['confirmed'] and near['edge_permille'] > high + margin:
+        high = near['edge_permille'] + margin
+        apply('near', near, high)
+        reasons[:] = [x for x in reasons if x != 'near_edge_unconfirmed']
+        audit['reason'] = 'native_near_supported'
+
+    if far_problem and far['confirmed']:
+        value = far['edge_permille']
+        audit['verified_far_permille'] = value
+        support = result['far_confirmation']['maximum_supported_px']
+        if support is not None and value > (1 - support) * 1000 / aw:
+            audit['reason'] = 'unresolved_original_far_support'
+        elif value < high - .5:
+            # Only a contraction discards potential scene depth. Check that
+            # end on a smaller proxy using direct matches, without another SGBM.
+            shrink = value - margin > low + 1e-9
+            accepted = True
+            near_uncertain = not near['confirmed']
+            if shrink:
+                control = measure_range_evidence(left, right, max(80, round(aw*2/3)))
+                other = control['endpoints']['far']
+                differences = {}
+                for key in ('far', 'near'):
+                    first, second = evidence['endpoints'][key], control['endpoints'][key]
+                    differences[key] = (abs(first['edge_permille'] - second['edge_permille'])
+                                        if first['confirmed'] and second['confirmed'] else None)
+                audit['endpoint_differences_permille'] = differences
+                near_uncertain = differences['near'] is None or differences['near'] > 1.5
+                if not other['confirmed']:
+                    accepted = False
+                    audit['reason'] = 'control_endpoints_unconfirmed'
+                elif differences['far'] > 1.5:
+                    accepted = False
+                    audit['reason'] = 'control_endpoints_disagree'
+                elif other['edge_permille'] < value:
+                    far = other
+            if accepted:
+                low = far['edge_permille'] - margin
+                apply('far', far, low)
+                reasons[:] = [x for x in reasons if x not in
+                              {'far_edge_unconfirmed', 'far_edge_outside_estimate'}]
+                if shrink:
+                    reasons.append('range_completeness_unconfirmed')
+                audit['reason'] = 'native_far_supported_at_both_scales' if shrink else 'native_far_supported'
+                if near_uncertain and 'near_edge_unconfirmed' not in reasons:
+                    reasons.append('near_control_unconfirmed')
+
+    if audit['accepted']:
+        scope = 'observed_range_completeness_unconfirmed' if reasons else 'confirmed_range_extension'
+        if 'near_control_unconfirmed' in reasons:
+            scope = 'observed_range_near_control_unconfirmed'
+        audit.update(scope=scope, measurement_margin_permille=margin)
+        result.update(low_edge_permille=low, high_edge_permille=high,
+                      deviation_permille=high-low, deviation_method='independent_native_endpoints')
+        _classify_range(result)
     return result
 
 
@@ -224,6 +213,7 @@ def _analyze_horizontal_disparity(
     left_rgb: np.ndarray,
     right_rgb: np.ndarray,
     max_width: int = 2000,
+    *, parallel: bool = False,
 ) -> dict:
     """Dense/semi-dense horizontal disparity probe for corrected stereo pairs.
 
@@ -276,7 +266,7 @@ def _analyze_horizontal_disparity(
     p1 = 8 * channels * block_size * block_size
     p2 = 32 * channels * block_size * block_size
 
-    matcher = cv2.StereoSGBM_create(
+    parameters = dict(
         minDisparity=min_disp,
         numDisparities=num_disp,
         blockSize=block_size,
@@ -286,7 +276,7 @@ def _analyze_horizontal_disparity(
         uniquenessRatio=8,
         speckleWindowSize=0,
         preFilterCap=31,
-        mode=cv2.STEREO_SGBM_MODE_SGBM_3WAY,
+        mode=cv2.STEREO_SGBM_MODE_SGBM,
     )
 
     # SGBM's common full-search ROI otherwise removes large physical rims,
@@ -296,7 +286,8 @@ def _analyze_horizontal_disparity(
     padding = max(abs(min_disp), abs(min_disp + num_disp)) + block_size
     padded_l = cv2.copyMakeBorder(gray_l_eq, 0, 0, padding, padding, cv2.BORDER_REFLECT_101)
     padded_r = cv2.copyMakeBorder(gray_r_eq, 0, 0, padding, padding, cv2.BORDER_REFLECT_101)
-    def compute(a, b):
+
+    def compute(matcher, a, b):
         # Keep the original SGBM candidates for direct near-point verification.
         # Apply the same OpenCV speckle filter to the dense population only.
         fixed = matcher.compute(a, b)
@@ -305,10 +296,20 @@ def _analyze_horizontal_disparity(
         cv2.filterSpeckles(fixed, invalid, 80, 2 * 16)
         return raw, fixed[:, padding:padding+w] != invalid
 
-    disp_l_raw, stable_l = compute(padded_l, padded_r)
-    disp_r_raw, stable_r = compute(padded_r, padded_l)
+    matcher = cv2.StereoSGBM_create(**parameters)
+    if parallel:
+        # Keep each matcher's mutable state private. Only single-pair analysis
+        # with sufficient memory enables this, never the outer batch pool.
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=1, thread_name_prefix='StereoFine-SGBM') as pool:
+            reverse = pool.submit(compute, cv2.StereoSGBM_create(**parameters), padded_r, padded_l)
+            disp_l_raw, stable_l = compute(matcher, padded_l, padded_r)
+            disp_r_raw, stable_r = reverse.result()
+    else:
+        disp_l_raw, stable_l = compute(matcher, padded_l, padded_r)
+        disp_r_raw, stable_r = compute(matcher, padded_r, padded_l)
 
-    # Use the same matcher in both directions. OpenCV rounds the search
+    # Use the same settings in both directions. OpenCV rounds the search
     # length up to a multiple of 16. Admit only labels with a counterpart
     # in the opposite direction, including the two nominal boundaries.
     valid_l = np.isfinite(disp_l_raw) & (np.abs(disp_l_raw) <= max_disp)
@@ -502,6 +503,7 @@ def _analyze_horizontal_disparity(
         "low_components": low_components,
         "high_components": high_components,
         # Compact arrays for visualization only; not written to JSON directly.
+        "_analysis_gray": (gray_l, gray_r),
         "_left_preview": left_small,
         "_disp_permille": disp_permille,
         "_confidence_mask": confidence_mask,

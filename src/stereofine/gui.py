@@ -6,7 +6,6 @@ from . import ui_ctk as ui_widgets
 from .radio_navigation import bind_radio_group
 import math
 import queue
-from collections import OrderedDict
 from concurrent.futures import Future, ThreadPoolExecutor, wait
 from copy import deepcopy
 from dataclasses import asdict, dataclass, replace
@@ -68,8 +67,8 @@ from .preferences import save_series_input
 from .processing import ProcessingDefaults, ProcessingOptions, process_source
 from .inputs import LoadedStereoPair, load_full_sbs
 from .resources import asset_path, start_image_bytes
+from .browse_cache import BrowseCache, image_cache_budget
 from .session import (
-    DECODED_CACHE_LIMIT,
     BrowsedSource,
     browse_file_signature,
     browse_source,
@@ -292,7 +291,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         self._init_look_controls()
         self._prefetch_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix='StereoFine-preload')
         self._prefetched = []
-        self._browse_history = OrderedDict()
+        self._browse_history = BrowseCache()
         self._browse_step = 1
         self._init_view_controls()
 
@@ -1725,65 +1724,66 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             item.future.cancel()
         self._prefetched.clear()
 
-    def _prefetch_neighbor(self):
-        index = self._navigation_index(self._browse_step)
-        if index is None or self.current is None:
-            self._drop_prefetch()
-            return
-        loaded = self.current.loaded_pair
-        if loaded.left.nbytes + loaded.right.nbytes > DECODED_CACHE_LIMIT:
-            self._drop_prefetch()
-            return
-        indices = (index, self._navigation_index(self._browse_step, from_index=index))
+    def _prefetch_neighbor(self, budget, previous_view):
+        first = self._navigation_index(self._browse_step)
+        second = self._navigation_index(self._browse_step, from_index=first) if first is not None else None
+        neighbors = tuple(self.sources[i] for i in (first, second) if i is not None)
+        cache = self._browse_history
+        generation, missing = cache.plan(budget, previous_view, neighbors)
         bounds, mode = self._preview_bounds(), self._effective_preview_mode()
-        targets = []
-        for index in indices:
-            if index is None:
-                continue
-            source = self.sources[index]
-            if source.kind == 'heif' or source in self._browse_history:
-                continue
-            defaults = self._browse_defaults(source, inherit_look=True)
-            targets.append((source, defaults, bounds, mode))
+        targets = [(src, self._browse_defaults(src, inherit_look=True), bounds, mode)
+                   for src in missing if src.kind != 'heif' and budget]
 
         reusable = {}
         for item in self._prefetched:
             key = item.source, item.defaults, item.bounds, item.mode
             if key in targets:
-                if not item.future.done():
-                    reusable[key] = item
-                    continue
-                try:
-                    if item.future.result()[2] is not None:
-                        reusable[key] = item
-                        continue
-                except Exception:
-                    pass  # A failed speculative job must not affect navigation.
-            item.token.cancel()
-            item.future.cancel()
+                reusable[key] = item
+            else:
+                item.token.cancel()
+                item.future.cancel()
 
         self._prefetched = []
-        for source, defaults, bounds, mode in targets:
-            key = source, defaults, bounds, mode
-            item = reusable.get(key)
-            if item is None:
-                prior = self._prefetched[-1].future if self._prefetched else None
-                token = CancellationToken()
-                future = self._prefetch_pool.submit(self._prepare_neighbor, *key, token, prior)
-                item = PreviewPrefetch(*key, token, future)
-            self._prefetched.append(item)
+        for key in targets:
+            previous = reusable.get(key)
+            if previous is not None and not self._prefetched and previous.future.done():
+                try:
+                    _, _, prepared, size = previous.future.result()
+                    if prepared is not None and size <= cache.allowance(generation, key[0]):
+                        cache.reserve(generation, size)
+                        self._prefetched.append(previous)
+                        continue
+                except Exception:
+                    previous = None
+            token = previous.token if previous is not None else CancellationToken()
+            future = self._prefetch_pool.submit(self._prepare_neighbor, *key, token,
+                                                cache, generation, previous)
+            self._prefetched.append(PreviewPrefetch(*key, token, future))
 
     @classmethod
-    def _prepare_neighbor(cls, source, defaults, bounds, mode, token, prior=None):
+    def _prepare_neighbor(cls, source, defaults, bounds, mode, token, cache, generation, previous=None):
         token.raise_if_cancelled()
-        budget = DECODED_CACHE_LIMIT
-        if prior is not None:
-            try:
-                budget -= prior.result()[3]
-            except Exception:
-                pass
+        # One serial worker, so the first neighbor has already claimed its
+        # actual size when the second asks how much space is left.
+        budget = cache.allowance(generation, source)
+        if not budget:
+            return None, None, None, 0
+        result = cls._fit_neighbor(source, defaults, bounds, mode, token, budget, previous)
+        token.raise_if_cancelled()
+        cache.reserve(generation, result[3])
+        return result
+
+    @classmethod
+    def _fit_neighbor(cls, source, defaults, bounds, mode, token, budget, previous):
         input_signature = browse_file_signature(source)
-        decoded = preload_browsable_source(source, max_bytes=budget)
+        decoded = None
+        if previous is not None:
+            decoded, prepared = cls._prefetch_result(previous)
+            if prepared is not None and previous.future.result()[3] <= budget:
+                return previous.future.result()
+            token.raise_if_cancelled()
+        if decoded is None:
+            decoded = preload_browsable_source(source, max_bytes=budget)
         if decoded is None:
             return None, None, None, 0
         token.raise_if_cancelled()
@@ -1794,7 +1794,10 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         decoded_bytes = loaded.left.nbytes + loaded.right.nbytes
         if decoded_bytes > budget:
             return signature, None, None, 0
-        prepared = cls._prepare_session_preview(session, bounds, token, mode)
+        prepared = cls._prepare_session_preview(session, bounds, token, mode,
+                                                fit_budget=budget-decoded_bytes)
+        if prepared is None:
+            return signature, decoded, None, decoded_bytes
         native = prepared.native_result
         views = native[4]
         left, right = mask_preview_pair(*views[2][session.state.color.enabled], session.state, session.state.look)
@@ -1807,7 +1810,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
                         + frame.image.width * frame.image.height * 4)
         if fitted_bytes > budget:
             return signature, decoded, None, decoded_bytes
-        # Retain the native master only when both neighbors fit the browse cache budget.
+        # Native detail is optional. The fitted frame alone is sufficient for navigation.
         aligned = views[7][:2] if views[7] is not None else ()
         full_bytes = fitted_bytes + sum(eye.nbytes for eye in (*native[1:3], *aligned))
         if full_bytes > budget:
@@ -1828,13 +1831,13 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             # Fall back to the normal loader if speculative work failed.
             return None, None
 
-    def _remember_previous_view(self, source):
+    def _previous_view_entry(self, source, budget):
         old = self.current
         if old is None or old.source == source or old.source not in self.sources:
             return
         loaded = old.loaded_pair
         size = loaded.left.nbytes + loaded.right.nbytes
-        if size > DECODED_CACHE_LIMIT:
+        if size > budget:
             return
         fitted = None
         if self._has_fitted_native_view():
@@ -1842,15 +1845,10 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
             base = views[6]
             fit_bytes = base.left.nbytes + base.right.nbytes
             fit_bytes += sum(view.nbytes for pair in views[2].values() for view in pair)
-            if size + fit_bytes <= DECODED_CACHE_LIMIT:
+            if size + fit_bytes <= budget:
                 fitted = (*views[:5], None, base, None)
                 size += fit_bytes
-        self._browse_history.pop(old.source, None)
-        self._browse_history[old.source] = (size, (loaded, old.source_stamp), fitted)
-        retained = sum(entry[0] for entry in self._browse_history.values())
-        while retained > DECODED_CACHE_LIMIT:
-            _, evicted = self._browse_history.popitem(last=False)
-            retained -= evicted[0]
+        return old.source, (size, (loaded, old.source_stamp), fitted)
 
     def _previous_browse_preview(self, source, defaults, bounds, decoded, views):
         if views is None or views[4] != bounds:
@@ -1920,7 +1918,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         bounds = self._preview_bounds()
         mode = self._effective_preview_mode()
 
-        cached = self._browse_history.pop(source, None)
+        cached = self._browse_history.pop(source)
         key = source, defaults, bounds, mode
         prefetch = next((item for item in self._prefetched
                          if (item.source, item.defaults, item.bounds, item.mode) == key), None)
@@ -1963,10 +1961,13 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         self._start_worker("load", self._t("loading"), job)
 
     @staticmethod
-    def _prepare_session_preview(session, bounds, token, mode='Farbig'):
+    def _prepare_session_preview(session, bounds, token, mode='Farbig', *, aligned_pair=None, fit_budget=None):
         token.raise_if_cancelled()
         native = prepare_native_preview(session.loaded_pair, deepcopy(session.state),
-                                        native_key(session), bounds, token, mode)
+                                        native_key(session), bounds, token, mode,
+                                        aligned_pair=aligned_pair, fit_budget=fit_budget)
+        if native is None:
+            return None
         base = native[4][6]
         recover_preview_reference_width(session.state, base)
         h, w = base.master_shape
@@ -2756,15 +2757,16 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         bounds = self._preview_bounds()
         mode = self._effective_preview_mode()
         missing_preview = self._t("internal_preview_error")
+        decoded = self.current.loaded_pair, self.current.source_stamp
 
         def job(token, _progress):
-            processed = process_source(source, options, cancellation=token)
+            processed = process_source(source, options, cancellation=token, decoded=decoded)
             if processed.loaded_pair is None:
                 raise RuntimeError(missing_preview)
             sidecar = load_sidecar(processed.source.sidecar_path, expected_source=processed.source_stamp)
             session = BrowsedSource(processed.source, processed.loaded_pair,
                                     processed.source_stamp, processed.state, sidecar)
-            return self._prepare_session_preview(session, bounds, token, mode)
+            return self._prepare_session_preview(session, bounds, token, mode, aligned_pair=processed.aligned_pair)
 
         self._show_calculation_status = geometry is not None
         self._start_worker("analysis", self._t("alignment_running"), job)
@@ -2940,8 +2942,9 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
     def _adopt_session_preview(self, kind, payload) -> None:
         if kind == "load":
             self._load_rollback_context = None
-            self._remember_previous_view(payload.session.source if isinstance(payload, PreparedSessionPreview)
-                                         else payload.source)
+            budget = image_cache_budget()
+            source = payload.session.source if isinstance(payload, PreparedSessionPreview) else payload.source
+            previous_view = self._previous_view_entry(source, budget)
         fitted_frame = None
         if isinstance(payload, PreparedSessionPreview):
             fitted_frame = payload.fitted_frame
@@ -2959,7 +2962,7 @@ class StereoFineApp(GeometryControlsMixin, LookControlsMixin, ViewControlsMixin,
         self._refresh_control_states()
         if kind == "load":
             self._schedule_disparity_refresh()
-            self._prefetch_neighbor()
+            self._prefetch_neighbor(budget, previous_view)
         else:
             play_ready_sound(asset_path("ready.wav"))
         self._release_inline_editor_focus()

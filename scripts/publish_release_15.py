@@ -13,6 +13,8 @@ def gh(*arguments):
 
 
 def main():
+    if not all(name.startswith('StereoFine_1.5_') for name in ARCHIVES):
+        raise RuntimeError('This historical publisher requires the 1.5 package set.')
     directory = Path('release')
     manifest = write_manifest(directory)
     repo = os.environ['GITHUB_REPOSITORY']

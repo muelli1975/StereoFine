@@ -7,8 +7,8 @@ SIDECAR_SCHEMA_VERSION = 3
 # Pipeline versions are intentionally separate from the app version so a later
 # GUI-only release does not invalidate valid analysis results.
 INPUT_PIPELINE_VERSION = "sf-input-2"
-ALIGNMENT_PIPELINE_VERSION = "sf-align-8"
-DISPARITY_PIPELINE_VERSION = "sf-disparity-9"
+ALIGNMENT_PIPELINE_VERSION = "sf-align-9"
+DISPARITY_PIPELINE_VERSION = "sf-disparity-12"
 COLOR_PIPELINE_VERSION = "sf-color-2"
 
 # Validated project baselines from the previous StereoFine test rounds.

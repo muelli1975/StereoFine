@@ -47,6 +47,8 @@ def committed_sources() -> tuple[str, dict[str, bytes]]:
         files[name] = content
     if "StereoFine.py" not in files:
         raise subprocess.CalledProcessError(1, "git archive")
+    if missing := SOURCE_FILES.difference(files):
+        raise RuntimeError(f'Missing committed release sources: {sorted(missing)}')
     return commit, files
 
 

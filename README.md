@@ -1,18 +1,8 @@
-# StereoFine 1.5
+# StereoFine 1.6
 
-[User guide](docs/portable/README_EN.md)
+[User guide](docs/portable/README_EN.md) · [Changes in 1.6](docs/releases/1.6.md) · [Deutsch](README_DE.md)
 
-[Downloads and SHA-256](https://github.com/muelli1975/StereoFine/releases/tag/v1.5) · [Deutsch](README_DE.md) · [Changes](docs/releases/1.5.md)
-
-**Version 1.5.** See active and completed pairs during a batch. StereoFine checks alignment at the edges more closely and reuses prepared previews and confirmed near and far points while browsing.
-
-**Version 1.3:** Mouse and keyboard view zoom, near/far markers, a two-click disparity meter, and 50 LUT looks in six groups with custom .cube/HaldCLUT .png import and adjustable strength.
-
-**Version 1.2:** Optional lossless TIFF SBS export retains 8 or 16 bits per channel automatically. Hold **Z** for a native 100% view; pan with the arrow keys, accelerating when held and release **Z** to return. Preview and output use the same final-crop colour matching. Failed sidecar writes retain unsaved edits and prevent export with old settings.
-
-**Output and preview:** Grayscale anaglyphs and Save cross-view are saved independently from the preview under Image and output. Cross-view exports the finished full-colour R/L pair in `cross` as JPEG quality 90 with 4:4:4 sampling. **A** cycles Color, Grayscale and Cross-view previews; **M** temporarily uses the last anaglyph preview. Crop, crop zoom and crop movement automatically refresh deviation without changing alignment or stereo-window framing. The status shows “Calculating …” while this measurement is pending. Each launch starts with the Color anaglyph preview.
-
-Version 1.1 improves automatic model selection, vertical edge correction and near/far measurement. It adds JPS/PNS, static WebP/BMP and supported SDR HEIC/HEIF input, including compatible stereo and Spatial Photo containers. Ambiguous depth measurements remain explicitly marked as uncertain. See [measurement validation](docs/OBSERVED_RANGE_1.1.md) and [input-format scope](docs/IMAGE_FORMATS_1.1.md).
+**Development version 1.6.** Choose separate output formats for SBS, anaglyph and cross-eye images. StereoFine can preload upcoming images while browsing. The alignment cross-check uses the selected method, AKAZE or SIFT.
 
 StereoFine is a local desktop tool for automatically aligning, checking, framing and exporting stereoscopic image pairs. It is designed to do as much reliable work automatically as possible without taking manual control away from the user. The interface therefore stays deliberately compact and keyboard-friendly.
 
@@ -22,41 +12,22 @@ StereoFine works completely locally: no account, no cloud, no tracking and no au
   <a href="docs/screenshots/StereoFine01.png"><img src="docs/screenshots/StereoFine01.png" alt="StereoFine 1.0 main view" width="900"></a>
 </p>
 
-## Downloads
+## Download the published version 1.5
 
-| Platform | Archive |
-| --- | --- |
-| Windows x64 | [StereoFine_1.5_Windows_x64.zip](https://github.com/muelli1975/StereoFine/releases/download/v1.5/StereoFine_1.5_Windows_x64.zip) |
-| Linux x64 | [StereoFine_1.5_Linux_x64.tar.gz](https://github.com/muelli1975/StereoFine/releases/download/v1.5/StereoFine_1.5_Linux_x64.tar.gz) |
-| macOS Apple Silicon | [StereoFine_1.5_macOS_AppleSilicon.zip](https://github.com/muelli1975/StereoFine/releases/download/v1.5/StereoFine_1.5_macOS_AppleSilicon.zip) |
-| macOS Intel | [StereoFine_1.5_macOS_Intel.zip](https://github.com/muelli1975/StereoFine/releases/download/v1.5/StereoFine_1.5_macOS_Intel.zip) |
+[Packages and SHA-256 checksums for 1.5](https://github.com/muelli1975/StereoFine/releases/tag/v1.5). This guide covers version 1.6 in development.
 
-[SHA-256 checksums](https://github.com/muelli1975/StereoFine/releases/download/v1.5/SHA256SUMS.txt). Extract the entire archive before starting the application. On macOS open `StereoFine.app`; on Linux start `StereoFine`.
+Extract the entire archive into a separate writable folder. Run `StereoFine.exe` on Windows, `StereoFine` on Linux or `StereoFine.app` on macOS. Keep the application folder intact. No separate Python installation is required.
 
-The Windows package is portable:
-
-1. Download [StereoFine_1.5_Windows_x64.zip](https://github.com/muelli1975/StereoFine/releases/download/v1.5/StereoFine_1.5_Windows_x64.zip) and extract the complete archive into a normal writable folder.
-2. Open the extracted `StereoFine` folder and start `StereoFine.exe`.
-3. Keep the application folder together; `tools`, `_internal` and the other supplied files belong to the application.
-
-Version and architecture appear in the ZIP filename. The application folder is `StereoFine` and the executable is `StereoFine.exe`, without a version or architecture suffix.
-
-The [previous 1.0 release](https://github.com/muelli1975/StereoFine/releases/tag/v1.0) remains available. Extract updates into a separate folder and retain the settings and saved image adjustments.
-
-The portable version does not require a separate Python installation. Global settings are stored as `settings.json` next to `StereoFine.exe`.
-
-## macOS and Linux builds
-
-The same source can also be packaged for macOS (Apple Silicon and Intel) and Linux x64. GitHub Actions builds these variants from the tagged source. The packaged application is tested on native Windows, Linux and macOS desktops before publication. No stereo, geometry or color-processing code differs between platforms. The native detail view has GUI scaling checks from 100 to 200%; physical Retina backing-pixel mapping on macOS still needs a real-display check. The platform packages include ExifTool for metadata handling; on macOS/Linux the official ExifTool distribution is Perl-based and therefore expects a working Perl interpreter on the target system. If metadata copying is unavailable, StereoFine keeps the successfully written image and reports a non-fatal warning.
+On Linux and macOS the bundled ExifTool requires Perl. If metadata cannot be copied, StereoFine keeps the exported image and displays a warning.
 
 ## Quick start
 
 1. Use **Left/Right** to select one image from a stereo pair, or **Full-SBS/MPO** to open a stereo file.
 2. Choose **Start alignment**. StereoFine analyzes the geometry, determines near point, far point and total deviation, and frames the detected near point slightly behind the stereo window by default.
 3. Check the result in the anaglyph preview and fine-tune it with the keyboard if required.
-4. Choose **Save**. StereoFine writes an SBS JPEG or, with **SBS as TIFF (lossless)** enabled, an SBS TIFF. **Save anaglyphs** additionally writes one anaglyph and is enabled by default. The indented **Grayscale anaglyphs** checkbox selects its appearance independently of the preview; its choice is retained while saving anaglyphs is off.
+4. Choose the SBS format in **Output options**. Anaglyph and cross-eye exports are optional and independent of the preview. Choose **Apply**, then **Save**.
 
-Choosing **Start alignment** again recalculates geometry and near-point framing, clears manual horizontal/vertical nudges, and keeps the selected crop, aspect ratio and crop position. The detected near point is framed at least 3‰ behind the stereo window when a measurement is available. Saving and batch processing retain saved fine adjustments.
+Choosing **Start alignment** again recalculates geometry and near-point framing, clears manual horizontal/vertical nudges, and keeps the selected crop, aspect ratio and crop position. Saving and batch processing retain saved fine adjustments.
 
 The same processing core is available for complete folders through batch processing.
 
@@ -94,6 +65,7 @@ StereoFine uses a conservative model hierarchy:
 
 - **AKAZE** is the fast default feature method.
 - **SIFT** is available as a slower manual alternative.
+- To compare two point filters, StereoFine detects features again using the selected method at up to 1,200 pixels per view. This check can change which correction is applied.
 - A symmetric affine correction handles vertical shift, rotation and relative scale differences.
 - A controlled **Vergence/Trapezoid correction** is accepted only when it actually performs better than the simpler model on independent validation points.
 - **Y-Polish** can correct remaining vertical residuals, but is likewise used only when it provides a measurable additional benefit.
@@ -102,7 +74,9 @@ Geometry analysis uses a maximum width of 3000 px. All selected geometric correc
 
 ## Deviation, near point and far point
 
-After geometric correction, StereoFine runs a separate semi-dense horizontal disparity analysis at up to 1500 px width. The baseline uses robust P1/P99 limits and additional checks for uncertainty. Eligible uncertain far estimates receive native endpoint confirmation at both 1500 and 1000 px. A smaller observed span retains an uncertainty warning because scene completeness is unproven. See [the admission rule and validation](docs/OBSERVED_RANGE_1.1.md).
+After alignment, StereoFine measures horizontal disparity using StereoSGBM in SGBM mode at up to 1,500 pixels per view. It starts with the 1st and 99th percentiles (P1/P99). For uncertain estimates it can check the near and far points separately against patches at the original resolution. A verified far point can be used even if the near point remains uncertain. Before narrowing the range, StereoFine checks the far point again at a reduced analysis width. A narrower range retains an uncertainty warning because it may miss part of the scene depth.
+
+A question mark next to N or F identifies the uncertain point. A difference of less than 1‰ between measurements alone does not trigger a review warning, even across a color boundary. Missing reliable points or a potentially incomplete depth range still warrant review.
 
 New automatic analyses apply the 3‰ stereo-window back reserve to the final half-image width after overlap, aspect-ratio cropping and crop zoom. Integer-pixel rounding and the independent final measurement can yield near-point values other than −3‰. Existing saved framing and manual edits are retained; Start recalculates automatic framing.
 
@@ -121,7 +95,7 @@ These colors are a working aid, not a hard physiological boundary.
 
 ### Automatic near-point framing
 
-When the analysis is reliable, StereoFine shifts the pair horizontally so that the detected near point lies at least **3‰ behind the stereo window** by default. Pixel rounding may place it slightly farther back.
+With a reliable measurement, StereoFine targets **3‰ behind the stereo window** for the detected near point. The measurement in the final crop may differ. Check the markers in scenes with repeating patterns.
 
 `Ctrl+R` restores exactly this automatic state: automatic alignment including the 3‰ near-point framing. Later manual adjustments are discarded.
 
@@ -159,7 +133,7 @@ StereoFine can automatically process separate pairs or folders containing Full-S
 
 ### Analysis only · Text report
 
-StereoFine analyzes the complete folder, creates or updates sidecars and writes `stereofine_analysis.txt`. No SBS or anaglyph images are exported.
+StereoFine analyzes the complete folder, creates or updates sidecars and writes `stereofine_analysis.txt`. No images are exported.
 
 The report is a compact aligned text table containing only file, traffic light, total deviation, near point, far point, mean vertical error, vergence and rotation. The note “Estimate uncertain – please check!” is added only when the disparity estimate is genuinely uncertain.
 
@@ -175,12 +149,15 @@ Saved `.sfin` states are reused. Non-favorites may still be analyzed, but produc
 
 ## Output and folders
 
-Image exports write:
+The settings apply to individual pairs and batches. Each output type has a separate subfolder in the output folder.
 
-- an SBS JPEG, quality 95, or a losslessly compressed SBS TIFF when selected
-- one color or grayscale anaglyph JPEG, quality 90, when **Save anaglyphs** is enabled
+| Output | Folder | Formats | Default |
+| --- | --- | --- | --- |
+| SBS | `sbs/` | JPEG 90 or 95 (4:4:4), 8- or 16-bit PNG and TIFF, AVIF, standard or lossless WebP | JPEG 95 |
+| Anaglyph, color or grayscale | `anaglyph/` | JPEG 90 or 95, 16-bit PNG or TIFF | JPEG 90 |
+| Cross-eye | `cross/` | Same choices as SBS, selected separately | JPEG 90 |
 
-TIFF keeps 8-bit sources at 8 bits per channel and 16-bit sources at 16 bits. A mixed pair is promoted to 16 bits before processing. TIFF retains the common working ICC profile; JPEGs and the preview use sRGB. Untagged RGB is treated as sRGB. The TIFF setting is remembered and applies to single images and batches. Existing outputs of another format remain in place. Cross-view remains JPEG quality 90 with 4:4:4 sampling.
+Select a 16-bit format explicitly for 16 bits per channel. This cannot add detail to 8-bit originals. Use **File names** to change the `_sbs`, `_anaglyph` and `_cross` suffixes separately.
 
 Anaglyphs are reduced to a maximum height of 2160 px when needed. Color anaglyph output uses proper sRGB linearization.
 
@@ -262,6 +239,10 @@ Under **Alignment**, **Save as folder orientation** stores the current image's r
 
 Without a saved folder default, browsing to an image without its own orientation uses the orientation of the last displayed image in the same folder. Batch processing uses the current image's orientation as that fallback.
 
+When browsing, StereoFine gives priority to the next pair, followed by the last pair viewed, the second pair ahead and older images. History and preloading share up to 10% of available memory at each image change, capped at 1 GiB. If available memory is unknown, the shared limit is 320 MiB. **Start** reuses the loaded originals when the file check detects no changes.
+
+The aligned pair has a separate cache limit calculated by the same rule. StereoFine checks whether both full-quality views fit before keeping them for reuse. Concurrent batch export jobs share this allowance. If space is insufficient, StereoFine reapplies the correction when needed. The originals and ongoing processing require additional memory.
+
 View zoom only changes the preview. Crop zoom determines the exported image area. N/F labels use the same values and formatting as the status display. The markers show the corresponding image evidence, with a question mark when its location is uncertain. View and measurement annotations stay in the preview.
 
 Look sources and terms: [CREDITS](assets/luts/CREDITS.md).
@@ -280,7 +261,7 @@ The GUI can be switched between German and English. StereoFine terms such as Aff
 
 ## Source and build
 
-The published portable folder contains the exact source used to build `StereoFine.exe` under `Source/`. The same source is intended for the public GitHub repository.
+The `Source/` directory contains the application code, assets and build files. `Source/SOURCE_COMMIT.txt` identifies the Git revision.
 
 Build instructions are in [BUILD_WINDOWS.md](BUILD_WINDOWS.md). Historical validated analysis baselines are documented in [docs/VALIDATION.md](docs/VALIDATION.md).
 

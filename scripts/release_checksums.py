@@ -5,12 +5,12 @@ import hashlib
 from pathlib import Path
 import sys
 
-ARCHIVES = (
-    'StereoFine_1.5_Windows_x64.zip',
-    'StereoFine_1.5_Linux_x64.tar.gz',
-    'StereoFine_1.5_macOS_AppleSilicon.zip',
-    'StereoFine_1.5_macOS_Intel.zip',
-)
+if __package__:
+    from .build_package import PACKAGES
+else:
+    from build_package import PACKAGES
+
+ARCHIVES = tuple(PACKAGES)
 
 
 def write_manifest(directory: Path):

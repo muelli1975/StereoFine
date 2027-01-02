@@ -82,7 +82,9 @@ class FilterValidationTests(unittest.TestCase):
                     alignment, "_analyze_matched_points", return_value=warned), patch(
                     "stereofine.alignment_refinement.refine_alignment", return_value=warned), patch(
                     "stereofine.lens_refinement.refine_residual_field", return_value=warned):
-            chosen = alignment.analyze_pair_features(image, image, "AKAZE", 3000)
+            with patch("cv2.ORB_create", side_effect=AssertionError("Unexpected detector")):
+                chosen = alignment.analyze_pair_features(image, image, "AKAZE", 3000)
+        self.assertEqual(chosen["correction"]["filter_selection"]["method"], "AKAZE")
         self.assertTrue(chosen["alignment_needs_review"])
         self.assertEqual(chosen["correction"]["filter_selection"]["width"], 1800)
         self.assertEqual([call.args[2] for call in resize.call_args_list], [3000])
@@ -90,7 +92,7 @@ class FilterValidationTests(unittest.TestCase):
     def test_old_sidecar_recalculates_alignment_with_and_without_manual_geometry(self):
         current = SidecarDocument().pipeline
         for geometry, suffix in ((False, ""), (True, "-geometry-1")):
-            saved = dict(current, alignment="sf-align-7" + suffix)
+            saved = dict(current, alignment="sf-align-8" + suffix)
             self.assertIn("alignment", pipeline_mismatches(saved, geometry=geometry))
             saved["alignment"] = current["alignment"] + suffix
             self.assertNotIn("alignment", pipeline_mismatches(saved, geometry=geometry))

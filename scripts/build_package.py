@@ -17,19 +17,33 @@ import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
+RELEASE_VERSION = '1.6'
+RELEASE_NOTES = f'docs/releases/{RELEASE_VERSION}.md'
+# Public filenames and the corresponding binary header checks.
+TARGETS = {
+    'windows': ('Windows_x64', 'zip'),
+    'linux': ('Linux_x64', 'tar.gz'),
+    'arm64': ('macOS_AppleSilicon', 'zip'),
+    'intel': ('macOS_Intel', 'zip'),
+}
+PACKAGES = {f'StereoFine_{RELEASE_VERSION}_{target}.{ext}': platform_id
+            for platform_id, (target, ext) in TARGETS.items()}
 
 
-def archive_spec(candidate, commit, system, machine, version="1.5"):
+def archive_spec(candidate, commit, system, machine, version=RELEASE_VERSION):
     if not candidate:
         return f'StereoFine_{version}-dev_{commit[:8]}_{system}_{machine}', 'zip'
-    if system == 'Windows' and machine.lower() in {'amd64', 'x86_64'}:
-        return 'StereoFine_1.5_Windows_x64', 'zip'
-    if system == 'Linux' and machine.lower() in {'amd64', 'x86_64'}:
-        return 'StereoFine_1.5_Linux_x64', 'gztar'
-    if system == 'macOS' and machine.lower() in {'arm64', 'aarch64', 'x86_64'}:
-        architecture = 'Intel' if machine.lower() == 'x86_64' else 'AppleSilicon'
-        return f'StereoFine_1.5_macOS_{architecture}', 'zip'
-    raise ValueError(f'Unsupported release target: {system}/{machine}')
+    if version != RELEASE_VERSION:
+        raise ValueError(f'Unexpected candidate version: {version}')
+    machine = machine.lower()
+    if system in ('Windows', 'Linux') and machine in {'amd64', 'x86_64'}:
+        key = system.lower()
+    elif system == 'macOS' and machine in {'arm64', 'aarch64', 'x86_64'}:
+        key = 'intel' if machine == 'x86_64' else 'arm64'
+    else:
+        raise ValueError(f'Unsupported release target: {system}/{machine}')
+    target, extension = TARGETS[key]
+    return f'StereoFine_{version}_{target}', 'gztar' if extension == 'tar.gz' else 'zip'
 
 
 def application_version(root):
@@ -46,11 +60,14 @@ def application_version(root):
 def require_candidate_version(root):
     # Check both displayed versions before downloading or building anything.
     info = (root/'version_info.txt').read_text('utf-8')
-    if (application_version(root) != '1.5'
-            or "StringStruct('FileVersion', '1.5')" not in info
-            or "StringStruct('ProductVersion', '1.5')" not in info
+    version = RELEASE_VERSION
+    numeric = tuple(map(int, version.split('.'))) + (0, 0)
+    if (application_version(root) != version
+            or any(f"StringStruct('{field}', '{version}')" not in info
+                   for field in ('FileVersion', 'ProductVersion'))
+            or any(f'{field}={numeric},' not in info for field in ('filevers', 'prodvers'))
             or 'flags=0x0,' not in info):
-        raise RuntimeError('Final candidates require APP_VERSION and Windows metadata set to 1.5 without prerelease flags.')
+        raise RuntimeError(f'Expected version {version} in the app and Windows metadata without prerelease flags.')
 
 
 def run(*arguments):
@@ -62,7 +79,7 @@ def main():
     parser.add_argument('--skip-helper-build', action='store_true')
     parser.add_argument('--reuse-native-tools', action='store_true',
                         help='Reuse an already prepared complete native tools tree')
-    parser.add_argument('--candidate', action='store_true', help='Require final 1.5 metadata; build without publishing')
+    parser.add_argument('--candidate', action='store_true', help='Require final version metadata and build without publishing')
     parser.add_argument('--fixtures', type=Path, default=ROOT/'tests/fixtures/heif')
     args = parser.parse_args()
     if args.candidate:
@@ -134,7 +151,7 @@ def main():
     if args.candidate and sys.platform == 'darwin':
         info = package/'StereoFine.app/Contents/Info.plist'
         data = plistlib.loads(info.read_bytes())
-        data.update(CFBundleShortVersionString='1.5', CFBundleVersion='1.5.0',
+        data.update(CFBundleShortVersionString=version, CFBundleVersion=version+'.0',
                     CFBundleIdentifier='org.stereotools.stereofine')
         info.write_bytes(plistlib.dumps(data))
         run('codesign', '--force', '--deep', '--sign', '-', package/'StereoFine.app')
@@ -169,7 +186,7 @@ def main():
     archive.with_name(archive.name+'.sha256').write_text(hashlib.sha256(archive.read_bytes()).hexdigest()+'  '+archive.name+'\n', 'utf-8')
     if args.candidate:
         from package_source import committed_sources
-        from verify_release_packages import PACKAGES, verify_archive
+        from verify_release_packages import verify_archive
         _, expected = committed_sources()
         expected['SOURCE_COMMIT.txt'] = (commit+'\n').encode()
         verified = verify_archive(archive, PACKAGES[archive.name], expected)

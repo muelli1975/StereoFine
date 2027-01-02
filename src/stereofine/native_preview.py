@@ -58,10 +58,14 @@ def native_key(session):
     return (native_geometry_key(session), session.state.color.enabled, session.state.color.strength)
 
 
-def fit_display_pair(left, right, bounds):
+def _display_size(left, bounds):
     scale = min(1.0, 1600 / left.shape[1], 1000 / left.shape[0],
                 bounds[0] / left.shape[1], bounds[1] / left.shape[0])
-    size = (max(1, round(left.shape[1] * scale)), max(1, round(left.shape[0] * scale)))
+    return max(1, round(left.shape[1] * scale)), max(1, round(left.shape[0] * scale))
+
+
+def fit_display_pair(left, right, bounds):
+    size = _display_size(left, bounds)
     return tuple(np.asarray(Image.fromarray(eye).resize(size, Image.Resampling.LANCZOS))
                  for eye in (left, right))
 
@@ -102,7 +106,7 @@ def prepare_detail_texture(key, left, right, window, mode, token, look=None, exp
 
 
 def prepare_native_preview(loaded, state, key, bounds, token, mode='Farbig', *, preview_base=None,
-                           aligned_pair=None):
+                           aligned_pair=None, fit_budget=None):
     """Prepare both fitted views from one master crop, retaining one native pair.
 
     Only the small fitted variants are kept for instant colour toggles. Native
@@ -120,6 +124,14 @@ def prepare_native_preview(loaded, state, key, bounds, token, mode='Farbig', *, 
     if preview_base is None:
         preview_base = info.preview_base
     token.raise_if_cancelled()
+    if fit_budget is not None:
+        # Only speculative browsing may stop here. Budget for the base, three
+        # fitted RGB pairs (plain, matched, masked) and Pillow's 4-byte pixels.
+        width, height = _display_size(left, bounds)
+        image_bytes = 8 if mode == 'Kreuzblick' else 4
+        required = preview_base.left.nbytes + preview_base.right.nbytes + width*height*(18 + image_bytes)
+        if required > fit_budget:
+            return None
     plain = tuple(master_to_uint8(transform_rgb(eye, loaded.icc_profile)) for eye in (left, right))
     plain_fit = fit_display_pair(*plain, bounds)
     native = plain if not state.color.enabled else None
@@ -346,10 +358,7 @@ class NativePreviewMixin:
                     self._request_detail_texture()
                 return True
             _, left, right = self._native_cache
-            maxw, maxh = self._preview_bounds()
-            scale = min(1.0, 1600 / left.shape[1], 1000 / left.shape[0],
-                        maxw / left.shape[1], maxh / left.shape[0])
-            size = (max(1, round(left.shape[1] * scale)), max(1, round(left.shape[0] * scale)))
+            size = _display_size(left, self._preview_bounds())
             fit_key = (self._native_cache[0], size)
             if self._native_fit_cache is None or self._native_fit_cache[0] != fit_key:
                 self._native_fit_cache = (fit_key, *[

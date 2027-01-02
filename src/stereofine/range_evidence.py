@@ -18,6 +18,9 @@ PROTOCOL = dict(version="range-evidence-3", grid=[8, 6], seeds_per_cell=4,
                 purpose="observed native-confirmed span, not scene completeness")
 
 
+NEIGHBOURS = ((-8, 0), (8, 0), (0, -8), (0, 8), (-8, 8), (8, 8), (-16, 0), (16, 0))
+
+
 def supported(points, sign, width):
     signed = [dict(p, disparity_px=sign*p['disparity_px']) for p in points]
     return supported_near_edge(signed, -1e10, width)
@@ -26,8 +29,10 @@ def supported(points, sign, width):
 def measure_range_evidence(left, right, max_width=1500, dense=None, *, include_dense_tail=True,
                            _native_checker=None):
     import cv2
-    small_left, small_right, _ = _resize_pair_for_disparity(left, right, max_width)
-    a, b = [_rgb_to_luma_uint8(x) for x in (small_left, small_right)]
+    gray = (dense or {}).get('_analysis_gray')
+    if gray is None or gray[0].shape[1] != min(max_width, left.shape[1]):
+        gray = tuple(map(_rgb_to_luma_uint8, _resize_pair_for_disparity(left, right, max_width)[:2]))
+    a, b = gray
     h, w = a.shape
     seeds = []
     seen = set()
@@ -86,7 +91,7 @@ def measure_range_evidence(left, right, max_width=1500, dense=None, *, include_d
     for sign in (-1, 1):
         extremes = sorted(points.copy(), key=lambda p: sign*p['disparity_px'], reverse=True)[:6]
         for p in extremes:
-            for dx, dy in [(-8, 0), (8, 0), (0, -8), (0, 8), (-8, 8), (8, 8), (-16, 0), (16, 0)]:
+            for dx, dy in NEIGHBOURS:
                 before = len(seeds)
                 add(p['x']+dx, p['y']+dy)
                 if len(seeds) > before:
@@ -95,6 +100,9 @@ def measure_range_evidence(left, right, max_width=1500, dense=None, *, include_d
                         points.append(q)
     endpoints = {}
     nh, nw = left.shape[:2]
+    if _native_checker is None:
+        from .inputs import master_to_uint8
+        left, right = (_rgb_to_luma_uint8(master_to_uint8(eye)) for eye in (left, right))
     for name, sign in [('far', -1), ('near', 1)]:
         analysis = supported(points, sign, w)
         ranked = sorted(points, key=lambda p: sign*p['disparity_px'], reverse=True)[:24]
