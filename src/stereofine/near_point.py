@@ -194,7 +194,7 @@ def _surface_points(mask):
 
 
 def audit_nearer_surfaces(left, right, disparity, reciprocal, baseline, native_left, native_right):
-    """Audit compact nearer regions even when the dominant surface was confirmed.
+    """Audit nearer regions even when the dominant surface was confirmed.
 
     Only this audit sees reciprocal matches before texture filtering. The
     percentile population and the existing 17x17 and 41x41 checks stay intact.
@@ -214,7 +214,7 @@ def audit_nearer_surfaces(left, right, disparity, reciprocal, baseline, native_l
         x0, y0, sw, sh, area = map(int, stats[label])
         if area < 64:
             break
-        if min(sw, sh) < 4 or area > .04*w*h:
+        if min(sw, sh) < 4:
             continue
         box = np.s_[y0:y0+sh, x0:x0+sw]
         region = labels[box] == label

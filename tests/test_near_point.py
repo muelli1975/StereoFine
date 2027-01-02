@@ -98,6 +98,19 @@ class NearPointTests(unittest.TestCase):
         self.assertAlmostEqual(result['disparity_percentiles_permille']['99']*.72, 16., delta=.5)
         self.assertAlmostEqual(result['disparity_percentiles_permille']['1']*.72, 8., delta=.5)
 
+    def test_large_weak_foreground_is_checked_even_when_absent_from_p99(self):
+        rng = np.random.default_rng(100)
+        background = cv2.GaussianBlur(rng.integers(10, 246, (480, 860), np.uint8), (3, 3), 0)
+        left, right = background[:, 70:790].copy(), background[:, 55:775].copy()
+        # A low-contrast surface covers 5% of the view at +15 px, background at -15 px.
+        patch = 120 + rng.integers(0, 256, (131, 131), np.uint8) // 16
+        left[175:306, 295:426] = right[175:306, 280:411] = patch
+        right = np.clip(right * .95 + 3 + rng.normal(0, 1.3, right.shape), 0, 255).astype(np.uint8)
+        pair = [np.repeat(image[..., None], 3, axis=2) for image in (left, right)]
+        result = analyze_horizontal_disparity(*pair, 1500)
+        self.assertAlmostEqual(result['disparity_percentiles_permille']['99'] * .72, -15, delta=.5)
+        self.assertAlmostEqual(result['high_edge_permille'] * .72, 15, delta=1)
+
     def test_periodic_surface_requires_review_without_forcing_a_new_shift(self):
         from stereofine.disparity_review import needs_disparity_review
         q = analyze_horizontal_disparity(*self.layered_scene(6, periodic=True, disparity=30), 1500)
