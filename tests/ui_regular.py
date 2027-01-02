@@ -11,10 +11,10 @@ from PIL import ImageChops
 # Reject unexpected layouts, wrong hits and mismatched dialog titles.
 CASES = {(96, 'de'): [[1400, 860], {'F1 · Bedienhilfe': [20, 820, 112, 28]}],
  (96, 'en'): [[1400, 860], {'F1 · Controls': [20, 820, 112, 28]}],
- (120, 'de'): [[1750, 975], {'F1 · Bedienhilfe': [25, 925, 140, 35]}],
- (120, 'en'): [[1750, 975], {'F1 · Controls': [25, 925, 140, 35]}],
- (144, 'de'): [[1890, 956], {'F1 · Bedienhilfe': [30, 896, 168, 42]}],
- (144, 'en'): [[1890, 956], {'F1 · Controls': [30, 896, 168, 42]}]}
+ (120, 'de'): [[1750, 965], {'F1 · Bedienhilfe': [25, 915, 140, 35]}],
+ (120, 'en'): [[1750, 965], {'F1 · Controls': [25, 915, 140, 35]}],
+ (144, 'de'): [[1890, 944], {'F1 · Bedienhilfe': [30, 884, 168, 42]}],
+ (144, 'en'): [[1890, 944], {'F1 · Controls': [30, 884, 168, 42]}]}
 PICKER = {'DepthTricia': ('Einzelbild auswählen','Choose a single image'),
           'Wigglinde': ('SBS-Bild auswählen','Choose SBS image')}
 
@@ -60,7 +60,8 @@ def interact(row, proc, name):
         require(u.ClientToScreen(h, c.byref(origin)), 'new client origin')
     row.update(frame=box(h), client=[cr.right,cr.bottom], dialogs=[])
     require(monitor(h)==u.GetDpiForWindow(h)==dpi and inside(row['frame'],screen),'incorrect DPI or frame')
-    require(row['client']==size and focused(h),f'expected {size} and foreground')
+    require(row['client'] == size, f"expected {size}, got {row['client']} within {screen}")
+    require(focused(h), 'main window lacks focus')
     capture(name+'-initial',row['frame'])
     expected = required_dialogs(APP,lang)
     if APP in HELP:

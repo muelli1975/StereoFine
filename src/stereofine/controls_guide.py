@@ -132,11 +132,18 @@ class ControlsGuide(AppWindow):
                 # Tk's logical frame allowance can differ from the actual
                 # per-monitor caption after CTk has applied its scale.
                 _fit_native_frame(self, work_area(app))
-            self._settle_layout()
-            self._window_size = self.winfo_width(), self.winfo_height()
-            self.attributes('-alpha', 1)
             self.lift()
             self.focus_set()
+            if self.tk.call("tk", "windowingsystem") == "win32":
+                # Configure events set the scrollable canvas width on Windows.
+                # Process these while the guide is still transparent.
+                self.update()
+            self._settle_layout()
+            self._window_size = self.winfo_width(), self.winfo_height()
+            if self.tk.call("tk", "windowingsystem") == "win32":
+                self.update()
+                self.update_idletasks()
+            self.attributes('-alpha', 1)
         self.bind('<Configure>', self._resized, add='+')
 
     def _arrange(self, width, *, force=False):

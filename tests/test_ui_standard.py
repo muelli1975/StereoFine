@@ -660,7 +660,7 @@ class StandardTests(unittest.TestCase):
         self.addCleanup(self.assertEqual, errors, [])
         paths = sys.path[:]
         self.addCleanup(sys.path.__setitem__, slice(None), paths)
-        sys.path[:0] = [str(ROOT / "src"), str(ADAPTER)]
+        sys.path.insert(0, str(ROOT / "src"))  # Keep stereofine.numbers package-local.
         run(self, root, "stereofine")
 
     def test_menu_edges_on_both_levels(self):
